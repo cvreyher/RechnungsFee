@@ -7,6 +7,7 @@ import { StepSteuern } from './StepSteuern'
 import { StepKonto } from './StepKonto'
 import { StepKassenbestand } from './StepKassenbestand'
 import { BackupZipWiederherstellen } from '../../components/BackupZipWiederherstellen'
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 const STEPS = [
   { label: 'Meine Daten', desc: 'Name & Adresse' },
@@ -16,6 +17,23 @@ const STEPS = [
 ]
 
 type Modus = 'wahl' | 'neu' | 'wiederherstellen'
+
+const STARTOPTIONEN: { modus: Modus; icon: string; titel: string; text: string; hover: string }[] = [
+  {
+    modus: 'neu',
+    icon: '🆕',
+    titel: 'Neu einrichten',
+    text: 'In 4 Schritten zur Ersteinrichtung deiner RechnungsFee.',
+    hover: 'group-hover:ring-blue-400 dark:group-hover:ring-blue-500',
+  },
+  {
+    modus: 'wiederherstellen',
+    icon: '♻️',
+    titel: 'Aus Backup wiederherstellen',
+    text: 'Stelle deine RechnungsFee aus einem Daten-Backup wieder her.',
+    hover: 'group-hover:ring-orange-400 dark:group-hover:ring-orange-500',
+  },
+]
 
 export function SetupWizard() {
   const [modus, setModus] = useState<Modus>('wahl')
@@ -92,28 +110,24 @@ export function SetupWizard() {
 
         {modus === 'wahl' && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setModus('neu')}
-              className="text-left bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-md transition-all"
-            >
-              <span className="text-3xl">🆕</span>
-              <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mt-2">Neu einrichten</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                In 4 Schritten zur Ersteinrichtung deiner RechnungsFee.
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => setModus('wiederherstellen')}
-              className="text-left bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 hover:border-orange-400 dark:hover:border-orange-500 hover:shadow-md transition-all"
-            >
-              <span className="text-3xl">♻️</span>
-              <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mt-2">Aus Backup wiederherstellen</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Stelle deine RechnungsFee aus einem Daten-Backup wieder her.
-              </p>
-            </button>
+            {STARTOPTIONEN.map((o) => (
+              <button
+                key={o.modus}
+                type="button"
+                onClick={() => setModus(o.modus)}
+                className="group h-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+              >
+                <Card
+                  className={`h-full bg-white py-6 shadow-sm ring-slate-200 transition-all group-hover:shadow-md dark:bg-slate-800 dark:ring-slate-700 ${o.hover}`}
+                >
+                  <CardHeader className="gap-2 px-6">
+                    <span className="text-3xl" aria-hidden>{o.icon}</span>
+                    <CardTitle className="text-lg font-semibold text-slate-800 dark:text-slate-100">{o.titel}</CardTitle>
+                    <CardDescription className="text-slate-500 dark:text-slate-400">{o.text}</CardDescription>
+                  </CardHeader>
+                </Card>
+              </button>
+            ))}
           </div>
         )}
 
