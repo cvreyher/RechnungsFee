@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { downloadBackup, getUnternehmen, updateUnternehmen, getBackupListe, wiederherstellenLokal, isTauri, getProfile } from '../../api/client'
 import type { BackupEintrag, UnternehmenEingabe } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
@@ -63,7 +64,7 @@ function ExterneBackupEinstellungen() {
   const [zeigSmbPasswort, setZeigSmbPasswort] = useState(false)
   const [smbPasswortEntfernen, setSmbPasswortEntfernen] = useState(false)
   const [anzahl, setAnzahl] = useState<string>('5')
-  const [status, setStatus] = useState<'idle' | 'saving' | 'ok' | 'err'>('idle')
+  const [status, setStatus] = useState<'idle' | 'saving' | 'err'>('idle')
 
   useEffect(() => {
     if (!data) return
@@ -84,8 +85,8 @@ function ExterneBackupEinstellungen() {
     mutationFn: (payload: UnternehmenEingabe) => updateUnternehmen(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['unternehmen'] })
-      setStatus('ok')
-      setTimeout(() => setStatus('idle'), 2000)
+      setStatus('idle')
+      toast.success('Backup-Einstellungen gespeichert')
     },
     onError: () => setStatus('err'),
   })
@@ -280,7 +281,6 @@ function ExterneBackupEinstellungen() {
           <Button type="button" size="lg" onClick={speichern} disabled={!kannSpeichern}>
             {status === 'saving' ? 'Wird gespeichert…' : 'Einstellungen speichern'}
           </Button>
-          {status === 'ok' && <span className="text-sm text-green-600 dark:text-green-400">Gespeichert</span>}
           {status === 'err' && <span className="text-sm text-red-600 dark:text-red-400">Fehler beim Speichern</span>}
         </div>
       </div>
@@ -599,10 +599,10 @@ export function BackupPage() {
   const [activeTab, setActiveTab] = useState<TabId>('backup')
 
   return (
-    <div className={`p-6 max-w-4xl ${mxAuto} space-y-6`}>
-      <div>
-        <h1 className="text-3xl font-medium tracking-tight text-foreground">Backup & Wiederherstellung</h1>
-        <p className="text-foreground mt-1 text-sm">Deine Daten sichern und im Notfall wiederherstellen.</p>
+    <div className={`px-6 pt-8 pb-6 max-w-4xl ${mxAuto} space-y-6`}>
+      <div className="mb-8">
+        <h1 className="text-5xl font-normal tracking-tight text-foreground">Backup & Wiederherstellung</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Deine Daten sichern und im Notfall wiederherstellen.</p>
       </div>
 
       <SegmentTabs value={activeTab} onChange={setActiveTab} tabs={TABS} aria-label="Bereich" />

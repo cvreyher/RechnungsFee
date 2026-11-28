@@ -8,6 +8,7 @@ import { useForm, useFieldArray, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   createJournaleintrag,
   updateJournaleintrag,
@@ -469,11 +470,13 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
           await uploadJournalAnhang(data.id, datei)
         } catch (e) {
           console.error('Beleg-Upload fehlgeschlagen', e)
+          toast.error(`Beleg „${datei.name}“ konnte nicht hochgeladen werden`)
         }
       }
       qc.invalidateQueries({ queryKey: ['journal'] })
       qc.invalidateQueries({ queryKey: ['monats-uebersicht'] })
       qc.invalidateQueries({ queryKey: ['kassenstand'] })
+      toast.success(`Buchung ${data.belegnr} ${bearbeiten ? 'aktualisiert' : 'gespeichert'}`)
       onSuccess(data.id, data.hinweis)
     },
   })
@@ -483,7 +486,9 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
     onSuccess: (_r, a) => {
       setBelegeVorhanden((liste) => liste.filter((x) => x.anhang_id !== a.anhang_id))
       qc.invalidateQueries({ queryKey: ['journal'] })
+      toast.success('Beleg entfernt')
     },
+    onError: (e: any) => toast.error('Beleg konnte nicht entfernt werden', { description: e?.message }),
   })
 
   async function belegAnsehen(a: JournalAnhang) {
@@ -499,6 +504,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
       qc.invalidateQueries({ queryKey: ['kassenstand'] })
       // Issue #506: ID des ersten Split-Eintrags zurückgeben - der Bank-Import verknüpft die
       // Transaktion damit (sonst blieb sie trotz Buchung auf „Zuordnung nötig“)
+      toast.success(`Split-Buchung mit ${eintraege.length} Positionen gespeichert`)
       onSuccess(eintraege[0]?.id, eintraege.find((e) => e.hinweis)?.hinweis)  // Issue #497
     },
   })
@@ -543,6 +549,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
         belegIds.push(beleg.id)
       } catch (e) {
         console.error('Beleg-Upload fehlgeschlagen', e)
+        toast.error(`Beleg „${datei.name}“ konnte nicht hochgeladen werden`)
       }
     }
     merkeZahlungsart(values.zahlungsart)

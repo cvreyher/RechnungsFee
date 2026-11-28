@@ -6,6 +6,7 @@ import { DetailTrennlinie } from '../../components/DetailTrennlinie'
 import { DateInput } from '../../components/DateInput'
 import { ExportButtons } from '../../components/ExportButtons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getAnlagegueter, createAnlagegut, updateAnlagegut, deleteAnlagegut,
   getAfaPlan, getAveurPdfUrl, getAveurZusammenfassung, openUrl,
@@ -340,13 +341,29 @@ export function AnlageverzeichnisPage() {
     qc.invalidateQueries({ queryKey: ['euer-kategorien'] })
   }
 
-  const createMut = useMutation({ mutationFn: createAnlagegut, onSuccess: () => { invalidateAfa(); setFormModus(null) } })
-  const updateMut = useMutation({ mutationFn: ({ id, data }: { id: number; data: AnlagegutCreate }) => updateAnlagegut(id, data), onSuccess: () => { invalidateAfa(); setFormModus(null) } })
-  const deleteMut = useMutation({ mutationFn: deleteAnlagegut, onSuccess: () => { invalidateAfa(); setSelId(null) } })
+  const createMut = useMutation({
+    mutationFn: createAnlagegut,
+    onSuccess: (gut) => { invalidateAfa(); setFormModus(null); toast.success(`Anlagegut „${gut.bezeichnung}“ angelegt`) },
+    onError: (e: any) => toast.error('Anlagegut konnte nicht angelegt werden', { description: e?.message }),
+  })
+  const updateMut = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: AnlagegutCreate }) => updateAnlagegut(id, data),
+    onSuccess: (gut) => { invalidateAfa(); setFormModus(null); toast.success(`Anlagegut „${gut.bezeichnung}“ gespeichert`) },
+    onError: (e: any) => toast.error('Anlagegut konnte nicht gespeichert werden', { description: e?.message }),
+  })
+  const deleteMut = useMutation({
+    mutationFn: deleteAnlagegut,
+    onSuccess: () => { invalidateAfa(); setSelId(null); toast.success('Anlagegut gelöscht') },
+    onError: (e: any) => toast.error('Anlagegut konnte nicht gelöscht werden', { description: e?.message }),
+  })
 
   async function handlePdf() {
-    const url = await getAveurPdfUrl(jahr)
-    await openUrl(url)
+    try {
+      const url = await getAveurPdfUrl(jahr)
+      await openUrl(url)
+    } catch (e: any) {
+      toast.error('AVEÜR-PDF konnte nicht geöffnet werden', { description: e?.message })
+    }
   }
 
   const TYP_GRUPPEN: { key: AnlagegutTyp; label: string; icon: string }[] = [
@@ -364,11 +381,11 @@ export function AnlageverzeichnisPage() {
       >
 
         {/* Kopf */}
-        <div className="shrink-0 p-4 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center justify-between mb-3">
+        <div className="shrink-0 px-4 pt-8 pb-4">
+          <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-3xl font-medium tracking-tight text-foreground">Anlagenverzeichnis</h1>
-              <p className="text-xs text-foreground">Anlage AVEÜR – Abschreibungsplan</p>
+              <h1 className="text-5xl font-normal tracking-tight text-foreground">Anlagenverzeichnis</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Anlage AVEÜR – Abschreibungsplan</p>
             </div>
             <div className="flex gap-2 items-center">
               <SelectFeld value={jahr} onChange={e => setJahr(parseInt(e.target.value))}

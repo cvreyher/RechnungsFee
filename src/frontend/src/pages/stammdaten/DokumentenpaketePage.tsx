@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getDokumentenPakete, createDokumentenPaket, updateDokumentenPaket, deleteDokumentenPaket,
   uploadPaketDatei, updatePaketDatei, deletePaketDatei, getPaketDateiUrl, getPaketVorschauUrl,
@@ -30,18 +31,24 @@ function DateiZeile({ paket, datei, index }: { paket: DokumentenPaket; datei: Pa
       return updatePaketReihenfolge(paket.id, ids)
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['dokumentenpakete'] }),
+    onError: (e: Error) => toast.error('Reihenfolge konnte nicht geändert werden', { description: e.message }),
   })
   const istErstes = index === 0
   const istLetztes = index === paket.dateien.length - 1
 
   const updateMut = useMutation({
     mutationFn: () => updatePaketDatei(paket.id, datei.id, { bezeichnung: bez.trim() || undefined }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['dokumentenpakete'] }); setEditBez(false) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['dokumentenpakete'] }); setEditBez(false); toast.success('Bezeichnung gespeichert') },
+    onError: (e: Error) => toast.error('Bezeichnung konnte nicht gespeichert werden', { description: e.message }),
   })
 
   const deleteMut = useMutation({
     mutationFn: () => deletePaketDatei(paket.id, datei.id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['dokumentenpakete'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['dokumentenpakete'] })
+      toast.success(`„${datei.bezeichnung || datei.original_name}“ entfernt`)
+    },
+    onError: (e: Error) => toast.error('Dokument konnte nicht entfernt werden', { description: e.message }),
   })
 
   async function handleOpen() {
@@ -138,8 +145,9 @@ function DokumentHinzufuegen({ paket }: { paket: DokumentenPaket }) {
   const uploadMut = useMutation({
     mutationFn: ({ file, bez }: { file: File; bez: string }) =>
       uploadPaketDatei(paket.id, file, bez || undefined),
-    onSuccess: () => {
+    onSuccess: (_d, { file, bez }) => {
       qc.invalidateQueries({ queryKey: ['dokumentenpakete'] })
+      toast.success(`„${bez || file.name}“ zu „${paket.name}“ hinzugefügt`)
       setBezeichnung('')
       setFehler(null)
       setOffen(false)
@@ -212,18 +220,23 @@ function GruppenKarte({ paket }: { paket: DokumentenPaket }) {
 
   const updateMut = useMutation({
     mutationFn: () => updateDokumentenPaket(paket.id, { name: name.trim(), beschreibung: beschreibung.trim() || undefined }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['dokumentenpakete'] }); setEditModus(false) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['dokumentenpakete'] }); setEditModus(false); toast.success(`Gruppe „${name.trim()}“ gespeichert`) },
+    onError: (e: Error) => toast.error('Gruppe konnte nicht gespeichert werden', { description: e.message }),
   })
 
   const toggleMut = useMutation({
     mutationFn: () => updateDokumentenPaket(paket.id, { aktiv: !paket.aktiv }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['dokumentenpakete'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['dokumentenpakete'] })
+      toast.success(`Gruppe „${paket.name}“ ${paket.aktiv ? 'deaktiviert' : 'aktiviert'}`)
+    },
+    onError: (e: Error) => toast.error('Status der Gruppe konnte nicht geändert werden', { description: e.message }),
   })
 
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const deleteMut = useMutation({
     mutationFn: () => deleteDokumentenPaket(paket.id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['dokumentenpakete'] }); setDeleteError(null) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['dokumentenpakete'] }); setDeleteError(null); toast.success(`Gruppe „${paket.name}“ gelöscht`) },
     onError: (e: Error) => setDeleteError(e.message),
   })
 
@@ -336,8 +349,9 @@ export function DokumentenpaketePage() {
 
   const createMut = useMutation({
     mutationFn: () => createDokumentenPaket({ name: neuName.trim(), beschreibung: neuBeschreibung.trim() || undefined }),
-    onSuccess: () => {
+    onSuccess: (p) => {
       qc.invalidateQueries({ queryKey: ['dokumentenpakete'] })
+      toast.success(`Gruppe „${p.name}“ angelegt`)
       setZeigeNeuForm(false)
       setNeuName('')
       setNeuBeschreibung('')
@@ -347,10 +361,10 @@ export function DokumentenpaketePage() {
   })
 
   return (
-    <div className={`p-6 max-w-3xl ${mxAuto} space-y-6`}>
-      <div>
-        <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">Dokumentenpakete</h1>
-        <p className="text-foreground text-sm">
+    <div className={`px-6 pt-8 pb-6 max-w-3xl ${mxAuto} space-y-6`}>
+      <div className="mb-8">
+        <h1 className="text-5xl font-normal tracking-tight text-foreground">Dokumentenpakete</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Gruppen von Anhängen für Angebote, Aufträge, Rechnungen und Proforma-Rechnungen – z.B. Gruppe „B2B" mit AGB, Datenschutzerklärung und Leistungsverzeichnis.
         </p>
       </div>

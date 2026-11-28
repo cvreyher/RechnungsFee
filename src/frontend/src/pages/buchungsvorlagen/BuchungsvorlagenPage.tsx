@@ -6,6 +6,7 @@ import { DetailTrennlinie } from '../../components/DetailTrennlinie'
 import { DateInput } from '../../components/DateInput'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getBuchungsvorlagen, createBuchungsvorlage, updateBuchungsvorlage,
   deleteBuchungsvorlage, buchungAusfuehren,
@@ -742,22 +743,27 @@ export default function BuchungsvorlagenPage() {
 
   const createMut = useMutation({
     mutationFn: createBuchungsvorlage,
-    onSuccess: () => { invalidieren(); setFormModus(null) },
+    onSuccess: (v) => { invalidieren(); setFormModus(null); toast.success(`Buchungsvorlage „${v.bezeichnung}“ angelegt`) },
+    onError: (e: any) => toast.error('Buchungsvorlage konnte nicht angelegt werden', { description: e?.message }),
   })
   const updateMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<BuchungsvorlageCreate> }) => updateBuchungsvorlage(id, data),
-    onSuccess: () => { invalidieren(); setFormModus(null) },
+    onSuccess: (v) => { invalidieren(); setFormModus(null); toast.success(`Buchungsvorlage „${v.bezeichnung}“ gespeichert`) },
+    onError: (e: any) => toast.error('Buchungsvorlage konnte nicht gespeichert werden', { description: e?.message }),
   })
   const deleteMut = useMutation({
     mutationFn: deleteBuchungsvorlage,
-    onSuccess: () => { invalidieren(); setSelId(null) },
+    onSuccess: () => { invalidieren(); setSelId(null); toast.success('Buchungsvorlage gelöscht') },
+    onError: (e: any) => toast.error('Buchungsvorlage konnte nicht gelöscht werden', { description: e?.message }),
   })
   const buchenMut = useMutation({
     mutationFn: ({ id, belegIds }: { id: number; belegIds: number[] }) => buchungAusfuehren(id, belegIds),
     onSuccess: (eintrag) => {
       invalidieren()
       if (eintrag.hinweis) setBuchungsHinweis(eintrag.hinweis)  // Issue #497: freie ig. Lieferung ab Stichtag
+      toast.success(`Buchung ${eintrag.belegnr} aus Vorlage gebucht`)
     },
+    onError: (e: any) => toast.error('Buchung aus Vorlage fehlgeschlagen', { description: e?.message }),
   })
 
   async function handleBuchenBestaetigen(id: number) {
@@ -770,6 +776,7 @@ export default function BuchungsvorlagenPage() {
           belegIds.push(beleg.id)
         } catch (e) {
           console.error('Beleg-Upload fehlgeschlagen', e)
+          toast.error(`Beleg „${datei.name}“ konnte nicht hochgeladen werden`)
         }
       }
       setBuchenBelegHochladen(false)
@@ -780,11 +787,13 @@ export default function BuchungsvorlagenPage() {
   }
   const belegUploadMut = useMutation({
     mutationFn: ({ id, datei }: { id: number; datei: File }) => uploadBuchungsvorlageBeleg(id, datei),
-    onSuccess: () => invalidieren(),
+    onSuccess: () => { invalidieren(); toast.success('Beleg hochgeladen') },
+    onError: (e: any) => toast.error('Beleg konnte nicht hochgeladen werden', { description: e?.message }),
   })
   const belegLoeschenMut = useMutation({
     mutationFn: deleteBuchungsvorlageBeleg,
-    onSuccess: () => invalidieren(),
+    onSuccess: () => { invalidieren(); toast.success('Beleg entfernt') },
+    onError: (e: any) => toast.error('Beleg konnte nicht entfernt werden', { description: e?.message }),
   })
 
   function handleLoeschen(id: number, name: string) {
@@ -811,10 +820,10 @@ export default function BuchungsvorlagenPage() {
       >
 
         {/* Kopfzeile */}
-        <div className="p-4 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center justify-between mb-3">
+        <div className="px-4 pt-8 pb-4">
+          <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-3xl font-medium tracking-tight text-foreground">Buchungsvorlagen</h1>
+              <h1 className="text-5xl font-normal tracking-tight text-foreground">Buchungsvorlagen</h1>
               {faelligCount > 0 && (
                 <p className="text-xs text-orange-600 dark:text-orange-400 font-medium mt-0.5">
                   ⚠️ {faelligCount} Vorlage{faelligCount > 1 ? 'n' : ''} fällig

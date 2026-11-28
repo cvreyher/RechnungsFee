@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   stornoJournaleintrag, getUnternehmen, getJournalBelegUrl, getJournalAnhangUrl, journalBelege, openUrl, isTauri, type JournalEintrag,
 } from '../../api/client'
@@ -75,6 +76,7 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['journal'] })
       qc.invalidateQueries({ queryKey: ['monats-uebersicht'] })
+      toast.success(`Buchung ${e.belegnr} storniert`)
       onClose()
     },
   })
@@ -103,6 +105,7 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
           }))),
         ]
         await sendeUeberThunderbird({ an: email, betreff: `Beleg ${e.belegnr}`, text, anhaenge })
+        toast.success(`Beleg ${e.belegnr} an Thunderbird übergeben`, { description: email })
       } catch (err) {
         window.alert(err instanceof ThunderbirdNichtGefundenError
           ? 'Thunderbird wurde nicht gefunden. Prüfe die Installation oder schalte den Thunderbird-Versand in den Einstellungen aus.'

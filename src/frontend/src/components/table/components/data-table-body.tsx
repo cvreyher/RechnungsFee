@@ -176,7 +176,7 @@ export function DataTableBodyRow<T>({
 
   return (
     <ContextMenu>
-      <ContextMenuTrigger render={tableRow} />
+      <ContextMenuTrigger asChild>{tableRow}</ContextMenuTrigger>
       <ContextMenuContent>{contextMenu}</ContextMenuContent>
     </ContextMenu>
   );

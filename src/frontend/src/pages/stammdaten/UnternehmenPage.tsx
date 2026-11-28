@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   getUnternehmen, updateUnternehmen, uploadLogo, deleteLogo, getLogoUrl, sendeTestMail, postfachTesten, getProfile, isTauri,
   STEUERBEFREIUNGEN_4, type Unternehmen,
@@ -95,6 +96,7 @@ function LogoSektion({
       setCacheBust(Date.now())
       qc.invalidateQueries({ queryKey: ['unternehmen'] })
       onUploaded(u)
+      toast.success('Logo hochgeladen')
     },
     onError: (e: Error) => setFehler(e.message),
   })
@@ -104,6 +106,7 @@ function LogoSektion({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['unternehmen'] })
       onDeleted()
+      toast.success('Logo entfernt')
     },
     onError: (e: Error) => setFehler(e.message),
   })
@@ -202,7 +205,6 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
     }
     return rest
   })
-  const [gespeichert, setGespeichert] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
   const [bankFehler, setBankFehler] = useState<string | null>(null)
   const [bicFehler, setBicFehler] = useState<string | null>(null)
@@ -223,9 +225,8 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
       gespeicherterStand.current = gesendet
       qc.invalidateQueries({ queryKey: ['unternehmen'] })
       qc.invalidateQueries({ queryKey: ['fristen'] })
-      setGespeichert(true)
+      toast.success('Unternehmensdaten gespeichert')
       setFehler(null)
-      setTimeout(() => setGespeichert(false), 2500)
     },
     onError: (e: Error) => setFehler(e.message),
   })
@@ -1376,7 +1377,6 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
             >
               Speichern
             </Button>
-            {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
           </div>
         </>
       )}
@@ -1446,23 +1446,20 @@ function MailVorlageSektion({ data }: { data: Unternehmen }) {
   const def = VORLAGEN_DEFAULT[aktTyp]
   const [betreff, setBetreff] = useState(data[betreffFeld(aktTyp)] as string ?? def.betreff)
   const [text, setText] = useState(data[textFeld(aktTyp)] as string ?? def.text)
-  const [gespeichert, setGespeichert] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
 
   function ladeTyp(typ: VorlagenTyp) {
     setAktTyp(typ)
     setBetreff(data[betreffFeld(typ)] as string ?? VORLAGEN_DEFAULT[typ].betreff)
     setText(data[textFeld(typ)] as string ?? VORLAGEN_DEFAULT[typ].text)
-    setGespeichert(false)
   }
 
   const mut = useMutation({
     mutationFn: () => updateUnternehmen({ [betreffFeld(aktTyp)]: betreff, [textFeld(aktTyp)]: text }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['unternehmen'] })
-      setGespeichert(true)
+      toast.success('E-Mail-Vorlage gespeichert')
       setFehler(null)
-      setTimeout(() => setGespeichert(false), 2500)
     },
     onError: (e: Error) => setFehler(e.message),
   })
@@ -1518,7 +1515,6 @@ function MailVorlageSektion({ data }: { data: Unternehmen }) {
         <Button type="button" variant="outline" size="lg" onClick={() => { setBetreff(def.betreff); setText(def.text) }}>
           Zurücksetzen
         </Button>
-        {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
       </div>
     </div>
   )
@@ -1550,7 +1546,6 @@ function SmtpSektion({ data }: { data: Unternehmen }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['unternehmen'] }),
   })
   const [testMail, setTestMail] = useState('')
-  const [gespeichert, setGespeichert] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
   const [testStatus, setTestStatus] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle')
   const [testFehler, setTestFehler] = useState<string | null>(null)
@@ -1574,9 +1569,8 @@ function SmtpSektion({ data }: { data: Unternehmen }) {
       qc.invalidateQueries({ queryKey: ['unternehmen'] })
       setPasswort('')
       setPasswortEntfernen(false)
-      setGespeichert(true)
+      toast.success('SMTP-Einstellungen gespeichert')
       setFehler(null)
-      setTimeout(() => setGespeichert(false), 2500)
     },
     onError: (e: Error) => setFehler(e.message),
   })
@@ -1722,7 +1716,6 @@ function SmtpSektion({ data }: { data: Unternehmen }) {
         <Button type="button" size="lg" onClick={() => mut.mutate()} loading={mut.isPending}>
           SMTP speichern
         </Button>
-        {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
       </div>
 
       {aktiv && (
@@ -1763,7 +1756,6 @@ function PostfachSektion({ data }: { data: Unternehmen }) {
   const [intervall, setIntervall] = useState(String(data.imap_intervall_minuten ?? 0))  // Issue #592
   const [zertifikatIgnorieren, setZertifikatIgnorieren] = useState(data.imap_zertifikat_ignorieren ?? false)
   const fingerprint = data.imap_zertifikat_fingerprint
-  const [gespeichert, setGespeichert] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
   const [testStatus, setTestStatus] = useState<'idle' | 'laeuft' | 'ok' | 'error'>('idle')
   const [testText, setTestText] = useState<string | null>(null)
@@ -1791,9 +1783,8 @@ function PostfachSektion({ data }: { data: Unternehmen }) {
       qc.invalidateQueries({ queryKey: ['unternehmen'] })
       setPasswort('')
       setPasswortEntfernen(false)
-      setGespeichert(true)
+      toast.success('Postfach-Einstellungen gespeichert')
       setFehler(null)
-      setTimeout(() => setGespeichert(false), 2500)
     },
     onError: (e: Error) => setFehler(e.message),
   })
@@ -1932,7 +1923,6 @@ function PostfachSektion({ data }: { data: Unternehmen }) {
             {testStatus === 'laeuft' ? 'Prüfe…' : 'Verbindung testen'}
           </Button>
         )}
-        {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
       </div>
       {aktiv && <p className="text-xs text-slate-500 dark:text-slate-400">Verbindung erst nach dem Speichern testen. Der Test ändert nichts im Postfach.</p>}
       {testStatus === 'ok' && <p className="text-sm text-green-600 dark:text-green-400">✓ {testText}</p>}
@@ -1972,7 +1962,6 @@ function SignaturSektion({ data }: { data: Unternehmen }) {
   const [signatur, setSignatur] = useState(
     data.mail_signatur ?? DEFAULT_SIGNATUR(data.firmenname)
   )
-  const [gespeichert, setGespeichert] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
   const [zeigHilfe, setZeigHilfe] = useState(false)
 
@@ -1980,9 +1969,8 @@ function SignaturSektion({ data }: { data: Unternehmen }) {
     mutationFn: () => updateUnternehmen({ mail_signatur: signatur }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['unternehmen'] })
-      setGespeichert(true)
+      toast.success('E-Mail-Signatur gespeichert')
       setFehler(null)
-      setTimeout(() => setGespeichert(false), 2500)
     },
     onError: (e: Error) => setFehler(e.message),
   })
@@ -2060,7 +2048,6 @@ function SignaturSektion({ data }: { data: Unternehmen }) {
         >
           Zurücksetzen
         </Button>
-        {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
       </div>
     </div>
   )
@@ -2073,16 +2060,14 @@ function SignaturSektion({ data }: { data: Unternehmen }) {
 function ThunderbirdSektion({ data }: { data: Unternehmen }) {
   const qc = useQueryClient()
   const [aktiv, setAktiv] = useState(data.thunderbird_aktiv ?? false)
-  const [gespeichert, setGespeichert] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
 
   const mut = useMutation({
     mutationFn: () => updateUnternehmen({ thunderbird_aktiv: aktiv }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['unternehmen'] })
-      setGespeichert(true)
+      toast.success('Thunderbird-Einstellungen gespeichert')
       setFehler(null)
-      setTimeout(() => setGespeichert(false), 2500)
     },
     onError: (e: Error) => setFehler(e.message),
   })
@@ -2116,7 +2101,6 @@ function ThunderbirdSektion({ data }: { data: Unternehmen }) {
         >
           Speichern
         </Button>
-        {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
         {fehler && <span className="text-sm text-red-600 dark:text-red-400">{fehler}</span>}
       </div>
     </div>
@@ -2359,7 +2343,6 @@ function UnterschriftSektion({ data }: { data: Unternehmen }) {
   const [zeigModal, setZeigModal] = useState(false)
   const [vorschau, setVorschau] = useState<string>(data.unterschrift_bild ?? '')
   const [aufRechnung, setAufRechnung] = useState(!!data.unterschrift_auf_rechnung)
-  const [gespeichert, setGespeichert] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
 
   const toggleMut = useMutation({
@@ -2368,15 +2351,15 @@ function UnterschriftSektion({ data }: { data: Unternehmen }) {
       setAufRechnung(val)
       qc.invalidateQueries({ queryKey: ['unternehmen'] })
     },
+    onError: (e: Error) => toast.error('Einstellung konnte nicht gespeichert werden', { description: e.message }),
   })
 
   const mut = useMutation({
     mutationFn: (bild: string | null) => updateUnternehmen({ unterschrift_bild: bild }),
-    onSuccess: () => {
+    onSuccess: (_, bild) => {
       qc.invalidateQueries({ queryKey: ['unternehmen'] })
-      setGespeichert(true)
+      toast.success(bild ? 'Unterschrift gespeichert' : 'Unterschrift entfernt')
       setFehler(null)
-      setTimeout(() => setGespeichert(false), 2500)
     },
     onError: (e: Error) => setFehler(e.message),
   })
@@ -2436,7 +2419,6 @@ function UnterschriftSektion({ data }: { data: Unternehmen }) {
             </Button>
           </>
         )}
-        {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
         {fehler && <p className="text-sm text-red-600 dark:text-red-400">{fehler}</p>}
       </div>
     </div>
@@ -2483,10 +2465,10 @@ export function UnternehmenPage() {
   const isFormTab = activeTab === 'firma' || activeTab === 'steuer' || activeTab === 'rechnungen' || activeTab === 'artikel'
 
   return (
-    <div className={`p-6 max-w-4xl ${mxAuto} space-y-0`}>
-      <div className="mb-6">
-        <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">Unternehmen</h1>
-        <p className="text-foreground text-sm">Stammdaten, Steuer, Rechnungseinstellungen und Kommunikation</p>
+    <div className={`px-6 pt-8 pb-6 max-w-4xl ${mxAuto} space-y-0`}>
+      <div className="mb-8">
+        <h1 className="text-5xl font-normal tracking-tight text-foreground">Unternehmen</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Stammdaten, Steuer, Rechnungseinstellungen und Kommunikation</p>
       </div>
 
       <div className="karte bg-card text-card-foreground rounded-2xl border border-border shadow-sm overflow-hidden">

@@ -15,6 +15,7 @@ import { UstIdnrPruefung } from '../../components/UstIdnrPruefung'
 import { istEuLand } from '../../utils/laender'
 import { LandCombobox } from '../../components/LandCombobox'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { kontokorrentMailOhneSmtp } from '../../utils/mailOhneSmtp'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -66,12 +67,17 @@ function KundeLieferadressen({ kundeId }: { kundeId: number }) {
     mutationFn: () => editId === 'neu'
       ? createLieferadresse(kundeId, form)
       : updateLieferadresse(kundeId, editId as number, form),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['lieferadressen', kundeId] }); setEditId(null) },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lieferadressen', kundeId] })
+      toast.success(editId === 'neu' ? 'Adresse hinzugefügt' : 'Adresse gespeichert')
+      setEditId(null)
+    },
+    onError: (e: Error) => toast.error('Adresse konnte nicht gespeichert werden', { description: e.message }),
   })
 
   const delMut = useMutation({
     mutationFn: (id: number) => deleteLieferadresse(kundeId, id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['lieferadressen', kundeId] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['lieferadressen', kundeId] }); toast.success('Adresse gelöscht') },
   })
   const loeschFehler = delMut.error instanceof Error ? delMut.error.message : null
 
@@ -246,7 +252,7 @@ function KundeKontokorrent({ kunde, debitorNr, setDebitorNr, debitorEdit, setDeb
 
   const saveMut = useMutation({
     mutationFn: (nr: string) => updateKunde(kunde.id!, { debitor_nr: nr }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['kunden'] }); setDebitorEdit(false) },
+    onSuccess: (_d, nr) => { qc.invalidateQueries({ queryKey: ['kunden'] }); setDebitorEdit(false); toast.success(`Debitorennummer ${nr} gespeichert`) },
   })
 
   const { data: bewegungen, isLoading } = useQuery({
@@ -282,6 +288,7 @@ function KundeKontokorrent({ kunde, debitorNr, setDebitorNr, debitorEdit, setDeb
       qc.invalidateQueries({ queryKey: ['offene-rechnungen-fuer-verrechnung', kunde.id] })
       qc.invalidateQueries({ queryKey: ['forderungen'] })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
+      toast.success('Guthaben verrechnet')
     },
   })
 
@@ -531,7 +538,8 @@ function KundeDokumente({ kundeId }: { kundeId: number }) {
 
   const delMut = useMutation({
     mutationFn: (kbId: number) => deleteKundeBeleg(kundeId, kbId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['kunde-belege', kundeId] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['kunde-belege', kundeId] }); toast.success('Dokument gelöscht') },
+    onError: (e: Error) => toast.error('Dokument konnte nicht gelöscht werden', { description: e.message }),
   })
 
   const updateMut = useMutation({
@@ -541,7 +549,8 @@ function KundeDokumente({ kundeId }: { kundeId: number }) {
         loeschdatum: ld || undefined,
         loeschdatum_loeschen: ld === '',
       }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['kunde-belege', kundeId] }); setEditId(null) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['kunde-belege', kundeId] }); setEditId(null); toast.success('Dokument gespeichert') },
+    onError: (e: Error) => toast.error('Dokument konnte nicht gespeichert werden', { description: e.message }),
   })
 
   async function handleUpload(e: { target: HTMLInputElement }) {
@@ -952,15 +961,15 @@ export function KundenPage() {
 
   const createMutation = useMutation({
     mutationFn: createKunde,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['kunden'] }); closeForm() },
+    onSuccess: (neu) => { qc.invalidateQueries({ queryKey: ['kunden'] }); closeForm(); toast.success(`Kunde „${kundeName(neu)}“ angelegt`) },
   })
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<Kunde> }) => updateKunde(id, data),
-    onSuccess: (updated) => { qc.invalidateQueries({ queryKey: ['kunden'] }); setSelected(updated); closeForm() },
+    onSuccess: (updated) => { qc.invalidateQueries({ queryKey: ['kunden'] }); setSelected(updated); closeForm(); toast.success(`Kunde „${kundeName(updated)}“ gespeichert`) },
   })
   const deleteMutation = useMutation({
     mutationFn: (k: Kunde) => deleteKunde(k.id!),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['kunden'] }); setSelected(null) },
+    onSuccess: (_d, k) => { qc.invalidateQueries({ queryKey: ['kunden'] }); setSelected(null); toast.success(`Kunde „${kundeName(k)}“ gelöscht`) },
     onError: (_err: Error, k: Kunde) => { setDeleteFehlgeschlagen(true); openEdit(k) },
   })
   const kundensperrungAufhebenMut = useMutation({
@@ -969,12 +978,15 @@ export function KundenPage() {
       qc.invalidateQueries({ queryKey: ['kunden'] })
       qc.invalidateQueries({ queryKey: ['mahnwesen-kunden'] })
       if (editKunde) setEditKunde({ ...editKunde, mahnung_gesperrt: false, mahnung_warnung: false })
+      toast.success('Kundensperrung aufgehoben')
     },
+    onError: (e: Error) => toast.error('Kundensperrung konnte nicht aufgehoben werden', { description: e.message }),
   })
   const anonymisierungMutation = useMutation({
     mutationFn: (id: number) => anonymisiereKunde(id),
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: ['kunden'] })
+      toast.success('Kunde anonymisiert')
       setAnonymisierungResult(result)
       setShowDsgvoBestaetigung(false)
     },
@@ -1078,9 +1090,9 @@ export function KundenPage() {
       >
 
         {/* Header */}
-        <div className="p-6 pb-4 shrink-0">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-3xl font-medium tracking-tight text-foreground">Kunden</h2>
+        <div className="px-6 pt-8 pb-4 shrink-0">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-5xl font-normal tracking-tight text-foreground">Kunden</h2>
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost-muted"

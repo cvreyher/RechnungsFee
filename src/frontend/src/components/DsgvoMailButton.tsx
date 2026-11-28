@@ -7,6 +7,7 @@
  */
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   apiFetch, getApiBase, getUnternehmen, isTauri, openUrl, sendeMailMitAnhang, speichereBlob,
   type MailSendenRequest, type Unternehmen,
@@ -72,6 +73,7 @@ export function DsgvoMailButton({ art, id, name, email }: Props) {
           text,
           anhaenge: [{ url: await pdfUrl(art, id), dateiname: dateiname(name) }],
         })
+        toast.success('Datenauskunft an Thunderbird übergeben', { description: name || undefined })
         return
       }
       // Kein SMTP/Thunderbird: PDF speichern, Mailprogramm öffnen – Anhang von Hand einfügen
@@ -140,6 +142,7 @@ function DsgvoMailDialog({ art, id, name, email, unternehmen, onClose }: Props &
       }
       await sendeMailMitAnhang(req)
       setGesendet(true)
+      toast.success('Datenauskunft per Mail gesendet', { description: `An ${an.trim()}` })
       setTimeout(onClose, 1500)
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Unbekannter Fehler')

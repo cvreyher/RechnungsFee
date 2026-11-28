@@ -55,10 +55,10 @@ export function KontenuebersichtPage() {
 
   return (
     <div className={`max-w-3xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">
+      <h1 className="text-5xl font-normal tracking-tight text-foreground">
         Kontenübersicht
       </h1>
-      <p className="text-sm text-foreground mb-6">
+      <p className="mt-1 mb-8 text-sm text-muted-foreground">
         Alle im Zeitraum gebuchten Kategorien mit {ergebnis?.kontenrahmen ?? 'SKR'}-Kontonummer, Anzahl Buchungen und Summe.
         Für das Kontenblatt zu einem einzelnen Konto nutze den Journal-Filter.
       </p>
@@ -100,7 +100,7 @@ export function KontenuebersichtPage() {
                 onChange={setDatumVon}
                 className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
               />
-              <span className="text-slate-400 dark:text-slate-500 text-sm">bis</span>
+              <span className="text-sm text-muted-foreground">bis</span>
               <DateInput
                 value={datumBis}
                 min={datumVon}

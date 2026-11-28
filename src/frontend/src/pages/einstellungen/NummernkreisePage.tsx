@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { getNummernkreise, updateNummernkreis, getNummernkreisVorschau, getUnternehmen, type Nummernkreis } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { SelectFeld } from '@/components/SelectFeld'
@@ -79,6 +80,7 @@ export function NummernkreisePage() {
       qc.invalidateQueries({ queryKey: ['nummernkreise'] })
       setEditId(null)
       setEditState(null)
+      toast.success('Nummernkreis gespeichert')
     },
   })
 
@@ -90,9 +92,10 @@ export function NummernkreisePage() {
   const aktivMutation = useMutation({
     mutationFn: ({ id, aktiv }: { id: number; aktiv: boolean }) =>
       updateNummernkreis(id, { aktiv }),
-    onSuccess: () => {
+    onSuccess: (_, { aktiv }) => {
       setAktivFehler(null)
       qc.invalidateQueries({ queryKey: ['nummernkreise'] })
+      toast.success(aktiv ? 'Nummernkreis aktiviert' : 'Nummernkreis deaktiviert')
     },
     onError: (err: Error) => setAktivFehler(err.message),
   })
@@ -121,9 +124,9 @@ export function NummernkreisePage() {
   const liveVorschau = vorschauQuery.data?.vorschau ?? ''
 
   return (
-    <div className={`p-6 max-w-2xl ${mxAuto}`}>
-      <h2 className="text-3xl font-medium tracking-tight text-foreground mb-1">Nummernkreise</h2>
-      <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+    <div className={`px-6 pt-8 pb-6 max-w-2xl ${mxAuto}`}>
+      <h2 className="text-5xl font-normal tracking-tight text-foreground">Nummernkreise</h2>
+      <p className="mt-1 mb-8 text-sm text-muted-foreground">
         Lege fest, wie Belegnummern aufgebaut werden.
         <span className="ml-1 font-mono bg-slate-100 dark:bg-slate-700 dark:text-slate-300 px-1 rounded text-xs">YY</span> = Jahreszahl 2-stellig,
         <span className="ml-1 font-mono bg-slate-100 dark:bg-slate-700 dark:text-slate-300 px-1 rounded text-xs">YYYY</span> = 4-stellig,

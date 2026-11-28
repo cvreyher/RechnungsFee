@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getMahnwesenEinstellungen, updateMahnwesenEinstellungen, getUnternehmen,
   createMahnstufe, updateMahnstufe, deleteMahnstufe,
@@ -27,7 +28,6 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: { stufe: Mahnstufe; istErsteStufe: boolean; istErsteAktiveStufe: boolean; onSaved: () => void }) {
   const [form, setForm] = useState(stufe)
   const [offen, setOffen] = useState(false)
-  const [gespeichert, setGespeichert] = useState(false)
   const qc = useQueryClient()
 
   useEffect(() => setForm(stufe), [stufe])
@@ -37,18 +37,20 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['mahnwesen-einstellungen'] })
       onSaved()
-      setGespeichert(true)
-      setTimeout(() => setGespeichert(false), 2500)
+      toast.success('Mahnstufe gespeichert')
     },
   })
   const saveFehler = saveMut.isError ? (saveMut.error as Error).message : null
   const deleteMut = useMutation({
     mutationFn: () => deleteMahnstufe(stufe.id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['mahnwesen-einstellungen'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['mahnwesen-einstellungen'] })
+      toast.success('Mahnstufe gelöscht')
+    },
+    onError: (e: Error) => toast.error('Mahnstufe konnte nicht gelöscht werden', { description: e.message }),
   })
 
   function speichern() {
-    setGespeichert(false)
     saveMut.mutate({
       bezeichnung: form.bezeichnung,
       tage_nach_faelligkeit: form.tage_nach_faelligkeit,
@@ -69,7 +71,7 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
       <div className="flex items-center gap-3 px-4 py-3 bg-slate-50 dark:bg-slate-900">
         <span className="text-xs font-bold text-slate-400 dark:text-slate-500 w-6">#{stufe.stufe}</span>
         <span className="flex-1 font-medium text-sm text-slate-800 dark:text-slate-100">{stufe.bezeichnung}</span>
-        <Toggle checked={stufe.aktiv} onChange={(v) => updateMahnstufe(stufe.id, { aktiv: v }).then(() => qc.invalidateQueries({ queryKey: ['mahnwesen-einstellungen'] }))} />
+        <Toggle checked={stufe.aktiv} onChange={(v) => updateMahnstufe(stufe.id, { aktiv: v }).then(() => qc.invalidateQueries({ queryKey: ['mahnwesen-einstellungen'] })).catch((e: Error) => toast.error('Mahnstufe konnte nicht geändert werden', { description: e.message }))} />
         <Button variant="link" size="xs" type="button" onClick={() => setOffen((o) => !o)}>
           {offen ? 'Schließen' : 'Bearbeiten'}
         </Button>
@@ -172,9 +174,6 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
           </div>
           <div className="flex justify-end items-center gap-3">
             {saveFehler && <span className="text-xs text-red-600 dark:text-red-400">{saveFehler}</span>}
-            {gespeichert && !saveMut.isPending && (
-              <span className="text-xs text-green-600 dark:text-green-400">Gespeichert ✓</span>
-            )}
             <Button
               type="button"
               onClick={speichern}
@@ -228,7 +227,11 @@ export function MahnwesenEinstellungenPage() {
       anhang_bisherige_mahnungen: false,
       anhang_kontokorrent: false,
     }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['mahnwesen-einstellungen'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['mahnwesen-einstellungen'] })
+      toast.success('Mahnstufe angelegt')
+    },
+    onError: (e: Error) => toast.error('Mahnstufe konnte nicht angelegt werden', { description: e.message }),
   })
 
   if (isLoading || !einst) {
@@ -243,10 +246,10 @@ export function MahnwesenEinstellungenPage() {
   const aktiveStufenSortiert = stufenSortiert.filter((s) => s.aktiv)
 
   return (
-    <div className={`max-w-2xl ${mxAuto} p-6 space-y-6`}>
-      <div>
-        <h2 className="text-3xl font-medium tracking-tight text-foreground">Mahnwesen</h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+    <div className={`max-w-2xl ${mxAuto} px-6 pt-8 pb-6 space-y-6`}>
+      <div className="mb-8">
+        <h2 className="text-5xl font-normal tracking-tight text-foreground">Mahnwesen</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           Konfigurierbare Mahnstufen mit Vorlagen, Mahngebühren und Verzugszinsen. Bleibt für
           Nutzer:innen die z. B. nur auf Vorkasse arbeiten komplett ausgeblendet, solange deaktiviert.
         </p>

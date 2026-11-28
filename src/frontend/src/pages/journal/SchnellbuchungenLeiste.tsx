@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getSchnellbuchungen, createSchnellbuchung, updateSchnellbuchung, deleteSchnellbuchung,
   getKategorien, type Schnellbuchung, type SchnellbuchungCreate,
@@ -113,6 +114,7 @@ function VerwaltenDialog({ presets, onClose, onChange }: {
       } else {
         await createSchnellbuchung(formular)
       }
+      toast.success(`Schnellbuchung „${formular.name.trim()}“ gespeichert`)
       onChange()
       neuFormular()
     } catch (e) {
@@ -124,7 +126,13 @@ function VerwaltenDialog({ presets, onClose, onChange }: {
 
   async function loeschen(id: number) {
     if (!confirm('Diese Schnellbuchung wirklich löschen?')) return
-    await deleteSchnellbuchung(id)
+    try {
+      await deleteSchnellbuchung(id)
+    } catch (e: any) {
+      toast.error('Schnellbuchung konnte nicht gelöscht werden', { description: e?.message })
+      return
+    }
+    toast.success('Schnellbuchung gelöscht')
     onChange()
     if (bearbeitenId === id) neuFormular()
   }

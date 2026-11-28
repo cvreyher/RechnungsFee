@@ -8,7 +8,6 @@ import {
   TABLE_SKELETON_ROW_HEIGHT,
 } from "../constants/data-table";
 import type {
-  DataTablePagination,
   DataTableProps,
   DataTableSkeletonProps,
   InfiniteDataTableProps,

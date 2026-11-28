@@ -13,6 +13,7 @@ import { SegmentTabs } from '@/components/SegmentTabs'
 import { Button } from '@/components/button/components/button'
 import { InformationCircleIcon, BookOpen01Icon, MoneyRemove01Icon, Clock01Icon } from '@hugeicons/core-free-icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { kontokorrentMailOhneSmtp } from '../../utils/mailOhneSmtp'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -94,7 +95,7 @@ function LieferantDetail({ lieferant, initialTab }: { lieferant: Lieferant; init
 
   const saveMut = useMutation({
     mutationFn: (nr: string) => updateLieferant(lieferant.id!, { kreditor_nr: nr }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['lieferanten'] }); setKreditorEdit(false) },
+    onSuccess: (_d, nr) => { qc.invalidateQueries({ queryKey: ['lieferanten'] }); setKreditorEdit(false); toast.success(`Kreditorennummer ${nr} gespeichert`) },
   })
 
   const mailMut = useMutation({
@@ -154,6 +155,7 @@ function LieferantDetail({ lieferant, initialTab }: { lieferant: Lieferant; init
       qc.invalidateQueries({ queryKey: ['offene-rechnungen-fuer-verrechnung-lieferant', lieferant.id] })
       qc.invalidateQueries({ queryKey: ['forderungen'] })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
+      toast.success('Guthaben verrechnet')
     },
   })
 
@@ -550,15 +552,15 @@ export function LieferantenPage() {
 
   const createMutation = useMutation({
     mutationFn: createLieferant,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['lieferanten'] }); closeForm() },
+    onSuccess: (neu) => { qc.invalidateQueries({ queryKey: ['lieferanten'] }); closeForm(); toast.success(`Lieferant „${neu.firmenname}“ angelegt`) },
   })
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<Lieferant> }) => updateLieferant(id, data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['lieferanten'] }); closeForm() },
+    onSuccess: (updated) => { qc.invalidateQueries({ queryKey: ['lieferanten'] }); closeForm(); toast.success(`Lieferant „${updated.firmenname}“ gespeichert`) },
   })
   const deleteMutation = useMutation({
     mutationFn: (l: Lieferant) => deleteLieferant(l.id!),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['lieferanten'] }); setSelected(null) },
+    onSuccess: (_d, l) => { qc.invalidateQueries({ queryKey: ['lieferanten'] }); setSelected(null); toast.success(`Lieferant „${l.firmenname}“ gelöscht`) },
     onError: (_err: Error, l: Lieferant) => {
       setDeleteFehlgeschlagen(true)
       openEdit(l)
@@ -568,6 +570,7 @@ export function LieferantenPage() {
     mutationFn: (id: number) => anonymisiereLieferant(id),
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: ['lieferanten'] })
+      toast.success('Lieferant anonymisiert')
       setAnonymisierungResult(result)
       setShowDsgvoBestaetigung(false)
     },
@@ -650,9 +653,9 @@ export function LieferantenPage() {
       >
 
         {/* Header */}
-        <div className="p-6 pb-4 shrink-0">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-3xl font-medium tracking-tight text-foreground">Lieferanten</h2>
+        <div className="px-6 pt-8 pb-4 shrink-0">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-5xl font-normal tracking-tight text-foreground">Lieferanten</h2>
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost-muted"

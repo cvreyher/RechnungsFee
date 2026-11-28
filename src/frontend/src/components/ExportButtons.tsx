@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/button/components/button'
 
 type ExportFormat = 'pdf' | 'csv' | 'xml' | 'elster-csv'
@@ -19,6 +20,8 @@ export function ExportButtons<F extends ExportFormat = ExportFormat>({ onExport,
     setLaedt(true)
     try {
       await onExport(format)
+    } catch (e) {
+      toast.error(`${LABEL[format]}-Export fehlgeschlagen`, { description: e instanceof Error ? e.message : undefined })
     } finally {
       setLaedt(false)
     }

@@ -18,6 +18,8 @@ router = APIRouter(prefix="/api/verlauf", tags=["Dokumentverlauf"])
 
 # Was das Frontend melden darf – „mail_gesendet“ (SMTP) nur über api/mail.py
 _FRONTEND_ARTEN = {
+    # „Als versendet markieren“: Dokument ging auf einem Weg raus, den RechnungsFee nicht kennt
+    "ausgegeben": {"unbekannt"},
     "gedruckt": {"druck"},
     "pdf": {"druck"},
     "mail_uebergeben": {"thunderbird", "mailprogramm"},

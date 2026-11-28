@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { DeliveryTruck01Icon, Invoice01Icon, Layers01Icon, PackageIcon, UserGroupIcon } from '@hugeicons/core-free-icons'
 import { SegmentTabs, type SegmentTab } from '@/components/SegmentTabs'
 import {
@@ -193,6 +194,7 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
       const res = await importDurchfuehren(typ, zeilen)
       setErgebnis(res)
       setSchritt(4)
+      toast.success('Import abgeschlossen', { description: `${res.importiert} importiert · ${res.aktualisiert} aktualisiert · ${res.ignoriert} ignoriert` })
     } catch (e: any) {
       setFehler(e.message)
     }
@@ -200,13 +202,19 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
 
   async function mappingSpeichern() {
     if (!mappingName.trim()) return
-    await saveMappingVorlage({
-      name: mappingName.trim(),
-      typ,
-      hat_header: hatHeader,
-      mapping_json: JSON.stringify(mapping),
-      typ_erkennung_aktiv: typErkennungAktiv,
-    })
+    try {
+      await saveMappingVorlage({
+        name: mappingName.trim(),
+        typ,
+        hat_header: hatHeader,
+        mapping_json: JSON.stringify(mapping),
+        typ_erkennung_aktiv: typErkennungAktiv,
+      })
+    } catch (e) {
+      toast.error('Mapping konnte nicht gespeichert werden', { description: e instanceof Error ? e.message : undefined })
+      return
+    }
+    toast.success(`Mapping „${mappingName.trim()}" gespeichert`)
     setMappingSpeichernOffen(false)
     setMappingName('')
   }
@@ -221,7 +229,8 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
 
   async function musterDownload() {
     const t = typ === 'gemischt' ? 'kunden' : typ
-    await speichereBlob(await getMusterCsv(t), `muster_${t}.csv`)
+    try { await speichereBlob(await getMusterCsv(t), `muster_${t}.csv`) }
+    catch (e) { toast.error('Muster-CSV konnte nicht heruntergeladen werden', { description: e instanceof Error ? e.message : undefined }) }
   }
 
   function neuStarten() {
@@ -523,7 +532,8 @@ function RechnungenBelegeImportFlow() {
   const mappingUnveraendert = mappingStand === JSON.stringify(mapping)
 
   async function musterLaden() {
-    await speichereBlob(await getRechnungenImportMuster(typ), `muster_${typ}.csv`)
+    try { await speichereBlob(await getRechnungenImportMuster(typ), `muster_${typ}.csv`) }
+    catch (e) { toast.error('Muster-CSV konnte nicht heruntergeladen werden', { description: e instanceof Error ? e.message : undefined }) }
   }
 
   async function vorschauLaden() {
@@ -540,7 +550,11 @@ function RechnungenBelegeImportFlow() {
   async function importStarten() {
     if (!datei || !mappingUnveraendert || !mappingVollstaendig) return
     setFehler(null); setLaedt(true)
-    try { setErgebnis(await importRechnungenCsv(datei, typ, mapping)) }
+    try {
+      const res = await importRechnungenCsv(datei, typ, mapping)
+      setErgebnis(res)
+      toast.success('Import abgeschlossen', { description: `${res.importiert} importiert · ${res.uebersprungen} übersprungen · ${res.fehler} Fehler` })
+    }
     catch (e) { setFehler(e instanceof Error ? e.message : String(e)) }
     finally { setLaedt(false) }
   }
@@ -593,10 +607,10 @@ export function DatensmigrationsPage() {
   const [aktuellerTab, setAktuellerTab] = useState<ImportTyp | 'rechnungen_belege'>('kunden')
 
   return (
-    <div className={`min-w-0 p-6 max-sm:p-3 space-y-6 ${mxAuto}`}>
-      <div>
-        <h1 className="text-3xl font-medium tracking-tight text-foreground">Datenübernahme</h1>
-        <p className="text-sm text-foreground mt-1">
+    <div className={`min-w-0 px-6 pt-8 pb-6 max-sm:p-3 space-y-6 ${mxAuto}`}>
+      <div className="mb-8">
+        <h1 className="text-5xl font-normal tracking-tight text-foreground">Datenübernahme</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Kunden, Lieferanten und Artikel per CSV aus anderen Programmen importieren.
           Nach der Übernahme unter Einstellungen → Unternehmen → Artikel deaktivieren.
         </p>

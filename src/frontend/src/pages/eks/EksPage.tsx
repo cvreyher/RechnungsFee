@@ -367,11 +367,11 @@ export function EksPage() {
   const zeitraumLabel = `${MONATE_KURZ[parseInt(startM) - 1]} ${startJahr} – ${MONATE_KURZ[endM - 1]} ${endJahr}`
 
   return (
-    <div className={`p-6 max-w-6xl ${mxAuto} space-y-6`}>
+    <div className={`px-6 pt-8 pb-6 max-w-6xl ${mxAuto} space-y-6`}>
       {/* Kopfzeile */}
-      <div>
-        <h1 className="text-3xl font-medium tracking-tight text-foreground">Anlage EKS</h1>
-        <p className="text-foreground mt-1 text-sm">
+      <div className="mb-8">
+        <h1 className="text-5xl font-normal tracking-tight text-foreground">Anlage EKS</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Einkommenserklärung für Selbstständige · Jobcenter / Grundsicherung (früher Bürgergeld) · Formular 04/2025
         </p>
       </div>

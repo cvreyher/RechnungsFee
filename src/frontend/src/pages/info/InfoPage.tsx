@@ -56,15 +56,15 @@ export function InfoPage() {
   const { updateAvailable, version, downloading, progress, installUpdate } = useUpdateCheck()
 
   return (
-    <div className={`p-6 max-w-3xl ${mxAuto} space-y-6`}>
+    <div className={`px-6 pt-8 pb-6 max-w-3xl ${mxAuto} space-y-6`}>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="mb-8 flex items-center gap-4">
         <img src="/logo.svg" alt="RechnungsFee" className="w-12 h-12 shrink-0" />
         <div>
-          <h1 className="text-3xl font-medium tracking-tight text-foreground">RechnungsFee</h1>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-sm text-foreground">Version {__APP_VERSION__}</span>
+          <h1 className="text-5xl font-normal tracking-tight text-foreground">RechnungsFee</h1>
+          <div className="mt-1 flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Version {__APP_VERSION__}</span>
             <span className="text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300 px-2 py-0.5 rounded-full">Beta</span>
           </div>
         </div>

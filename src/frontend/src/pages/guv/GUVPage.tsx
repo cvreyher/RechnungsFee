@@ -31,10 +31,10 @@ export function GUVPage() {
 
   return (
     <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">
+      <h1 className="text-5xl font-normal tracking-tight text-foreground">
         GuV – Gewinn- und Verlustrechnung
       </h1>
-      <p className="text-sm text-foreground mb-6">
+      <p className="mt-1 mb-8 text-sm text-muted-foreground">
         Näherung auf Basis der EÜR-Daten (Ist-Versteuerung). Für eine prüfungsfähige GuV nach §&nbsp;275 HGB ist ein Steuerberater hinzuzuziehen.
       </p>
 

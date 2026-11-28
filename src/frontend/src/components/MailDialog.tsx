@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { sendeMailMitAnhang, type Rechnung, type Unternehmen, type MailSendenRequest } from '../api/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
 import { Button } from '@/components/button/components/button'
@@ -93,6 +94,7 @@ export function MailDialog({ dokument, dokumentTyp, unternehmen, onClose }: Prop
       const r = await sendeMailMitAnhang(req)
       setHinweis(r?.hinweis ?? null)
       setGesendet(true)
+      toast.success(`${dokumentTyp}${dokument.rechnungsnummer ? ` ${dokument.rechnungsnummer}` : ''} per Mail gesendet`, { description: `An ${an.trim()}` })
       if (!r?.hinweis) setTimeout(onClose, 1500)
     } catch (e: any) {
       setFehler(e?.message ?? 'Unbekannter Fehler')

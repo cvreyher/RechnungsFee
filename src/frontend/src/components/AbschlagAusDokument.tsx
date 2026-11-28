@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { abschlagAusDokument, type Rechnung } from '../api/client'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/dialog/components/dialog'
 import { Button } from '@/components/button/components/button'
@@ -74,6 +75,7 @@ function AbschlagDialog({ dokument, onClose }: { dokument: Rechnung; onClose: ()
       qc.invalidateQueries({ queryKey: ['auftraege'] })
       qc.invalidateQueries({ queryKey: ['angebote'] })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
+      toast.success(a.rechnungsnummer ? `Abschlagsrechnung ${a.rechnungsnummer} erstellt` : 'Abschlagsrechnung als Entwurf erstellt')
       navigate(`/abschlagsrechnungen?id=${a.id}`)
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Abschlagsrechnung konnte nicht erstellt werden.')

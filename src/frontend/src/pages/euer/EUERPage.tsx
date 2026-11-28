@@ -1,6 +1,17 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
+import { HugeiconsIcon } from '@hugeicons/react'
+import {
+  ArrowUpRight01Icon,
+  Calculator01Icon,
+  CreditCardIcon,
+  Invoice01Icon,
+  MoneyReceive01Icon,
+  MoneySend01Icon,
+  Search01Icon,
+} from '@hugeicons/core-free-icons'
 import { berechneEUER, berechneEUERDetail, getEUERPdfUrl, getJournalBelegUrl, getUnternehmen, openUrl, type EUERErgebnis, type EUERDetailErgebnis, type EUERKatBuchung } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
@@ -8,12 +19,31 @@ import { formatWirtschaftsjahrLabel } from '../../utils/wirtschaftsjahr'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
 import { SelectFeld } from '@/components/SelectFeld'
 import { Button } from '@/components/button/components/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Badge } from '@/components/status-badge/components/ui/badge'
+import { TitleCard } from '@/components/card/components/title-card'
+import {
+  MetricPanel,
+  MetricPanelGrid,
+  MetricPanelItem,
+  MetricPanelLabel,
+  MetricPanelValue,
+} from '@/components/metric-panel/components/metric-panel'
 
 const ABSCHNITT_LABEL: Record<string, string> = {
   A: 'A – Betriebseinnahmen',
   B: 'B – Betriebsausgaben',
   H: 'Entnahmen / Einlagen (nachrichtlich)',
 }
+
+const ABSCHNITT_ICON: Record<string, typeof MoneyReceive01Icon> = {
+  A: MoneyReceive01Icon,
+  B: MoneySend01Icon,
+}
+
+const HINWEIS_AMBER = 'rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-300'
+const HINWEIS_BLAU = 'rounded-xl border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-xs text-blue-700 dark:text-blue-300'
+const HINWEIS_ROT = 'rounded-xl border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-700 dark:text-red-300'
 
 function euroFmt(v: string | number): string {
   const n = typeof v === 'string' ? parseFloat(v) : v
@@ -73,37 +103,45 @@ function KatBuchungen({ buchungen, stornierteAusblenden }: { buchungen: EUERKatB
   if (sichtbar.length === 0) return null
 
   const zeile = (b: EUERKatBuchung, stornoVariante: boolean, durchgestrichen: boolean) => (
-    <div key={`${b.id}-${stornoVariante}`} className={`flex items-center gap-2 pr-4 py-0.5 text-[11px] ${stornoVariante ? 'pl-20' : 'pl-14'}`}>
-      <span className="shrink-0 tabular-nums text-slate-300 dark:text-slate-600">{formatDatumKurz(b.datum)}</span>
-      <span className={`min-w-0 flex-1 truncate ${durchgestrichen ? 'text-slate-300 dark:text-slate-600 line-through' : 'text-slate-400 dark:text-slate-500'}`}>
+    <div key={`${b.id}-${stornoVariante}`} className={cn('flex items-center gap-2 py-0.5 pr-4 text-[11px]', stornoVariante ? 'pl-20' : 'pl-14')}>
+      <span className="shrink-0 tabular-nums text-muted-foreground/70">{formatDatumKurz(b.datum)}</span>
+      <span className={cn('min-w-0 flex-1 truncate', durchgestrichen ? 'text-muted-foreground/70 line-through' : 'text-muted-foreground')}>
         {b.beschreibung}
         {durchgestrichen && b.storno_belegnr && (
-          <span className="ml-1.5 inline-block align-baseline rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 text-[9px] px-1 py-px not-italic">
+          <Badge variant="warning" size="sm" shape="rounded" className="ml-1.5 align-baseline no-underline">
             storniert ↯ {b.storno_belegnr}
-          </span>
+          </Badge>
         )}
       </span>
-      <span className="shrink-0 flex items-center gap-1.5">
+      <span className="flex shrink-0 items-center gap-1">
         {b.rechnung_id != null && b.rechnungsnummer && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="xs"
             title="Zur Rechnung springen"
             onClick={() => navigate(`/rechnungen?open=${b.rechnung_id}`)}
-            className="text-[10px] bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 rounded px-1.5 py-0.5 hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors"
+            className="h-5 gap-1 px-1.5 text-[10px] text-blue-600 dark:text-blue-400"
           >
-            🧾 {b.rechnungsnummer} ↗
-          </button>
+            <HugeiconsIcon icon={Invoice01Icon} className="size-3" />
+            {b.rechnungsnummer}
+            <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3" />
+          </Button>
         )}
-        <button
+        <Button
           type="button"
+          variant="ghost-muted"
+          size="xs"
           title="Zahlungsbeleg öffnen"
           onClick={() => oeffneZahlungsbeleg(b.id)}
-          className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded px-1.5 py-0.5 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors font-mono"
+          className="h-5 gap-1 px-1.5 font-mono text-[10px]"
         >
-          💳 {b.belegnr} ↗
-        </button>
+          <HugeiconsIcon icon={CreditCardIcon} className="size-3" />
+          {b.belegnr}
+          <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3" />
+        </Button>
       </span>
-      <span className={`shrink-0 tabular-nums ${parseFloat(b.betrag) < 0 ? 'text-red-500 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}`}>
+      <span className={cn('w-24 shrink-0 text-right tabular-nums', parseFloat(b.betrag) < 0 ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground')}>
         {euroFmt(b.betrag)}
       </span>
     </div>
@@ -111,7 +149,7 @@ function KatBuchungen({ buchungen, stornierteAusblenden }: { buchungen: EUERKatB
 
   return (
     <div className="pb-1.5">
-      {fehler && <p className="pl-14 pr-4 pb-1 text-[10px] text-red-600 dark:text-red-400">{fehler}</p>}
+      {fehler && <p className="pb-1 pl-14 pr-4 text-[10px] text-red-600 dark:text-red-400">{fehler}</p>}
       {sichtbar.map(g => (
         <div key={g.original.id} className={g.original.storniert ? 'opacity-60' : ''}>
           {zeile(g.original, false, g.original.storniert)}
@@ -122,18 +160,12 @@ function KatBuchungen({ buchungen, stornierteAusblenden }: { buchungen: EUERKatB
   )
 }
 
-function SummenZeile({ label, betrag, hervorgehoben = false }: {
-  label: string; betrag: string; hervorgehoben?: boolean
-}) {
+function SummenZeile({ label, betrag }: { label: ReactNode; betrag: string }) {
   const n = parseFloat(betrag)
   return (
-    <div className={`flex items-center justify-between px-4 py-2.5 ${
-      hervorgehoben
-        ? 'bg-slate-800 dark:bg-slate-900 text-white font-bold text-base'
-        : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm'
-    }`}>
+    <div className="flex w-full items-center justify-between gap-3 text-sm font-medium">
       <span>{label}</span>
-      <span className={`tabular-nums ${n < 0 ? 'text-red-400' : hervorgehoben ? 'text-white' : ''}`}>
+      <span className={cn('text-right tabular-nums', n < 0 && 'text-red-600 dark:text-red-400')}>
         {euroFmt(betrag)}
       </span>
     </div>
@@ -164,7 +196,7 @@ export function EUERPage() {
   async function handlePdf() {
     setPdfFehler(null)
     try { await openUrl(await getEUERPdfUrl(jahr)) }
-    catch (e: any) { setPdfFehler(e?.message ?? 'PDF-Export fehlgeschlagen') }
+    catch (e) { setPdfFehler(e instanceof Error ? e.message : 'PDF-Export fehlgeschlagen') }
   }
 
   // Zeilen nach Abschnitt gruppieren
@@ -182,182 +214,231 @@ export function EUERPage() {
     ? Object.fromEntries(detail.zeilen.map(z => [z.zeile, z]))
     : {}
 
+  const gewinn = ergebnis ? parseFloat(ergebnis.gewinn_verlust) : 0
+
   return (
-    <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">
-        EÜR – Einnahmen-Überschuss-Rechnung
-      </h1>
-      <p className="text-sm text-foreground mb-6">
-        Berechnet aus Journalbuchungen nach Ist-Versteuerung (Zuflussprinzip). Anzeigehilfe für ELSTER oder Steuerberater.
-      </p>
-
-      {/* Jahresauswahl + PDF */}
-      <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6 flex items-center gap-4">
-        <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Wirtschaftsjahr</label>
-          <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))}
-            className="border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-            {jahre.map(j => <option key={j} value={j}>{formatWirtschaftsjahrLabel(j, unternehmen?.geschaeftsjahr_beginn)}</option>)}
-          </SelectFeld>
-        </div>
-        {isLoading && <span className="text-sm text-slate-500 dark:text-slate-400">Berechne…</span>}
-        {ergebnis && (
-          <div className="flex items-center gap-2 ml-auto">
-            <Button
-              variant={detailansicht ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setDetailansicht(v => !v)}>
-              🔍 Aufschlüsselung
-            </Button>
-            {detailansicht && (
-              <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={stornierteAusblenden}
-                  onChange={e => setStornierteAusblenden(e.target.checked)}
-                  className="accent-blue-600"
-                />
-                Stornierte ausblenden
-              </label>
-            )}
-            <ExportButtons formats={['pdf']} onExport={handlePdf} />
-            {pdfFehler && <span className="text-xs text-red-600 dark:text-red-400">{pdfFehler}</span>}
-          </div>
-        )}
-      </div>
-
-      {error && (
-        <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-xl p-4 mb-6 text-sm text-red-700 dark:text-red-300">
-          {(error as Error).message}
-        </div>
-      )}
-
-      {ergebnis && (
-        <div className="space-y-4">
-          {ergebnis.ist_kleinunternehmer && (
-            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-4 text-sm text-amber-800 dark:text-amber-200">
-              Kleinunternehmer §19 UStG – Umsatzsteuer-Zeilen (15, 48) sind 0.
-            </div>
-          )}
-
-          {/* Issue #470: Beträge auf unbekannten Zeilen fließen in keine Summe ein */}
-          {(ergebnis.nicht_zugeordnet ?? []).map(nz => (
-            <div key={nz.zeile} role="alert" className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl p-4 text-sm text-red-800 dark:text-red-200">
-              <strong>Nicht in der Summe enthalten:</strong> {euroFmt(nz.betrag)} aus {nz.kategorien.length === 1 ? 'der Kategorie' : 'den Kategorien'} „{nz.kategorien.join('“, „')}“ stehen auf EÜR-Zeile {nz.zeile}, die RechnungsFee nicht kennt. Der Gewinn ist dadurch falsch. Ordne unter <strong>Stammdaten → Kategorien</strong> eine Zeile aus der Liste zu.
-            </div>
-          ))}
-
-          {abschnitte.map(([abschnitt, zeilen]) => (
-            <div key={abschnitt} className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
-              <div className="bg-slate-100 dark:bg-slate-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
-                {ABSCHNITT_LABEL[abschnitt] ?? abschnitt}
-              </div>
-              <div className="divide-y divide-slate-50 dark:divide-slate-700">
-                {zeilen.map(z => {
-                  const d = detailByZeile[z.zeile]
-                  return (
-                    <div key={z.zeile}>
-                      <div className="flex items-center gap-3 px-4 py-2.5">
-                        <span className="shrink-0 inline-flex items-center justify-center w-11 h-6 rounded text-xs font-bold text-white bg-blue-600 dark:bg-blue-700">
-                          Z. {z.zeile}
-                        </span>
-                        <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">{z.bezeichnung}</span>
-                        <span className={`tabular-nums text-sm font-medium ${parseFloat(z.betrag) < 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-800 dark:text-slate-100'}`}>
-                          {euroFmt(z.betrag)}
-                        </span>
-                      </div>
-                      {detailansicht && d && d.kategorien.length > 0 && (
-                        <div className="bg-slate-50 dark:bg-slate-900/40 divide-y divide-slate-100 dark:divide-slate-800">
-                          {d.kategorien.map(k => (
-                            <div key={k.name}>
-                              <div className="flex items-center gap-3 pl-10 pr-4 py-1.5">
-                                <span className="text-slate-400 dark:text-slate-600 text-xs shrink-0">└</span>
-                                <span className="flex-1 text-xs text-slate-500 dark:text-slate-400">{k.name}</span>
-                                <span className={`tabular-nums text-xs ${parseFloat(k.betrag) < 0 ? 'text-red-500 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}`}>
-                                  {euroFmt(k.betrag)}
-                                </span>
-                              </div>
-                              {/* Einzelposten: Rechnungsnummer (→ Rechnung) und Zahlungsnummer (→ Zahlungsbeleg) */}
-                              <KatBuchungen buchungen={k.buchungen} stornierteAusblenden={stornierteAusblenden} />
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-              {abschnitt === 'A' && (
-                <SummenZeile label={`Summe Betriebseinnahmen (Z. ${ergebnis.zeile_summe_einnahmen})`} betrag={ergebnis.summe_einnahmen} />
-              )}
-              {abschnitt === 'B' && (
-                <SummenZeile label={`Summe Betriebsausgaben (Z. ${ergebnis.zeile_summe_ausgaben})`} betrag={ergebnis.summe_ausgaben} />
-              )}
-            </div>
-          ))}
-
-          {/* Issue #567: Gewinnermittlung – steuerfreie Einnahmen § 3 Nr. 26/26a wieder abziehen */}
-          {parseFloat(ergebnis.abzug_steuerfrei) > 0 && (
-            <div className="karte bg-card text-card-foreground border border-border rounded-xl overflow-hidden">
-              <div className="px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/40">
-                Ermittlung des Gewinns
-              </div>
-              <div className="flex items-center gap-3 px-4 py-2 text-sm">
-                <span className="flex-1 text-slate-700 dark:text-slate-200">Überschuss (Betriebseinnahmen − Betriebsausgaben)</span>
-                <span className="tabular-nums">{euroFmt(ergebnis.ueberschuss)}</span>
-              </div>
-              <div className="flex items-center gap-3 px-4 py-2 text-sm">
-                <span className="font-mono text-xs text-slate-400 w-12 shrink-0">Z. {ergebnis.zeile_steuerfrei}</span>
-                <span className="flex-1 text-slate-700 dark:text-slate-200">
-                  abzüglich steuerfreier Einnahmen nach § 3 Nr. 26, 26a, 26b EStG
-                  <span className="block text-xs text-slate-400 dark:text-slate-500">
-                    {ergebnis.steuerfrei_taetigkeiten.map(t =>
-                      `${t.taetigkeit}: ${euroFmt(t.steuerfrei)} von ${euroFmt(t.einnahmen)} (Freibetrag ${euroFmt(t.freibetrag)})`
-                    ).join(' · ')}
-                  </span>
-                </span>
-                <span className="tabular-nums text-red-600 dark:text-red-400">−{euroFmt(ergebnis.abzug_steuerfrei)}</span>
-              </div>
-              <p className="px-4 pb-3 text-xs text-slate-400 dark:text-slate-500">
-                Der Freibetrag gilt je Person und Jahr für alle begünstigten Tätigkeiten zusammen. Hast du ihn schon anderweitig genutzt (z. B. als Arbeitnehmer im Verein), passe den Betrag in ELSTER an. Betriebsausgaben, die mit den steuerfreien Einnahmen zusammenhängen, sind nur abziehbar, soweit sie den Freibetrag übersteigen.
-              </p>
-            </div>
-          )}
-
-          {/* Gewinn / Verlust */}
-          <div className="rounded-xl overflow-hidden">
-            <SummenZeile
-              label={parseFloat(ergebnis.gewinn_verlust) >= 0 ? 'Gewinn' : 'Verlust'}
-              betrag={ergebnis.gewinn_verlust}
-              hervorgehoben
-            />
-          </div>
-
-          {/* Anlage AVEÜR – AfA automatisch oder Hinweis */}
-          {parseFloat(ergebnis.aveur_afa) > 0 ? (
-            <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl p-4 text-sm text-blue-800 dark:text-blue-200">
-              <strong>Anlage AVEÜR:</strong> AfA {ergebnis.jahr} ({euroFmt(ergebnis.aveur_afa)}) wurde automatisch aus dem Anlagenverzeichnis in Zeile {ergebnis.zeile_afa} eingetragen.
-              {parseFloat(ergebnis.anlage_zugaenge) > 0 && (
-                <span className="ml-1">Anlagezugänge {ergebnis.jahr}: {euroFmt(ergebnis.anlage_zugaenge)}.</span>
-              )}
-            </div>
-          ) : parseFloat(ergebnis.anlage_zugaenge) > 0 ? (
-            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-4 text-sm text-amber-800 dark:text-amber-200">
-              <strong>Anlagezugänge {ergebnis.jahr}:</strong> {euroFmt(ergebnis.anlage_zugaenge)} (KFZ, EDV o.ä.) – erfasse die Wirtschaftsgüter unter <strong>Auswertung → Anlage AVEÜR</strong>, damit die AfA automatisch in Zeile {ergebnis.zeile_afa} einfließt.
-            </div>
-          ) : null}
-
-          <p className="text-xs text-slate-400 dark:text-slate-500">
-            Grundlage: Journalbuchungen {ergebnis.jahr} · Ist-Versteuerung (Zahlungsdatum).
+    <div className={cn('w-full max-w-5xl px-6 pt-8 pb-6', mxAuto)}>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-5xl font-normal tracking-tight text-foreground">
+            EÜR
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Einnahmen-Überschuss-Rechnung · berechnet aus Journalbuchungen nach Ist-Versteuerung (Zuflussprinzip). Anzeigehilfe für ELSTER oder Steuerberater.
           </p>
         </div>
-      )}
-
-      {ergebnis && ergebnis.zeilen.length === 0 && (
-        <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-6 text-sm text-slate-500 dark:text-slate-400 text-center">
-          Keine Buchungen für {jahr} gefunden.
+        <div className="flex flex-wrap items-center gap-2">
+          {isLoading && <span className="text-sm text-muted-foreground">Berechne…</span>}
+          <SelectFeld
+            aria-label="Wirtschaftsjahr"
+            title="Wirtschaftsjahr"
+            value={jahr}
+            onChange={e => setJahr(Number(e.target.value))}
+            className="w-44"
+          >
+            {jahre.map(j => <option key={j} value={j}>{formatWirtschaftsjahrLabel(j, unternehmen?.geschaeftsjahr_beginn)}</option>)}
+          </SelectFeld>
+          {ergebnis && <ExportButtons formats={['pdf']} onExport={handlePdf} />}
         </div>
-      )}
+      </div>
+
+      <div className="space-y-6">
+        {pdfFehler && <div className={HINWEIS_ROT}>{pdfFehler}</div>}
+
+        {error && (
+          <div role="alert" className={HINWEIS_ROT}>
+            {(error as Error).message}
+          </div>
+        )}
+
+        {ergebnis && (
+          <>
+            <MetricPanel>
+              <div className="border-table-card-border bg-table-card shadow-table-card mt-0.5 overflow-hidden rounded-[14px] border">
+                <MetricPanelGrid columns={3}>
+                  <MetricPanelItem>
+                    <MetricPanelLabel>Betriebseinnahmen</MetricPanelLabel>
+                    <MetricPanelValue className="tabular-nums text-emerald-600 dark:text-emerald-400">
+                      {euroFmt(ergebnis.summe_einnahmen)}
+                    </MetricPanelValue>
+                  </MetricPanelItem>
+                  <MetricPanelItem>
+                    <MetricPanelLabel>Betriebsausgaben</MetricPanelLabel>
+                    <MetricPanelValue className="tabular-nums text-red-600 dark:text-red-400">
+                      {euroFmt(ergebnis.summe_ausgaben)}
+                    </MetricPanelValue>
+                  </MetricPanelItem>
+                  <MetricPanelItem>
+                    <MetricPanelLabel>{gewinn >= 0 ? 'Gewinn' : 'Verlust'}</MetricPanelLabel>
+                    <MetricPanelValue className={cn('tabular-nums', gewinn >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>
+                      {euroFmt(ergebnis.gewinn_verlust)}
+                    </MetricPanelValue>
+                  </MetricPanelItem>
+                </MetricPanelGrid>
+              </div>
+            </MetricPanel>
+
+            {(ergebnis.ist_kleinunternehmer || (ergebnis.nicht_zugeordnet ?? []).length > 0) && (
+              <div className="space-y-2">
+                {ergebnis.ist_kleinunternehmer && (
+                  <div className={HINWEIS_AMBER}>
+                    Kleinunternehmer §19 UStG – Umsatzsteuer-Zeilen (15, 48) sind 0.
+                  </div>
+                )}
+
+                {/* Issue #470: Beträge auf unbekannten Zeilen fließen in keine Summe ein */}
+                {(ergebnis.nicht_zugeordnet ?? []).map(nz => (
+                  <div key={nz.zeile} role="alert" className={HINWEIS_ROT}>
+                    <strong className="font-medium">Nicht in der Summe enthalten:</strong> {euroFmt(nz.betrag)} aus {nz.kategorien.length === 1 ? 'der Kategorie' : 'den Kategorien'} „{nz.kategorien.join('“, „')}“ stehen auf EÜR-Zeile {nz.zeile}, die RechnungsFee nicht kennt. Der Gewinn ist dadurch falsch. Ordne unter <strong className="font-medium">Stammdaten → Kategorien</strong> eine Zeile aus der Liste zu.
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {ergebnis.zeilen.length > 0 && (
+              <div className="flex flex-wrap items-center gap-4">
+                <Button
+                  variant={detailansicht ? 'default' : 'outline'}
+                  size="sm"
+                  aria-pressed={detailansicht}
+                  onClick={() => setDetailansicht(v => !v)}
+                >
+                  <HugeiconsIcon icon={Search01Icon} />
+                  Aufschlüsselung
+                </Button>
+                {detailansicht && (
+                  <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-muted-foreground">
+                    <Checkbox
+                      checked={stornierteAusblenden}
+                      onCheckedChange={v => setStornierteAusblenden(v === true)}
+                    />
+                    Stornierte ausblenden
+                  </label>
+                )}
+              </div>
+            )}
+
+            {abschnitte.map(([abschnitt, zeilen]) => {
+              const icon = ABSCHNITT_ICON[abschnitt]
+              const footer = abschnitt === 'A'
+                ? <SummenZeile label={`Summe Betriebseinnahmen (Z. ${ergebnis.zeile_summe_einnahmen})`} betrag={ergebnis.summe_einnahmen} />
+                : abschnitt === 'B'
+                  ? <SummenZeile label={`Summe Betriebsausgaben (Z. ${ergebnis.zeile_summe_ausgaben})`} betrag={ergebnis.summe_ausgaben} />
+                  : undefined
+              return (
+                <TitleCard
+                  key={abschnitt}
+                  heading={ABSCHNITT_LABEL[abschnitt] ?? abschnitt}
+                  headingAs="h2"
+                  icon={icon ? <HugeiconsIcon icon={icon} /> : undefined}
+                  contentClassName="p-0"
+                  footer={footer}
+                >
+                  <div className="divide-y divide-border/60">
+                    {zeilen.map(z => {
+                      const d = detailByZeile[z.zeile]
+                      return (
+                        <div key={z.zeile}>
+                          <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                            <span className="w-12 shrink-0 font-mono text-xs text-muted-foreground">Z. {z.zeile}</span>
+                            <span className="min-w-0 flex-1 text-foreground">{z.bezeichnung}</span>
+                            <span className={cn('shrink-0 text-right font-medium tabular-nums', parseFloat(z.betrag) < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground')}>
+                              {euroFmt(z.betrag)}
+                            </span>
+                          </div>
+                          {detailansicht && d && d.kategorien.length > 0 && (
+                            <div className="divide-y divide-border/40 bg-muted/40">
+                              {d.kategorien.map(k => (
+                                <div key={k.name}>
+                                  <div className="flex items-center gap-3 py-1.5 pl-10 pr-4">
+                                    <span className="shrink-0 text-xs text-muted-foreground/60">└</span>
+                                    <span className="flex-1 text-xs text-muted-foreground">{k.name}</span>
+                                    <span className={cn('text-right text-xs tabular-nums', parseFloat(k.betrag) < 0 ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground')}>
+                                      {euroFmt(k.betrag)}
+                                    </span>
+                                  </div>
+                                  {/* Einzelposten: Rechnungsnummer (→ Rechnung) und Zahlungsnummer (→ Zahlungsbeleg) */}
+                                  <KatBuchungen buchungen={k.buchungen} stornierteAusblenden={stornierteAusblenden} />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </TitleCard>
+              )
+            })}
+
+            {/* Ergebnis: ggf. Gewinnermittlung (Issue #567: steuerfreie Einnahmen § 3 Nr. 26/26a wieder abziehen) + Gewinn/Verlust */}
+            <TitleCard
+              heading="Ergebnis"
+              headingAs="h2"
+              icon={<HugeiconsIcon icon={Calculator01Icon} />}
+              contentClassName="p-0"
+              footer={
+                <div className="flex w-full items-center justify-between gap-3 text-base font-medium">
+                  <span>{gewinn >= 0 ? 'Gewinn' : 'Verlust'}</span>
+                  <span className={cn('text-right tabular-nums', gewinn >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>
+                    {euroFmt(ergebnis.gewinn_verlust)}
+                  </span>
+                </div>
+              }
+            >
+              <div className="divide-y divide-border/60">
+                <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                  <span className="min-w-0 flex-1 text-foreground">Überschuss (Betriebseinnahmen − Betriebsausgaben)</span>
+                  <span className="shrink-0 text-right tabular-nums">{euroFmt(ergebnis.ueberschuss)}</span>
+                </div>
+                {parseFloat(ergebnis.abzug_steuerfrei) > 0 && (
+                  <>
+                    <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                      <span className="w-12 shrink-0 font-mono text-xs text-muted-foreground">Z. {ergebnis.zeile_steuerfrei}</span>
+                      <span className="min-w-0 flex-1 text-foreground">
+                        abzüglich steuerfreier Einnahmen nach § 3 Nr. 26, 26a, 26b EStG
+                        <span className="block text-xs text-muted-foreground">
+                          {ergebnis.steuerfrei_taetigkeiten.map(t =>
+                            `${t.taetigkeit}: ${euroFmt(t.steuerfrei)} von ${euroFmt(t.einnahmen)} (Freibetrag ${euroFmt(t.freibetrag)})`
+                          ).join(' · ')}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right tabular-nums text-red-600 dark:text-red-400">−{euroFmt(ergebnis.abzug_steuerfrei)}</span>
+                    </div>
+                    <p className="px-4 py-2.5 text-xs text-muted-foreground">
+                      Der Freibetrag gilt je Person und Jahr für alle begünstigten Tätigkeiten zusammen. Hast du ihn schon anderweitig genutzt (z. B. als Arbeitnehmer im Verein), passe den Betrag in ELSTER an. Betriebsausgaben, die mit den steuerfreien Einnahmen zusammenhängen, sind nur abziehbar, soweit sie den Freibetrag übersteigen.
+                    </p>
+                  </>
+                )}
+              </div>
+            </TitleCard>
+
+            {/* Anlage AVEÜR – AfA automatisch oder Hinweis */}
+            {parseFloat(ergebnis.aveur_afa) > 0 ? (
+              <div className={HINWEIS_BLAU}>
+                <strong className="font-medium">Anlage AVEÜR:</strong> AfA {ergebnis.jahr} ({euroFmt(ergebnis.aveur_afa)}) wurde automatisch aus dem Anlagenverzeichnis in Zeile {ergebnis.zeile_afa} eingetragen.
+                {parseFloat(ergebnis.anlage_zugaenge) > 0 && (
+                  <span className="ml-1">Anlagezugänge {ergebnis.jahr}: {euroFmt(ergebnis.anlage_zugaenge)}.</span>
+                )}
+              </div>
+            ) : parseFloat(ergebnis.anlage_zugaenge) > 0 ? (
+              <div className={HINWEIS_AMBER}>
+                <strong className="font-medium">Anlagezugänge {ergebnis.jahr}:</strong> {euroFmt(ergebnis.anlage_zugaenge)} (KFZ, EDV o.ä.) – erfasse die Wirtschaftsgüter unter <strong className="font-medium">Auswertung → Anlage AVEÜR</strong>, damit die AfA automatisch in Zeile {ergebnis.zeile_afa} einfließt.
+              </div>
+            ) : null}
+
+            {ergebnis.zeilen.length === 0 && (
+              <div className="rounded-xl border border-dashed border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
+                Keine Buchungen für {jahr} gefunden.
+              </div>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              Grundlage: Journalbuchungen {ergebnis.jahr} · Ist-Versteuerung (Zahlungsdatum).
+            </p>
+          </>
+        )}
+      </div>
     </div>
   )
 }

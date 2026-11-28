@@ -10,10 +10,10 @@ const DATENSCHUTZ_URL = 'https://rechnungsfee.app/datenschutz'
 export function SpendenPage() {
   const mxAuto = useMxAuto()
   return (
-    <div className={`max-w-2xl ${mxAuto} px-6 py-10 space-y-8`}>
-      <div>
-        <h1 className="text-3xl font-medium tracking-tight text-foreground mb-2">RechnungsFee unterstützen</h1>
-        <p className="text-foreground text-sm">
+    <div className={`max-w-2xl ${mxAuto} px-6 pt-8 pb-10 space-y-8`}>
+      <div className="mb-8">
+        <h1 className="text-5xl font-normal tracking-tight text-foreground">RechnungsFee unterstützen</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           RechnungsFee ist kostenlos, Open Source (AGPLv3) und wird in der Freizeit entwickelt.
           Jede Unterstützung hilft dabei, das Projekt weiterzuführen und neue Features umzusetzen.
         </p>

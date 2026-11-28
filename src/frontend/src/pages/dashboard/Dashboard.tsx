@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { getJournal, getUnternehmen, updateUnternehmen, getKleinunternehmerUmsatz, getFaelligeRechnungen, pruefZM, getLagerwarnungListe, getFristen, getGUVSchwellenwert, getUeberzahlungen, ueberzahlungAnerkennen, getOffeneForderungen, forderungAusbuchen, getKategorien, getCockpit, getMahnwesenEinstellungen, getMahnungenFaellig, getPostfachEingang, type Rechnung, type Forderung, type CockpitDaten } from '../../api/client'
 import { DateInput } from '../../components/DateInput'
 import { InfoTooltip } from '../../components/InfoTooltip'
@@ -317,7 +318,11 @@ function UeberzahlungWidget() {
   })
   const anerkenneMut = useMutation({
     mutationFn: (id: number) => ueberzahlungAnerkennen(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['ueberzahlungen'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['ueberzahlungen'] })
+      toast.success('Überzahlung anerkannt')
+    },
+    onError: (e: Error) => toast.error('Überzahlung konnte nicht anerkannt werden', { description: e.message }),
   })
 
   if (!rechnungen || rechnungen.length === 0) return null
@@ -512,7 +517,9 @@ function LieferantenguthabenWidget() {
       setAusbuchenId(null)
       setKategorieId('')
       setNotiz('')
+      toast.success('Forderung ausgebucht')
     },
+    onError: (e: Error) => toast.error('Forderung konnte nicht ausgebucht werden', { description: e.message }),
   })
 
   if (!forderungen || forderungen.length === 0) return null
@@ -1384,7 +1391,8 @@ export function Dashboard() {
 
   const { mutate: saveKonfig, isPending: konfSaving } = useMutation({
     mutationFn: (c: DashboardConfig) => updateUnternehmen({ dashboard_config: JSON.stringify(c) }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['unternehmen'] }); setKonfModus(false) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['unternehmen'] }); setKonfModus(false); toast.success('Dashboard-Konfiguration gespeichert') },
+    onError: (e: Error) => toast.error('Dashboard-Konfiguration konnte nicht gespeichert werden', { description: e.message }),
   })
 
   const [zuflussAnsicht, setZuflussAnsicht] = useState<ZuflussAnsicht>('monat')
@@ -1652,34 +1660,34 @@ export function Dashboard() {
   }
 
   return (
-    <div className={`p-6 max-w-4xl ${mxAuto}`}>
+    <div className={`px-6 pt-8 pb-6 max-w-5xl ${mxAuto}`}>
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-3xl font-medium tracking-tight text-foreground">Dashboard</h2>
+      <div className="mb-8">
+        <div className="mb-8 flex items-center justify-between gap-3">
+          <h2 className="text-5xl font-normal tracking-tight text-foreground">Dashboard</h2>
           {/* Konfigurieren */}
           <Button onClick={() => setKonfModus(true)} title="Dashboard konfigurieren" aria-label="Dashboard konfigurieren"
             variant="ghost-muted" size="icon">
             <span className="material-symbols-outlined" style={{ fontSize: '1.25rem' }}>settings</span>
           </Button>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {filterModus === 'monat' && (
               <input type="month" value={monat} onChange={(e) => setMonat(e.target.value)}
-                className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100" />
+                className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm tabular-nums text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30" />
             )}
             {filterModus === 'datum' && (
               <DateInput value={datum} onChange={setDatum}
-                className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100" />
+                className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm tabular-nums text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30" />
             )}
             {filterModus === 'zeitraum' && (
               <div className="flex items-center gap-2">
                 <DateInput value={datumVon} onChange={setDatumVon}
-                  className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100" />
-                <span className="text-slate-400 dark:text-slate-500 text-sm">bis</span>
+                  className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm tabular-nums text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30" />
+                <span className="text-sm text-muted-foreground">bis</span>
                 <DateInput value={datumBis} min={datumVon} onChange={setDatumBis}
-                  className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100" />
+                  className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm tabular-nums text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30" />
               </div>
             )}
           </div>

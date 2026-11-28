@@ -124,9 +124,9 @@ export function JahresUStPage() {
   })() : []
 
   return (
-    <div className={`p-6 max-w-4xl ${mxAuto} space-y-0`}>
-      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1 mt-2">Jahresumsatzsteuererklärung</h1>
-      <p className="text-sm text-foreground mb-6">
+    <div className={`px-6 pt-8 pb-6 max-w-4xl ${mxAuto} space-y-0`}>
+      <h1 className="text-5xl font-normal tracking-tight text-foreground">Jahresumsatzsteuererklärung</h1>
+      <p className="mt-1 mb-8 text-sm text-muted-foreground">
         Anzeigehilfe für die USt 2A – berechnet aus allen Journalbuchungen des Wirtschaftsjahres (Ist-Versteuerung).
         Übertrage die Kennziffern in{' '}
         <Button variant="link" type="button" onClick={() => openUrl('https://www.elster.de')}

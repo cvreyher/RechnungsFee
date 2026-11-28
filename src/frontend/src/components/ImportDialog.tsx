@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getMusterCsv,
   speichereBlob,
@@ -159,6 +160,10 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
       const res = await importDurchfuehren(typ, zeilen)
       setErgebnis(res)
       setSchritt(4)
+      const label = typ === 'kunden' ? 'Kunden' : typ === 'lieferanten' ? 'Lieferanten' : 'Artikel'
+      toast.success(`${label}-Import abgeschlossen`, {
+        description: `${res.importiert} importiert, ${res.aktualisiert} aktualisiert${res.fehler.length ? `, ${res.fehler.length} mit Fehler` : ''}`,
+      })
     } catch (e: any) {
       setFehler(e.message)
     }
@@ -166,7 +171,13 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
 
   async function mappingSpeichern() {
     if (!mappingName.trim()) return
-    await saveMappingVorlage({ name: mappingName.trim(), typ, hat_header: hatHeader, mapping_json: JSON.stringify(mapping), typ_erkennung_aktiv: false })
+    try {
+      await saveMappingVorlage({ name: mappingName.trim(), typ, hat_header: hatHeader, mapping_json: JSON.stringify(mapping), typ_erkennung_aktiv: false })
+    } catch (e) {
+      toast.error('Mapping konnte nicht gespeichert werden', { description: e instanceof Error ? e.message : undefined })
+      return
+    }
+    toast.success(`Mapping „${mappingName.trim()}“ gespeichert`)
     setMappingSpeichernOffen(false)
     setMappingName('')
   }

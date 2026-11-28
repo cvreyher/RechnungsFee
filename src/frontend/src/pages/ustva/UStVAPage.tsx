@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   berechneUStVA, speichereUStVA, getUStVAHistorie, getUStVAPdfUrl, getUStVAPosten,
   getJournalBelegUrl, getUnternehmen, openUrl, downloadUstvaXml,
@@ -236,7 +237,6 @@ export function UStVAPage() {
   const [jahr, setJahr] = useState(now.getFullYear())
   const [monat, setMonat] = useState(now.getMonth() + 1)
   const [quartal, setQuartal] = useState(Math.ceil((now.getMonth() + 1) / 3))
-  const [gespeichertMeldung, setGespeichertMeldung] = useState(false)
   const [exportFehler, setExportFehler] = useState<string | null>(null)
   const [pdfGeoeffnet, setPdfGeoeffnet] = useState(false)
   const [stornierteAusblenden, setStornierteAusblenden] = useState(false)
@@ -272,9 +272,9 @@ export function UStVAPage() {
     mutationFn: speichereUStVA,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['ustva-historie'] })
-      setGespeichertMeldung(true)
-      setTimeout(() => setGespeichertMeldung(false), 3000)
+      toast.success(`Voranmeldung ${zeitraumLabel(zeitraum)} gespeichert`)
     },
+    onError: (e: Error) => toast.error('Voranmeldung konnte nicht gespeichert werden', { description: e.message }),
   })
 
   async function handleExport(format: 'pdf' | 'xml') {
@@ -357,8 +357,8 @@ export function UStVAPage() {
   const hatManuelleUeberschreibung = Object.values(manuell).some(v => v !== undefined && v !== '')
   return (
     <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">UStVA – Anzeigehilfe</h1>
-      <p className="text-sm text-foreground mb-6">
+      <h1 className="text-5xl font-normal tracking-tight text-foreground">UStVA – Anzeigehilfe</h1>
+      <p className="mt-1 mb-8 text-sm text-muted-foreground">
         Berechnet Kennziffern aus deinen Journalbuchungen (Ist-Versteuerung).
         Trage die Beträge in{' '}
         <Button variant="link" type="button" onClick={() => openUrl('https://www.elster.de')}
@@ -425,7 +425,7 @@ export function UStVAPage() {
               {exportFehler && <span className="text-xs text-red-600 dark:text-red-400">{exportFehler}</span>}
               <Button variant="secondary" size="sm" type="button" onClick={() => speichernMut.mutate(speicherDaten())}
                 disabled={speichernMut.isPending || ergebnis.befreit}>
-                {gespeichertMeldung ? '✓ Gespeichert' : 'Speichern'}
+                Speichern
               </Button>
             </div>
           )}

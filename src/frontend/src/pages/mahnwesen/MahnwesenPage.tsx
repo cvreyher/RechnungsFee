@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { letzteZahlungsart, merkeZahlungsart } from '../../utils/zahlungsartWahl'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   getMahnwesenKundenUebersicht, getMahnwesenEinstellungen, mahnungVorschau, mahnungErstellen,
@@ -99,6 +100,7 @@ async function mahnungMailFallback(
     }
   } catch (e) {
     console.error('Zusatzanhänge der Mahnung', e)
+    toast.error('Zusatzanhänge der Mahnung konnten nicht heruntergeladen werden')
   }
   qc.invalidateQueries({ queryKey: ['kunde-mahnungen', kundeId] })
   qc.invalidateQueries({ queryKey: ['mahnwesen-kunden'] })
@@ -116,6 +118,7 @@ async function mahnungMailFallback(
   await meldeMahnungVerlauf(m.id, {
     art: 'mahnung_uebergeben', kanal: 'mailprogramm', empfaenger: m.kunde_email, betreff: vorlage.betreff,
   })
+  toast.success(`Mahnung${m.mahnnummer ? ' ' + m.mahnnummer : ''} an Mailprogramm übergeben`, { description: m.kunde_email })
 }
 
 /** Issue #582: Versand über Thunderbird (Einstellung „Thunderbird-Versand“, hat wie bei Rechnungen
@@ -141,6 +144,7 @@ async function mahnungThunderbird(
     await meldeMahnungVerlauf(m.id, {
       art: 'mahnung_uebergeben', kanal: 'thunderbird', empfaenger: m.kunde_email, betreff: vorlage.betreff,
     })
+    toast.success(`Mahnung${m.mahnnummer ? ' ' + m.mahnnummer : ''} an Thunderbird übergeben`, { description: m.kunde_email })
     qc.invalidateQueries({ queryKey: ['kunde-mahnungen', kundeId] })
     qc.invalidateQueries({ queryKey: ['mahnwesen-kunden'] })
     qc.invalidateQueries({ queryKey: ['rechnungen'] })
@@ -183,11 +187,17 @@ function KundeDetail({
       setZeigSperreForm(false)
       setSperreBis('')
       setSperreGrund('')
+      toast.success(`Mahnsperre für ${kunde.kunde_name} gesetzt`)
     },
+    onError: (e: any) => toast.error('Mahnsperre konnte nicht gesetzt werden', { description: e?.message }),
   })
   const sperreAufhebenMut = useMutation({
     mutationFn: () => clearMahnsperre(kunde.kunde_id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['mahnwesen-kunden'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['mahnwesen-kunden'] })
+      toast.success(`Mahnsperre für ${kunde.kunde_name} aufgehoben`)
+    },
+    onError: (e: any) => toast.error('Mahnsperre konnte nicht aufgehoben werden', { description: e?.message }),
   })
 
   const { data: einst } = useQuery({
@@ -206,12 +216,14 @@ function KundeDetail({
   const zeVorschauMut = useMutation({
     mutationFn: (rechnungId: number) => mahnungVorschau([rechnungId], 1),
     onSuccess: (v) => setZeVorschau(v),
+    onError: (e: any) => toast.error('Vorschau konnte nicht geladen werden', { description: e?.message }),
   })
   const vorschauMut = useMutation({
     mutationFn: () => kunde.nur_offene_gebuehr
       ? mahnungVorschauGebuehr(kunde.kunde_id, kunde.naechste_stufe ?? undefined)
       : mahnungVorschau([kunde.rechnungen[0].rechnung_id], kunde.naechste_stufe ?? undefined),
     onSuccess: (v) => setVorschau(v),
+    onError: (e: any) => toast.error('Vorschau konnte nicht geladen werden', { description: e?.message }),
   })
   const erstellenMut = useMutation({
     mutationFn: ({ rechnungId, stufe }: { rechnungId?: number; stufe?: number }) => kunde.nur_offene_gebuehr
@@ -226,7 +238,9 @@ function KundeDetail({
       setZeRechnungId(null)
       setZeVorschau(null)
       setVorschau(null)
+      toast.success(`${ergebnis.bezeichnung ?? 'Mahnung'}${ergebnis.mahnnummer ? ' ' + ergebnis.mahnnummer : ''} erstellt`)
     },
+    onError: (e: any) => toast.error('Mahnung konnte nicht erstellt werden', { description: e?.message }),
   })
   const loeschenMut = useMutation({
     mutationFn: (id: number) => deleteMahnung(id),
@@ -234,7 +248,9 @@ function KundeDetail({
       qc.invalidateQueries({ queryKey: ['kunde-mahnungen', kunde.kunde_id] })
       qc.invalidateQueries({ queryKey: ['mahnwesen-kunden'] })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
+      toast.success('Mahnungs-Entwurf gelöscht')
     },
+    onError: (e: any) => toast.error('Mahnung konnte nicht gelöscht werden', { description: e?.message }),
   })
 
   const [zeigGebuehrZahlung, setZeigGebuehrZahlung] = useState(false)
@@ -248,6 +264,7 @@ function KundeDetail({
       qc.invalidateQueries({ queryKey: ['mahnwesen-kunden'] })
       qc.invalidateQueries({ queryKey: ['kunde-mahnungen', kunde.kunde_id] })
       setZeigGebuehrZahlung(false)
+      toast.success('Zahlung auf Mahngebühr gebucht')
     },
   })
 
@@ -265,6 +282,7 @@ function KundeDetail({
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       setZahlungResultat({ mahnungId, ergebnis })
       setZahlungFuerMahnungId(null)
+      toast.success('Zahlung verteilt und gebucht')
     },
   })
 
@@ -763,9 +781,9 @@ export function MahnwesenPage() {
     <div className="flex h-full">
       {/* Linke Spalte */}
       <div className="flex-1 flex flex-col border-e border-slate-200 dark:border-slate-700 min-w-0 min-h-0">
-        <div className="p-6 pb-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 className="text-3xl font-medium tracking-tight text-foreground">Mahnwesen</h2>
+        <div className="px-6 pt-8 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+            <h2 className="text-5xl font-normal tracking-tight text-foreground">Mahnwesen</h2>
           </div>
 
           <div className="flex flex-wrap gap-1.5 w-fit">

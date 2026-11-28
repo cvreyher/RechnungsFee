@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getKategorien, toggleKategorieAktiv,
   updateKategorieKonten, resetKategorieKonten, createKategorie, updateKategorie, deleteKategorie,
@@ -132,7 +133,11 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
     mutationFn: bearbeiten
       ? (data: KategorieCreate) => updateKategorie(bearbeiten.id, data)
       : createKategorie,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['kategorien'] }); onClose() },
+    onSuccess: (k) => {
+      qc.invalidateQueries({ queryKey: ['kategorien'] })
+      toast.success(`Kategorie „${k.name}“ ${bearbeiten ? 'gespeichert' : 'angelegt'}`)
+      onClose()
+    },
     onError: (e: Error) => setErr(e.message),
   })
 
@@ -403,30 +408,42 @@ export function KategorienPage() {
 
   const toggleMutation = useMutation({
     mutationFn: (id: number) => toggleKategorieAktiv(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['kategorien'] }),
+    onSuccess: (k) => {
+      qc.invalidateQueries({ queryKey: ['kategorien'] })
+      toast.success(`Kategorie „${k.name}“ ${k.aktiv ? 'aktiviert' : 'deaktiviert'}`)
+    },
+    onError: (e: Error) => toast.error('Status der Kategorie konnte nicht geändert werden', { description: e.message }),
   })
 
   const kontenMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: { konto_skr03?: string; konto_skr04?: string; euer_zeile?: number | null; euer_zeile_loeschen?: boolean } }) =>
       updateKategorieKonten(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['kategorien'] }),
+    onSuccess: (k) => { qc.invalidateQueries({ queryKey: ['kategorien'] }); toast.success(`Kategorie „${k.name}“ gespeichert`) },
+    onError: (e: Error) => toast.error('Konto konnte nicht gespeichert werden', { description: e.message }),
   })
 
   const resetMutation = useMutation({
     mutationFn: (id: number) => resetKategorieKonten(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['kategorien'] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['kategorien'] }); toast.success('Konten auf Standard zurückgesetzt') },
+    onError: (e: Error) => toast.error('Zurücksetzen fehlgeschlagen', { description: e.message }),
   })
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteKategorie(id),
-    onSuccess: () => { setLoeschFehler(null); qc.invalidateQueries({ queryKey: ['kategorien'] }) },
+    onSuccess: (_d, id) => {
+      setLoeschFehler(null)
+      qc.invalidateQueries({ queryKey: ['kategorien'] })
+      const name = kategorien.find(k => k.id === id)?.name
+      toast.success(name ? `Kategorie „${name}“ gelöscht` : 'Kategorie gelöscht')
+    },
     onError: (e: Error, id: number) => setLoeschFehler({ id, msg: e.message }),
   })
 
   const beschreibungMutation = useMutation({
     mutationFn: ({ id, text }: { id: number; text: string | null }) =>
       updateKategorieBeschreibung(id, text),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['kategorien'] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['kategorien'] }); toast.success('Beschreibung gespeichert') },
+    onError: (e: Error) => toast.error('Beschreibung konnte nicht gespeichert werden', { description: e.message }),
   })
 
   const suchtext = filter.toLowerCase()
@@ -444,14 +461,14 @@ export function KategorienPage() {
     .filter(g => g.liste.length > 0)
 
   return (
-    <div className={`p-6 max-w-4xl ${mxAuto}`}>
+    <div className={`px-6 pt-8 pb-6 max-w-4xl ${mxAuto}`}>
       {neuDialog && <NeuDialog onClose={() => setNeuDialog(false)} hatEks={hatEks} />}
       {bearbeitenKat && <NeuDialog onClose={() => setBearbeitenKat(null)} bearbeiten={bearbeitenKat} hatEks={hatEks} />}
 
       {/* Header */}
-      <div className="mb-6">
-        <h2 className="text-3xl font-medium tracking-tight text-foreground">Kategorien</h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+      <div className="mb-8">
+        <h2 className="text-5xl font-normal tracking-tight text-foreground">Kategorien</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           {kategorien.length} Buchungskategorien mit SKR03/04-Konten und EÜR-Zuordnung
         </p>
       </div>

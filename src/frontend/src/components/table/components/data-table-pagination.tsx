@@ -117,9 +117,7 @@ function PageSizeSelect({
         variant="ghost"
       >
         <SelectValue>
-          {(value: string) =>
-            labels.showRows(Number(value).toLocaleString(locale))
-          }
+          {labels.showRows(pageSize.toLocaleString(locale))}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>

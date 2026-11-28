@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { listen } from '@tauri-apps/api/event'
 import { DateInput } from '../../components/DateInput'
 import { bankImportFilter, type BankImportFilterModus } from '../../store/filterStore'
@@ -259,6 +260,8 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
 
   const autoBuchenMut = useMutation({
     mutationFn: (importId?: number) => autoBuchen(aktuellesKontoId!, importId),
+    onSuccess: (r) => toast.success('Abgleich abgeschlossen', { description: `${r.gebucht} gebucht · ${r.offen} offen` }),
+    onError: (e: Error) => toast.error('Automatischer Abgleich fehlgeschlagen', { description: e.message }),
   })
 
   const importMut = useMutation({
@@ -271,6 +274,7 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
       }),
     onSuccess: (res) => {
       setSchritt(3)
+      toast.success(`${res.erfolg} Transaktionen importiert`, res.duplikate > 0 ? { description: `${res.duplikate} Duplikate übersprungen` } : undefined)
       autoBuchenMut.mutate(res.import_id)
     },
     onError: (e: Error) => setFehler(e.message),
@@ -1064,7 +1068,6 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
   const [ueberzahlungInfo, setUeberzahlungInfo] = useState<{
     rechnungId: number; rechnungsnummer: string; partner: string; ueberzahlung: number
   } | null>(null)
-  const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null)
   const [buchungsHinweis, setBuchungsHinweis] = useState<string | null>(null)  // Issue #497
   // Issue #546: Eingangsrechnung ohne Kategorie – Buchung mit gewählter Kategorie wiederholen
   const [kategorieWahl, setKategorieWahl] = useState<{ txId: number; rechnungId: number; restPrivat: boolean } | null>(null)
@@ -1130,6 +1133,7 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
   const anerkenneMut = useMutation({
     mutationFn: (rechnungId: number) => ueberzahlungAnerkennen(rechnungId),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['ueberzahlungen'] }); setUeberzahlungInfo(null) },
+    onError: (e: Error) => zeigToast(e.message || 'Überzahlung konnte nicht erledigt werden.', false),
   })
 
   const bucheMut = useMutation({
@@ -1230,8 +1234,8 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
   }
 
   function zeigToast(text: string, ok: boolean) {
-    setToast({ text, ok })
-    setTimeout(() => setToast(null), 3500)
+    if (ok) toast.success(text)
+    else toast.error(text)
   }
 
   function saveBerKonfig(k: BereinigungKonfig) {
@@ -1434,14 +1438,6 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
         )}
       </div>
 
-      {toast && (
-        <div className={`mb-3 px-4 py-2.5 rounded-lg text-sm font-medium ${
-          toast.ok
-            ? 'bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300'
-            : 'bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
-        }`}>{toast.text}</div>
-      )}
-
       {isLoading && (
         <p className="text-sm text-slate-500 dark:text-slate-400 py-4">Lade Transaktionen…</p>
       )}
@@ -1537,11 +1533,10 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
             setBuchungTx(null)
             if (hinweis) setBuchungsHinweis(hinweis)  // Issue #497
             qc.invalidateQueries({ queryKey: ['bank-transaktionen', konto.id] })
-            zeigToast('Buchung erstellt', true)
             if (tx && journalId) {
               verknuepfeBankTransaktionMitJournal(tx.id, journalId)
                 .then(() => qc.invalidateQueries({ queryKey: ['bank-transaktionen', konto.id] }))
-                .catch(() => {/* Buchung ist ok, Verknüpfung fehlgeschlagen */})
+                .catch(() => toast.error('Buchung gespeichert, aber Verknüpfung mit der Transaktion fehlgeschlagen'))
             }
           }}
         />
@@ -1579,10 +1574,10 @@ export function BankImportPage() {
 
   return (
     <div className={`max-w-5xl ${mxAuto} px-6 py-8`}>
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex items-start justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">Bank CSV-Import</h1>
-          <p className="text-sm text-foreground">Kontoauszüge importieren und als Journal-Buchungen übernehmen.</p>
+          <h1 className="text-5xl font-normal tracking-tight text-foreground">Bank CSV-Import</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Kontoauszüge importieren und als Journal-Buchungen übernehmen.</p>
         </div>
         <Button
           size="lg"

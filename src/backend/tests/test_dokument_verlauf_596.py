@@ -90,11 +90,20 @@ def test_frontend_meldungen(db):
     assert resp.letzter_versand.kanal == "thunderbird" and resp.letzter_versand.kopie is True
 
 
+def test_manuell_als_versendet_markieren(db):
+    r = _rechnung(db)
+    melde_rechnung(r.id, VerlaufMeldung(art="ausgegeben", kanal="unbekannt"), db)
+    db.refresh(r)
+    resp = RechnungResponse.from_orm_extended(r)
+    assert resp.letzter_versand.art == "ausgegeben" and resp.letzter_versand.kanal == "unbekannt"
+
+
 @pytest.mark.parametrize("art,kanal", [
     ("mail_gesendet", "smtp"),          # SMTP nur über api/mail.py
     ("gedruckt", "thunderbird"),
     ("mahnung_gesendet", "smtp"),
     ("quatsch", "druck"),
+    ("ausgegeben", "druck"),
 ])
 def test_frontend_darf_nicht_alles_melden(db, art, kanal):
     r = _rechnung(db)

@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { getUnternehmen, updateUnternehmen, getPdfVorlagen, openDemoPdf } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { Button } from '@/components/button/components/button'
@@ -12,32 +13,38 @@ export function VorlagenPage() {
 
   const mutation = useMutation({
     mutationFn: (id: number) => updateUnternehmen({ pdf_vorlage: id }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['unternehmen'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['unternehmen'] })
+      toast.success('Rechnungsvorlage gespeichert')
+    },
   })
 
   const posMutation = useMutation({
     mutationFn: (an: boolean) => updateUnternehmen({ pdf_positionsnummern: an }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['unternehmen'] }),
+    onError: (e: Error) => toast.error('Einstellung konnte nicht gespeichert werden', { description: e.message }),
   })
 
   // Issue #562: Spalte „Art.-Nr.“ – gilt für beide Vorlagen
   const artNrMutation = useMutation({
     mutationFn: (an: boolean) => updateUnternehmen({ pdf_artikelnummer: an }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['unternehmen'] }),
+    onError: (e: Error) => toast.error('Einstellung konnte nicht gespeichert werden', { description: e.message }),
   })
 
   // Issue #594: Spalte „Datum“ und Datumsfeld je Position – gilt für beide Vorlagen
   const datumMutation = useMutation({
     mutationFn: (an: boolean) => updateUnternehmen({ pdf_positionsdatum: an }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['unternehmen'] }),
+    onError: (e: Error) => toast.error('Einstellung konnte nicht gespeichert werden', { description: e.message }),
   })
 
   const aktuelleVorlage = unt?.pdf_vorlage ?? 0
 
   return (
-    <div className={`p-6 max-w-3xl ${mxAuto}`}>
-      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">Rechnungsvorlagen</h1>
-      <p className="text-sm text-foreground mb-6">
+    <div className={`px-6 pt-8 pb-6 max-w-3xl ${mxAuto}`}>
+      <h1 className="text-5xl font-normal tracking-tight text-foreground">Rechnungsvorlagen</h1>
+      <p className="mt-1 mb-8 text-sm text-muted-foreground">
         Wähle die Vorlage die für alle Ausgangsrechnungen verwendet wird.
       </p>
       <div className="flex flex-col gap-4">

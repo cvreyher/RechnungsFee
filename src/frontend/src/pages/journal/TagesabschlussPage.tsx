@@ -1,5 +1,18 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { cn } from 'cn'
+import { XIcon } from 'lucide-react'
+import { HugeiconsIcon } from '@hugeicons/react'
+import {
+  Alert02Icon,
+  Calendar01Icon,
+  Calendar03Icon,
+  CancelCircleIcon,
+  CheckmarkCircle02Icon,
+  GridViewIcon,
+  LockIcon,
+} from '@hugeicons/core-free-icons'
 import {
   getTagesabschluesse,
   pruefeTagesabschlussSignatur,
@@ -9,9 +22,16 @@ import {
 import { TagesabschlussDialog } from './TagesabschlussDialog'
 import { InfoTooltip } from '../../components/InfoTooltip'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { useDetailBreite } from '../../hooks/useDetailBreite'
 import { ExportButtons } from '../../components/ExportButtons'
-import { SelectFeld } from '@/components/SelectFeld'
 import { Button } from '@/components/button/components/button'
+import { Button as ShadcnButton } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { SeitenPanel } from '@/components/seiten-panel'
+import { TitleCard } from '@/components/card/components/title-card'
+import { StatusBadge } from '@/components/status-badge/components/status-badge'
+import { DataTable, type TableColumn } from '@/components/table/components/data-table'
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen
@@ -31,6 +51,20 @@ function formatUhrzeit(hms: string): string {
   return hms.slice(0, 5) + ' Uhr'
 }
 
+function differenzKlasse(differenz: number): string {
+  if (differenz < -0.005) return 'text-red-600 dark:text-red-400'
+  if (differenz > 0.005) return 'text-blue-600 dark:text-blue-400'
+  return 'text-emerald-600 dark:text-emerald-400'
+}
+
+function DifferenzStatus({ differenz }: { differenz: number }) {
+  return Math.abs(differenz) > 0.005 ? (
+    <StatusBadge label="Differenz" appearance={{ variant: 'warning', icon: Alert02Icon }} />
+  ) : (
+    <StatusBadge label="Ausgeglichen" appearance={{ variant: 'success', icon: CheckmarkCircle02Icon }} />
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Zählprotokoll aus JSON parsen und darstellen
 // ---------------------------------------------------------------------------
@@ -44,12 +78,32 @@ const MUENZEN_LABEL: Record<string, string> = {
   '10': '0,10 €',   '5': '0,05 €',    '2': '0,02 €',  '1': '0,01 €',
 }
 
+type ZaehlZeile = { label: string; anzahl: number; betrag: number }
+
+function ZaehlGruppe({ titel, zeilen }: { titel: string; zeilen: ZaehlZeile[] }) {
+  if (zeilen.length === 0) return null
+  return (
+    <>
+      <div className="border-b border-border bg-muted px-3 py-1 font-medium text-muted-foreground">
+        {titel}
+      </div>
+      {zeilen.map((z) => (
+        <div key={z.label} className="grid grid-cols-[1fr_48px_88px] gap-2 border-b border-border px-3 py-1">
+          <span className="text-foreground tabular-nums">{z.label}</span>
+          <span className="text-right text-muted-foreground tabular-nums">× {z.anzahl}</span>
+          <span className="text-right font-medium text-foreground tabular-nums">{formatEuro(z.betrag)}</span>
+        </div>
+      ))}
+    </>
+  )
+}
+
 function ZaehlprotokollAnzeige({ json }: { json: string }) {
   let parsed: { scheine?: Record<string, number>; muenzen_cent?: Record<string, number> }
   try {
     parsed = JSON.parse(json)
   } catch {
-    return <p className="text-xs text-slate-400 italic">Zählprotokoll-Daten ungültig.</p>
+    return <p className="text-xs text-muted-foreground italic">Zählprotokoll-Daten ungültig.</p>
   }
 
   const scheineZeilen = Object.entries(parsed.scheine ?? {})
@@ -69,7 +123,7 @@ function ZaehlprotokollAnzeige({ json }: { json: string }) {
     }))
 
   if (scheineZeilen.length === 0 && muenzenZeilen.length === 0) {
-    return <p className="text-xs text-slate-400 italic">Alle Positionen waren 0.</p>
+    return <p className="text-xs text-muted-foreground italic">Alle Positionen waren 0.</p>
   }
 
   const gesamt =
@@ -77,38 +131,12 @@ function ZaehlprotokollAnzeige({ json }: { json: string }) {
     muenzenZeilen.reduce((s, z) => s + z.betrag, 0)
 
   return (
-    <div className="text-xs border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
-      {scheineZeilen.length > 0 && (
-        <>
-          <div className="bg-slate-50 dark:bg-slate-900 px-3 py-1 text-slate-500 dark:text-slate-400 font-medium border-b border-slate-200 dark:border-slate-700">
-            Scheine
-          </div>
-          {scheineZeilen.map((z) => (
-            <div key={z.label} className="grid grid-cols-[1fr_40px_80px] px-3 py-1 gap-2 border-b border-slate-100 dark:border-slate-700 dark:bg-slate-800">
-              <span className="text-slate-700 dark:text-slate-200">{z.label}</span>
-              <span className="text-right text-slate-500 dark:text-slate-400">× {z.anzahl}</span>
-              <span className="text-right font-medium dark:text-slate-200">{formatEuro(z.betrag)}</span>
-            </div>
-          ))}
-        </>
-      )}
-      {muenzenZeilen.length > 0 && (
-        <>
-          <div className="bg-slate-50 dark:bg-slate-900 px-3 py-1 text-slate-500 dark:text-slate-400 font-medium border-b border-slate-200 dark:border-slate-700">
-            Münzen
-          </div>
-          {muenzenZeilen.map((z) => (
-            <div key={z.label} className="grid grid-cols-[1fr_40px_80px] px-3 py-1 gap-2 border-b border-slate-100 dark:border-slate-700 dark:bg-slate-800">
-              <span className="text-slate-700 dark:text-slate-200">{z.label}</span>
-              <span className="text-right text-slate-500 dark:text-slate-400">× {z.anzahl}</span>
-              <span className="text-right font-medium dark:text-slate-200">{formatEuro(z.betrag)}</span>
-            </div>
-          ))}
-        </>
-      )}
-      <div className="grid grid-cols-[1fr_40px_80px] px-3 py-1.5 gap-2 bg-slate-50 dark:bg-slate-900 font-semibold text-slate-700 dark:text-slate-200">
+    <div className="overflow-hidden rounded-lg border border-border text-xs">
+      <ZaehlGruppe titel="Scheine" zeilen={scheineZeilen} />
+      <ZaehlGruppe titel="Münzen" zeilen={muenzenZeilen} />
+      <div className="grid grid-cols-[1fr_48px_88px] gap-2 bg-muted px-3 py-1.5 font-semibold text-foreground">
         <span className="col-span-2">Gesamt</span>
-        <span className="text-right">{formatEuro(gesamt)}</span>
+        <span className="text-right tabular-nums">{formatEuro(gesamt)}</span>
       </div>
     </div>
   )
@@ -129,6 +157,8 @@ function SignaturBlock({ abschluss }: { abschluss: Tagesabschluss }) {
     try {
       const res = await pruefeTagesabschlussSignatur(abschluss.id)
       setErgebnis(res)
+    } catch (e) {
+      toast.error('Signatur konnte nicht geprüft werden', { description: e instanceof Error ? e.message : undefined })
     } finally {
       setLaden(false)
     }
@@ -137,41 +167,48 @@ function SignaturBlock({ abschluss }: { abschluss: Tagesabschluss }) {
   const hash = abschluss.signatur
 
   return (
-    <div className="border border-slate-200 dark:border-slate-700 rounded-lg p-3 space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+    <TitleCard
+      heading={
+        <span className="inline-flex items-center gap-1">
           Integritätsprüfung (SHA-256)
           <InfoTooltip text="Jeder Eintrag wird mit einem SHA-256-Hash digital signiert. Damit kann bei einer Betriebsprüfung bewiesen werden, dass keine nachträglichen Änderungen vorgenommen wurden (GoBD-Konformität nach §146 AO)." />
         </span>
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={pruefen}
-          disabled={laden}
-          className="shrink-0"
-        >
+      }
+      headingAs="div"
+      action={
+        <Button variant="outline" size="xs" onClick={pruefen} loading={laden} disabled={laden}>
           {laden ? 'Prüfe…' : ergebnis ? 'Erneut prüfen' : 'Prüfen'}
         </Button>
-      </div>
-
+      }
+      contentClassName="space-y-2 px-4 py-3"
+    >
       {hash ? (
-        <p className="font-mono text-[11px] text-slate-400 dark:text-slate-500 break-all">{hash}</p>
+        <p className="font-mono text-[11px] break-all text-muted-foreground">{hash}</p>
       ) : (
-        <p className="text-xs text-amber-600 dark:text-amber-400 italic">Keine Signatur gespeichert (Altdaten vor GoBD-Update).</p>
+        <p className="text-xs text-amber-600 italic dark:text-amber-400">Keine Signatur gespeichert (Altdaten vor GoBD-Update).</p>
       )}
 
       {ergebnis && (
-        <div className={`rounded-md px-3 py-2 text-xs font-medium ${
-          ergebnis.gueltig
-            ? 'bg-green-50 text-green-700 border border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800'
-            : 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'
-        }`}>
+        <div
+          className={cn(
+            'rounded-md border px-3 py-2 text-xs font-medium',
+            ergebnis.gueltig
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300',
+          )}
+        >
           {ergebnis.gueltig ? (
-            '✓ Signatur gültig – Datensatz wurde seit dem Abschluss nicht verändert.'
+            <span className="flex items-start gap-1.5">
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} className="mt-px shrink-0" />
+              Signatur gültig – Datensatz wurde seit dem Abschluss nicht verändert.
+            </span>
           ) : (
             <>
-              ✗ Signatur ungültig – mögliche Manipulation!
-              <div className="mt-1.5 space-y-0.5 font-normal text-[11px] font-mono">
+              <span className="flex items-start gap-1.5">
+                <HugeiconsIcon icon={CancelCircleIcon} size={14} className="mt-px shrink-0" />
+                Signatur ungültig – mögliche Manipulation!
+              </span>
+              <div className="mt-1.5 space-y-0.5 font-mono text-[11px] font-normal break-all">
                 <div><span className="text-red-500">Gespeichert:</span> {ergebnis.gespeichert ?? '(leer)'}</div>
                 <div><span className="text-red-500">Berechnet:  </span> {ergebnis.berechnet}</div>
               </div>
@@ -179,7 +216,7 @@ function SignaturBlock({ abschluss }: { abschluss: Tagesabschluss }) {
           )}
         </div>
       )}
-    </div>
+    </TitleCard>
   )
 }
 
@@ -187,69 +224,100 @@ function SignaturBlock({ abschluss }: { abschluss: Tagesabschluss }) {
 // Detail-Panel eines einzelnen Abschlusses
 // ---------------------------------------------------------------------------
 
-function AbschlussDetail({ a }: { a: Tagesabschluss }) {
+function Kennzahl({ label, wert, className }: { label: string; wert: ReactNode; className?: string }) {
+  return (
+    <div>
+      <span className="mb-0.5 block text-xs text-muted-foreground">{label}</span>
+      <span className={cn('font-medium text-foreground tabular-nums', className)}>{wert}</span>
+    </div>
+  )
+}
+
+function AbschlussDetail({ a, onClose }: { a: Tagesabschluss; onClose: () => void }) {
   const differenz = parseFloat(a.differenz)
   const hatDifferenz = Math.abs(differenz) > 0.005
 
   async function exportEinzel() {
     // Datum als Monat exportieren (einzelner Tag liegt immer in einem Monat)
     const monat = a.datum.slice(0, 7) // YYYY-MM
-    await downloadTagesabschlussPdf({ zeitraum: 'monat', wert: monat })
+    try {
+      await downloadTagesabschlussPdf({ zeitraum: 'monat', wert: monat })
+    } catch (e) {
+      toast.error('PDF-Export fehlgeschlagen', { description: e instanceof Error ? e.message : undefined })
+    }
   }
 
   return (
-    <div className="px-4 pb-4 pt-3 border-t border-slate-100 dark:border-slate-700 space-y-4 bg-slate-50/50 dark:bg-slate-900/50">
-      {/* Kennzahlen */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-        <div>
-          <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Anfangsbestand</span>
-          <span className="font-medium dark:text-slate-200">{formatEuro(a.anfangsbestand)}</span>
+    <div className="flex h-full flex-col">
+      {/* Kopf */}
+      <div className="flex shrink-0 flex-col px-5 pt-3 pb-4">
+        <div className="flex justify-end">
+          <ShadcnButton onClick={onClose} variant="ghost" size="icon" aria-label="Schließen" className="-mr-2">
+            <XIcon />
+          </ShadcnButton>
         </div>
-        <div>
-          <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Einnahmen (Bar)</span>
-          <span className="font-medium text-green-600">{formatEuro(a.einnahmen_bar)}</span>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="min-w-0 truncate text-2xl font-normal tracking-tight text-foreground tabular-nums">
+            Tagesabschluss {formatDatum(a.datum)}
+          </h3>
+          <ExportButtons formats={['pdf']} onExport={exportEinzel} className="shrink-0" />
         </div>
-        <div>
-          <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Ausgaben (Bar)</span>
-          <span className="font-medium text-red-600">{formatEuro(a.ausgaben_bar)}</span>
-        </div>
-        <div>
-          <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Buchungen gesamt</span>
-          <span className="font-medium dark:text-slate-200">{a.kassenbewegungen_anzahl}</span>
+        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+          Abgeschlossen um {formatUhrzeit(a.uhrzeit)} · {a.kassenbewegungen_anzahl} Buchungen
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <DifferenzStatus differenz={differenz} />
+          {a.signatur ? (
+            <StatusBadge label="Signiert" appearance={{ variant: 'secondary', icon: LockIcon }} />
+          ) : (
+            <StatusBadge label="Keine Signatur" appearance={{ variant: 'warning', icon: Alert02Icon }} />
+          )}
         </div>
       </div>
 
-      {/* Differenz-Begründung */}
-      {hatDifferenz && (
-        <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-sm">
-          <span className="font-medium text-amber-700 dark:text-amber-300">
-            Differenz {formatEuro(a.differenz)}
-          </span>
-          {a.differenz_buchungsart && (
-            <span className="ml-2 text-amber-600 dark:text-amber-400 text-xs">· {a.differenz_buchungsart}</span>
-          )}
-          {a.differenz_begruendung && (
-            <p className="text-amber-600 dark:text-amber-400 text-xs mt-0.5">{a.differenz_begruendung}</p>
-          )}
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-6">
+        {/* Kennzahlen */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <Kennzahl label="Anfangsbestand" wert={formatEuro(a.anfangsbestand)} />
+          <Kennzahl label="Buchungen gesamt" wert={a.kassenbewegungen_anzahl} />
+          <Kennzahl label="Einnahmen (Bar)" wert={formatEuro(a.einnahmen_bar)} className="text-emerald-600 dark:text-emerald-400" />
+          <Kennzahl label="Ausgaben (Bar)" wert={formatEuro(a.ausgaben_bar)} className="text-red-600 dark:text-red-400" />
+          <Kennzahl label="Soll-Endbestand" wert={formatEuro(a.soll_endbestand)} />
+          <Kennzahl label="Ist-Endbestand" wert={formatEuro(a.ist_endbestand)} />
+          <Kennzahl
+            label="Differenz"
+            wert={hatDifferenz ? formatEuro(differenz) : formatEuro(0)}
+            className={differenzKlasse(differenz)}
+          />
         </div>
-      )}
 
-      {/* Zählprotokoll */}
-      <div>
-        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Zählprotokoll</p>
-        {a.zaehlung_json ? (
-          <ZaehlprotokollAnzeige json={a.zaehlung_json} />
-        ) : (
-          <p className="text-xs text-slate-400 italic">Kein Zählprotokoll erfasst.</p>
+        {/* Differenz-Begründung */}
+        {hatDifferenz && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm">
+            <span className="font-medium text-amber-700 tabular-nums dark:text-amber-300">
+              Differenz {formatEuro(a.differenz)}
+            </span>
+            {a.differenz_buchungsart && (
+              <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">· {a.differenz_buchungsart}</span>
+            )}
+            {a.differenz_begruendung && (
+              <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">{a.differenz_begruendung}</p>
+            )}
+          </div>
         )}
-      </div>
 
-      {/* Signatur */}
-      <SignaturBlock abschluss={a} />
+        {/* Zählprotokoll */}
+        <div>
+          <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Zählprotokoll</p>
+          {a.zaehlung_json ? (
+            <ZaehlprotokollAnzeige json={a.zaehlung_json} />
+          ) : (
+            <p className="text-xs text-muted-foreground italic">Kein Zählprotokoll erfasst.</p>
+          )}
+        </div>
 
-      {/* Einzel-Export */}
-      <div className="flex justify-end">
-        <ExportButtons formats={['pdf']} onExport={exportEinzel} />
+        {/* Signatur */}
+        <SignaturBlock abschluss={a} />
       </div>
     </div>
   )
@@ -283,87 +351,77 @@ function DifferenzStatistik({ abschluesse }: { abschluesse: Tagesabschluss[] }) 
     ? Math.max(...ueberschuesse.map((a) => parseFloat(a.differenz)))
     : null
 
+  const wertKlasse = 'text-2xl leading-none font-semibold tracking-tight tabular-nums'
+
   return (
-    <div className={`mb-5 rounded-xl border overflow-hidden ${
-      zeigeWarnung ? 'border-amber-300 dark:border-amber-700' : 'border-slate-200 dark:border-slate-700'
-    }`}>
-      {/* Header */}
-      <div className={`px-4 py-2.5 flex items-center justify-between ${
-        zeigeWarnung ? 'bg-amber-50 dark:bg-amber-950' : 'bg-slate-50 dark:bg-slate-800'
-      }`}>
-        <span className={`text-xs font-semibold ${
-          zeigeWarnung ? 'text-amber-700 dark:text-amber-300' : 'text-slate-600 dark:text-slate-300'
-        }`}>
-          Differenz-Statistik
-        </span>
-        <span className={`text-xs ${
-          zeigeWarnung ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'
-        }`}>
+    <TitleCard
+      heading="Differenz-Statistik"
+      headingAs="h2"
+      action={
+        <span className={cn('text-xs tabular-nums', zeigeWarnung ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
           {gesamt} {gesamt === 1 ? 'Abschluss' : 'Abschlüsse'}
         </span>
-      </div>
-
-      {/* Kennzahlen-Kacheln */}
-      <div className="bg-white dark:bg-slate-800 grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-slate-100 dark:divide-slate-700">
+      }
+      contentClassName="p-0"
+      footer={
+        mitDifferenz.length > 0 ? (
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-muted-foreground">Ø Differenz (absolut):</span>
+            <span className="font-semibold text-foreground tabular-nums">{formatEuro(durchschnittAbsolut)}</span>
+          </div>
+        ) : undefined
+      }
+    >
+      <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4 [&>*]:bg-table-card">
         <div className="px-4 py-3">
-          <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Ausgeglichen</span>
-          <span className="text-lg font-bold text-green-600">
+          <span className="mb-1.5 block text-xs text-muted-foreground">Ausgeglichen</span>
+          <span className={cn(wertKlasse, 'text-emerald-600 dark:text-emerald-400')}>
             {gesamt - mitDifferenz.length}
           </span>
-          <span className="text-xs text-slate-400 dark:text-slate-500 ml-1">
+          <span className="ml-1 text-xs text-muted-foreground tabular-nums">
             ({Math.round(((gesamt - mitDifferenz.length) / gesamt) * 100)} %)
           </span>
         </div>
 
         <div className="px-4 py-3">
-          <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Mit Differenz</span>
-          <span className={`text-lg font-bold ${mitDifferenz.length > 0 ? 'text-amber-600' : 'text-slate-700 dark:text-slate-200'}`}>
+          <span className="mb-1.5 block text-xs text-muted-foreground">Mit Differenz</span>
+          <span className={cn(wertKlasse, mitDifferenz.length > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground')}>
             {mitDifferenz.length}
           </span>
-          <span className="text-xs text-slate-400 dark:text-slate-500 ml-1">
+          <span className="ml-1 text-xs text-muted-foreground tabular-nums">
             ({Math.round(differenzQuote * 100)} %)
           </span>
         </div>
 
         <div className="px-4 py-3">
-          <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Mankos</span>
-          <span className={`text-lg font-bold ${mankos.length > 0 ? 'text-red-600' : 'text-slate-400 dark:text-slate-500'}`}>
+          <span className="mb-1.5 block text-xs text-muted-foreground">Mankos</span>
+          <span className={cn(wertKlasse, mankos.length > 0 ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground')}>
             {mankos.length}
           </span>
           {maxManko !== null && (
-            <span className="block text-xs text-red-400 dark:text-red-500">
+            <span className="mt-1 block text-xs text-red-600/80 tabular-nums dark:text-red-400/80">
               bis {formatEuro(maxManko)}
             </span>
           )}
         </div>
 
         <div className="px-4 py-3">
-          <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Überschüsse</span>
-          <span className={`text-lg font-bold ${ueberschuesse.length > 0 ? 'text-blue-600' : 'text-slate-400 dark:text-slate-500'}`}>
+          <span className="mb-1.5 block text-xs text-muted-foreground">Überschüsse</span>
+          <span className={cn(wertKlasse, ueberschuesse.length > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-muted-foreground')}>
             {ueberschuesse.length}
           </span>
           {maxUeberschuss !== null && (
-            <span className="block text-xs text-blue-400 dark:text-blue-500">
+            <span className="mt-1 block text-xs text-blue-600/80 tabular-nums dark:text-blue-400/80">
               bis {formatEuro(maxUeberschuss)}
             </span>
           )}
         </div>
       </div>
 
-      {/* Ø-Differenz */}
-      {mitDifferenz.length > 0 && (
-        <div className="bg-white dark:bg-slate-800 border-t border-slate-100 dark:border-slate-700 px-4 py-2 flex items-center gap-2">
-          <span className="text-xs text-slate-400 dark:text-slate-500">Ø Differenz (absolut):</span>
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-            {formatEuro(durchschnittAbsolut)}
-          </span>
-        </div>
-      )}
-
       {/* Warnung >5% */}
       {zeigeWarnung && (
-        <div className="border-t border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950 px-4 py-2.5 flex items-start gap-2">
-          <span className="text-amber-500 dark:text-amber-400 shrink-0 mt-0.5">⚠</span>
+        <div className="flex items-start gap-2 border-t border-amber-500/30 bg-amber-500/10 px-4 py-2.5">
+          <HugeiconsIcon icon={Alert02Icon} size={16} className="mt-px shrink-0 text-amber-600 dark:text-amber-400" />
           <p className="text-xs text-amber-800 dark:text-amber-300">
             <span className="font-semibold">Häufige Differenzen: </span>
             Bei {mitDifferenz.length} von {gesamt} Abschlüssen (
@@ -372,7 +430,7 @@ function DifferenzStatistik({ abschluesse }: { abschluesse: Tagesabschluss[] }) 
           </p>
         </div>
       )}
-    </div>
+    </TitleCard>
   )
 }
 
@@ -380,16 +438,104 @@ function DifferenzStatistik({ abschluesse }: { abschluesse: Tagesabschluss[] }) 
 // Hauptseite
 // ---------------------------------------------------------------------------
 
+type ExportZeitraum = 'monat' | 'jahr' | 'alle'
+
+const spalten: TableColumn<Tagesabschluss>[] = [
+  {
+    key: 'datum',
+    header: 'Datum',
+    width: '8rem',
+    sortable: true,
+    verticalAlign: 'middle',
+    sortValue: (a) => `${a.datum} ${a.uhrzeit}`,
+    cell: (a) => (
+      <div className="tabular-nums">
+        <span className="block font-medium text-foreground">{formatDatum(a.datum)}</span>
+        <span className="block text-xs text-muted-foreground">{formatUhrzeit(a.uhrzeit)}</span>
+      </div>
+    ),
+  },
+  {
+    key: 'soll_endbestand',
+    header: 'Soll',
+    align: 'right',
+    sortable: true,
+    verticalAlign: 'middle',
+    collapsePriority: 2,
+    sortValue: (a) => parseFloat(a.soll_endbestand),
+    cell: (a) => <span className="text-muted-foreground tabular-nums">{formatEuro(a.soll_endbestand)}</span>,
+  },
+  {
+    key: 'ist_endbestand',
+    header: 'Ist',
+    align: 'right',
+    sortable: true,
+    verticalAlign: 'middle',
+    sortValue: (a) => parseFloat(a.ist_endbestand),
+    cell: (a) => <span className="font-medium text-foreground tabular-nums">{formatEuro(a.ist_endbestand)}</span>,
+  },
+  {
+    key: 'differenz',
+    header: 'Differenz',
+    align: 'right',
+    sortable: true,
+    verticalAlign: 'middle',
+    sortValue: (a) => parseFloat(a.differenz),
+    cell: (a) => {
+      const d = parseFloat(a.differenz)
+      return (
+        <span className={cn('font-medium tabular-nums', differenzKlasse(d))}>
+          {Math.abs(d) > 0.005 ? formatEuro(d) : formatEuro(0)}
+        </span>
+      )
+    },
+  },
+  {
+    key: 'kassenbewegungen_anzahl',
+    header: 'Buchungen',
+    width: '7rem',
+    align: 'right',
+    sortable: true,
+    verticalAlign: 'middle',
+    collapsePriority: 1,
+    cell: (a) => <span className="text-muted-foreground tabular-nums">{a.kassenbewegungen_anzahl}</span>,
+  },
+  {
+    key: 'status',
+    header: 'Status',
+    width: '10rem',
+    verticalAlign: 'middle',
+    sortable: true,
+    sortValue: (a) => (Math.abs(parseFloat(a.differenz)) > 0.005 ? 1 : 0),
+    cell: (a) => (
+      <div className="flex items-center gap-2">
+        <DifferenzStatus differenz={parseFloat(a.differenz)} />
+        {a.signatur ? (
+          <span title="Signiert" aria-label="Signiert" className="text-muted-foreground">
+            <HugeiconsIcon icon={LockIcon} size={14} />
+          </span>
+        ) : (
+          <span title="Keine Signatur" aria-label="Keine Signatur" className="text-amber-600 dark:text-amber-400">
+            <HugeiconsIcon icon={Alert02Icon} size={14} />
+          </span>
+        )}
+      </div>
+    ),
+  },
+]
+
 export function TagesabschlussPage() {
   const mxAuto = useMxAuto()
   const qc = useQueryClient()
-  const [offeneId, setOffeneId] = useState<number | null>(null)
+  const detailBreite = useDetailBreite('tagesabschluss')
+  const [ausgewaehltId, setAusgewaehltId] = useState<number | null>(null)
   const [dialogOffen, setDialogOffen] = useState(false)
 
   // Export-Leiste
   const heute = new Date()
-  const aktuellerMonat = `${heute.getFullYear()}-${String(heute.getMonth() + 1).padStart(2, '0')}`
-  const [exportZeitraum, setExportZeitraum] = useState<'monat' | 'jahr' | 'alle'>('monat')
+  const aktuellesJahr = String(heute.getFullYear())
+  const aktuellerMonat = `${aktuellesJahr}-${String(heute.getMonth() + 1).padStart(2, '0')}`
+  const [exportZeitraum, setExportZeitraum] = useState<ExportZeitraum>('monat')
   const [exportWert, setExportWert] = useState(aktuellerMonat)
 
   const { data: abschluesse = [], isLoading } = useQuery({
@@ -397,157 +543,128 @@ export function TagesabschlussPage() {
     queryFn: getTagesabschluesse,
   })
 
+  const ausgewaehlt = abschluesse.find((a) => a.id === ausgewaehltId) ?? null
+
   function toggleDetail(id: number) {
-    setOffeneId((prev) => (prev === id ? null : id))
+    setAusgewaehltId((prev) => (prev === id ? null : id))
+  }
+
+  function wechsleZeitraum(z: ExportZeitraum) {
+    setExportZeitraum(z)
+    if (z === 'monat' && exportWert.length !== 7) setExportWert(aktuellerMonat)
+    if (z === 'jahr' && exportWert.length !== 4) setExportWert(aktuellesJahr)
   }
 
   async function handleExport() {
-    if (exportZeitraum === 'alle') {
-      await downloadTagesabschlussPdf({ zeitraum: 'alle' })
-    } else {
-      await downloadTagesabschlussPdf({ zeitraum: exportZeitraum, wert: exportWert })
+    try {
+      if (exportZeitraum === 'alle') {
+        await downloadTagesabschlussPdf({ zeitraum: 'alle' })
+      } else {
+        await downloadTagesabschlussPdf({ zeitraum: exportZeitraum, wert: exportWert })
+      }
+    } catch (e) {
+      toast.error('PDF-Export fehlgeschlagen', { description: e instanceof Error ? e.message : undefined })
     }
   }
 
   return (
-    <div className={`p-6 max-w-4xl ${mxAuto}`}>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h1 className="text-3xl font-medium tracking-tight text-foreground flex items-center gap-2">
-            Tagesabschlüsse
-            <InfoTooltip text="Der Tagesabschluss dokumentiert den Kassenstand am Tagesende. Er ist nach §146 AO und den GoBD für jeden Tag vorgeschrieben, an dem Bargeschäfte stattfanden, und nach dem Erstellen unveränderlich. Bei einer Betriebsprüfung dient er als lückenloser Nachweis." side="bottom" />
-          </h1>
-          <p className="text-sm text-foreground mt-0.5">
-            {abschluesse.length > 0
-              ? `${abschluesse.length} Abschlüsse gespeichert`
-              : 'Noch keine Abschlüsse vorhanden'}
-          </p>
+    <div className="flex h-full">
+      <div className={cn('flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col', mxAuto)}>
+        <div className="shrink-0 px-6 pt-8 pb-6">
+          {/* Header */}
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="flex items-center gap-2 text-5xl font-normal tracking-tight text-foreground">
+                Tagesabschlüsse
+                <InfoTooltip text="Der Tagesabschluss dokumentiert den Kassenstand am Tagesende. Er ist nach §146 AO und den GoBD für jeden Tag vorgeschrieben, an dem Bargeschäfte stattfanden, und nach dem Erstellen unveränderlich. Bei einer Betriebsprüfung dient er als lückenloser Nachweis." side="bottom" />
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+                {abschluesse.length > 0
+                  ? `${abschluesse.length} Abschlüsse gespeichert`
+                  : 'Noch keine Abschlüsse vorhanden'}
+              </p>
+            </div>
+            <Button size="lg" onClick={() => setDialogOffen(true)}>
+              + Heute abschließen
+            </Button>
+          </div>
+
+          {/* Export-Leiste */}
+          {abschluesse.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-xs font-semibold text-muted-foreground">PDF-Export:</span>
+              <SegmentTabs<ExportZeitraum>
+                value={exportZeitraum}
+                onChange={wechsleZeitraum}
+                tabs={[
+                  { value: 'monat', label: 'Monat', icon: Calendar03Icon },
+                  { value: 'jahr', label: 'Jahr', icon: Calendar01Icon },
+                  { value: 'alle', label: 'Alle', icon: GridViewIcon },
+                ]}
+                aria-label="Export-Zeitraum"
+              />
+
+              {exportZeitraum === 'monat' && (
+                <Input
+                  type="month"
+                  value={exportWert}
+                  onChange={(e) => setExportWert(e.target.value)}
+                  aria-label="Monat"
+                  className="w-auto tabular-nums"
+                />
+              )}
+
+              {exportZeitraum === 'jahr' && (
+                <Input
+                  type="number"
+                  value={exportWert}
+                  onChange={(e) => setExportWert(e.target.value)}
+                  min="2000"
+                  max="2099"
+                  aria-label="Jahr"
+                  className="w-24 tabular-nums"
+                />
+              )}
+
+              <div className="ml-auto">
+                <ExportButtons formats={['pdf']} onExport={handleExport} />
+              </div>
+            </div>
+          )}
         </div>
-        <Button
-          size="lg"
-          onClick={() => setDialogOffen(true)}
-        >
-          + Heute abschließen
-        </Button>
+
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 pb-6">
+          {/* Differenz-Statistik */}
+          {!isLoading && <DifferenzStatistik abschluesse={abschluesse} />}
+
+          {/* Liste */}
+          <DataTable<Tagesabschluss>
+            data={abschluesse}
+            columns={spalten}
+            getRowId={(a) => String(a.id)}
+            rowSizing="content"
+            autoHeight
+            height={320}
+            loading={isLoading}
+            defaultSort={{ key: 'datum', direction: 'desc' }}
+            onRowClick={(a) => toggleDetail(a.id)}
+            getRowClassName={(a) => cn(
+              ausgewaehltId === a.id && 'bg-primary/10 shadow-[inset_2px_0_0_var(--color-primary)] hover:bg-primary/15',
+            )}
+            emptyState={
+              <p className="p-8 text-center text-sm text-muted-foreground">Noch kein Tagesabschluss durchgeführt.</p>
+            }
+          />
+        </div>
       </div>
 
-      {/* Export-Leiste */}
-      {abschluesse.length > 0 && (
-        <div className="mb-5 flex flex-wrap items-center gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">PDF-Export:</span>
-
-          <SelectFeld
-            value={exportZeitraum}
-            onChange={(e) => setExportZeitraum(e.target.value as 'monat' | 'jahr' | 'alle')}
-            className="text-sm border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-slate-700 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-          >
-            <option value="monat">Monat</option>
-            <option value="jahr">Jahr</option>
-            <option value="alle">Alle</option>
-          </SelectFeld>
-
-          {exportZeitraum === 'monat' && (
-            <input
-              type="month"
-              value={exportWert}
-              onChange={(e) => setExportWert(e.target.value)}
-              className="text-sm border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-slate-700 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-            />
-          )}
-
-          {exportZeitraum === 'jahr' && (
-            <input
-              type="number"
-              value={exportWert.length === 4 ? exportWert : String(heute.getFullYear())}
-              onChange={(e) => setExportWert(e.target.value)}
-              min="2000"
-              max="2099"
-              className="text-sm border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-slate-700 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 w-24"
-            />
-          )}
-
-          <div className="ml-auto">
-            <ExportButtons formats={['pdf']} onExport={handleExport} />
+      {/* Detail-Panel als eigene Karte rechts neben dem Seitenbereich */}
+      {ausgewaehlt && (
+        <SeitenPanel breite={detailBreite} className="shrink-0">
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <AbschlussDetail key={ausgewaehlt.id} a={ausgewaehlt} onClose={() => setAusgewaehltId(null)} />
           </div>
-        </div>
-      )}
-
-      {/* Differenz-Statistik */}
-      {!isLoading && <DifferenzStatistik abschluesse={abschluesse} />}
-
-      {/* Liste */}
-      {isLoading ? (
-        <p className="text-slate-400 text-sm">Lade…</p>
-      ) : abschluesse.length === 0 ? (
-        <div className="text-center py-16 text-slate-400">
-          <p className="text-4xl mb-3">📋</p>
-          <p className="text-sm">Noch kein Tagesabschluss durchgeführt.</p>
-        </div>
-      ) : (
-        <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden divide-y divide-slate-100 dark:divide-slate-700">
-          {abschluesse.map((a) => {
-            const differenz = parseFloat(a.differenz)
-            const hatDifferenz = Math.abs(differenz) > 0.005
-            const istOffen = offeneId === a.id
-
-            return (
-              <div key={a.id}>
-                {/* Zeilen-Header */}
-                <button
-                  onClick={() => toggleDetail(a.id)}
-                  className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-                >
-                  <div className="flex items-center gap-4">
-                    {/* Datum + Uhrzeit */}
-                    <div className="w-28 shrink-0">
-                      <span className="font-semibold text-slate-800 dark:text-slate-100 text-sm">
-                        {formatDatum(a.datum)}
-                      </span>
-                      <span className="block text-xs text-slate-400 dark:text-slate-500">
-                        {formatUhrzeit(a.uhrzeit)}
-                      </span>
-                    </div>
-
-                    {/* Beträge */}
-                    <div className="flex-1 grid grid-cols-3 gap-2 text-sm">
-                      <div>
-                        <span className="block text-xs text-slate-400 dark:text-slate-500">Soll</span>
-                        <span className="dark:text-slate-200">{formatEuro(a.soll_endbestand)}</span>
-                      </div>
-                      <div>
-                        <span className="block text-xs text-slate-400 dark:text-slate-500">Ist</span>
-                        <span className="font-medium dark:text-slate-200">{formatEuro(a.ist_endbestand)}</span>
-                      </div>
-                      <div>
-                        <span className="block text-xs text-slate-400 dark:text-slate-500">Differenz</span>
-                        <span className={hatDifferenz ? 'text-amber-600 font-medium' : 'text-green-600'}>
-                          {hatDifferenz ? formatEuro(differenz) : '✓ 0,00 €'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Buchungen + Pfeil */}
-                    <div className="shrink-0 flex items-center gap-3">
-                      <span className="text-xs text-slate-400 dark:text-slate-500">
-                        {a.kassenbewegungen_anzahl} Buchungen
-                      </span>
-                      {a.signatur ? (
-                        <span className="text-xs text-slate-300 dark:text-slate-600" title="Signiert">🔒</span>
-                      ) : (
-                        <span className="text-xs text-amber-400 dark:text-amber-500" title="Keine Signatur">⚠</span>
-                      )}
-                      <span className="text-slate-400 dark:text-slate-500 text-xs">{istOffen ? '▲' : '▼'}</span>
-                    </div>
-                  </div>
-                </button>
-
-                {/* Detail */}
-                {istOffen && <AbschlussDetail a={a} />}
-              </div>
-            )
-          })}
-        </div>
+        </SeitenPanel>
       )}
 
       {/* Dialog */}

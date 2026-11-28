@@ -8,6 +8,7 @@ import { letzteZahlungsdatumWahl, merkeZahlungsdatumWahl } from '../../utils/zah
 import { letzteZahlungsart, merkeZahlungsart } from '../../utils/zahlungsartWahl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   getProformas, getKunden, getUstSaetze, getUnternehmen,
   createRechnung, updateRechnung, deleteRechnung,
@@ -441,6 +442,7 @@ function ProformaFormular({
         result = await createRechnung(payload)
       }
       qc.invalidateQueries({ queryKey: ['proformas'] })
+      toast.success(`Proforma${result.rechnungsnummer ? ' ' + result.rechnungsnummer : ''} ${istEntwurf ? 'als Entwurf ' : ''}gespeichert`)
       onSpeichern(result.id)
     } catch (e: any) {
       setFehler(e?.message ?? 'Fehler beim Speichern.')
@@ -707,8 +709,9 @@ function ProformaDetail({
   async function handleFinalisieren() {
     setFinLaedt(true)
     try {
-      await updateRechnung(proforma.id, { ist_entwurf: false })
+      const fin = await updateRechnung(proforma.id, { ist_entwurf: false })
       qc.invalidateQueries({ queryKey: ['proformas'] })
+      toast.success(`Proforma${fin.rechnungsnummer ? ' ' + fin.rechnungsnummer : ''} finalisiert`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setFinLaedt(false) }
   }
@@ -779,6 +782,7 @@ function ProformaDetail({
           art: 'mail_uebergeben', kanal: 'thunderbird', kopie: proforma.ausgegeben, empfaenger: email, betreff,
         })
         qc.invalidateQueries({ queryKey: ['proformas'] })
+        toast.success('E-Mail an Thunderbird übergeben', { description: email })
         setZeigMailEingabe(false)
         setMailAdresse('')
       } catch (e) {
@@ -825,6 +829,7 @@ function ProformaDetail({
       merkeZahlungsart(zahlungsart)
       const re = await rechnungAusProforma(proforma.id, { zahlungsart, bezahlt_am: bezahltAm })
       qc.invalidateQueries({ queryKey: ['proformas'] })
+      toast.success(`Rechnung${re.rechnungsnummer ? ' ' + re.rechnungsnummer : ''} aus Proforma erstellt`)
       navigate(`/rechnungen?id=${re.id}`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setKonvLaedt(false) }
@@ -1218,7 +1223,8 @@ export function ProformaPage() {
 
   const deleteMut = useMutation({
     mutationFn: deleteRechnung,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['proformas'] }); setSelectedId(null) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['proformas'] }); setSelectedId(null); toast.success('Proforma gelöscht') },
+    onError: (e: any) => toast.error('Proforma konnte nicht gelöscht werden', { description: e?.message }),
   })
 
   const anzeigeProformas = (proformas ?? []).filter(p => {
@@ -1277,10 +1283,10 @@ export function ProformaPage() {
         style={formModus && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
       >
         {/* Header – bleibt beim Scrollen stehen */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
-          <div className="flex items-center justify-between gap-3 mb-3">
+        <div className="px-6 pt-8 pb-6 shrink-0">
+          <div className="flex items-center justify-between gap-3 mb-8">
             <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-medium tracking-tight text-foreground">Proforma</h1>
+              <h1 className="text-5xl font-normal tracking-tight text-foreground">Proforma</h1>
               {filterId && (
                 <button
                   onClick={() => setFilterId(null)}

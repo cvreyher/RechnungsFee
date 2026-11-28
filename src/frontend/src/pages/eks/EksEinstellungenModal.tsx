@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { getEksEinstellungen, saveEksEinstellungen, type EksEinstellungen } from '../../api/client'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
 import { Button } from '@/components/button/components/button'
@@ -93,7 +94,7 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     getEksEinstellungen()
       .then(d => setForm({ ...LEER, ...d }))
-      .catch(() => {})
+      .catch((e: unknown) => toast.error('EKS-Einstellungen konnten nicht geladen werden', { description: e instanceof Error ? e.message : undefined }))
       .finally(() => setLaedt(false))
   }, [])
 

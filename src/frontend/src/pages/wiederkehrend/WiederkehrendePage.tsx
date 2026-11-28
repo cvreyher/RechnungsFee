@@ -7,6 +7,7 @@ import { DateInput } from '../../components/DateInput'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams, useLocation } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   getVorlagen, createVorlage, updateVorlage, deleteVorlage, beendenVorlage,
   entwurfJetzt, preiseSynchronisieren, getKunden, getUstSaetze,
@@ -860,6 +861,7 @@ export function WiederkehrendePage() {
     onSuccess: (vorlage) => {
       qc.invalidateQueries({ queryKey: ['wiederkehrend'] })
       setFormModus(null)
+      toast.success(`Vorlage „${vorlage.bezeichnung}“ angelegt`)
       // Sofort prüfen ob ein Entwurf fällig ist (naechstes_datum <= heute)
       if (vorlage.aktiv) {
         pruefenWiederkehrend().then(ergebnisse => {
@@ -871,6 +873,7 @@ export function WiederkehrendePage() {
         }).catch(() => {})
       }
     },
+    onError: (e: any) => toast.error('Vorlage konnte nicht angelegt werden', { description: e?.message }),
   })
 
   const updateMut = useMutation({
@@ -878,6 +881,7 @@ export function WiederkehrendePage() {
     onSuccess: (vorlage) => {
       qc.invalidateQueries({ queryKey: ['wiederkehrend'] })
       setFormModus(null)
+      toast.success(`Vorlage „${vorlage.bezeichnung}“ gespeichert`)
       if (vorlage.aktiv) {
         pruefenWiederkehrend().then(ergebnisse => {
           if (ergebnisse.length > 0) {
@@ -888,11 +892,13 @@ export function WiederkehrendePage() {
         }).catch(() => {})
       }
     },
+    onError: (e: any) => toast.error('Vorlage konnte nicht gespeichert werden', { description: e?.message }),
   })
 
   const deleteMut = useMutation({
     mutationFn: deleteVorlage,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['wiederkehrend'] }); setSelId(null) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['wiederkehrend'] }); setSelId(null); toast.success('Vorlage gelöscht') },
+    onError: (e: any) => toast.error('Vorlage konnte nicht gelöscht werden', { description: e?.message }),
   })
 
   const beendenMut = useMutation({
@@ -901,7 +907,9 @@ export function WiederkehrendePage() {
       qc.invalidateQueries({ queryKey: ['wiederkehrend'] })
       qc.invalidateQueries({ queryKey: ['auftraege'] })
       setSelId(null)
+      toast.success('Vorlage beendet')
     },
+    onError: (e: any) => toast.error('Vorlage konnte nicht beendet werden', { description: e?.message }),
   })
 
   const entwurfMut = useMutation({
@@ -911,11 +919,16 @@ export function WiederkehrendePage() {
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       setLetzterEntwurf(ergebnis)
     },
+    onError: (e: any) => toast.error('Rechnungsentwurf konnte nicht erstellt werden', { description: e?.message }),
   })
 
   const syncMut = useMutation({
     mutationFn: preiseSynchronisieren,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['wiederkehrend'] }),
+    onSuccess: (vorlage) => {
+      qc.invalidateQueries({ queryKey: ['wiederkehrend'] })
+      toast.success(`Preise der Vorlage „${vorlage.bezeichnung}“ synchronisiert`)
+    },
+    onError: (e: any) => toast.error('Preise konnten nicht synchronisiert werden', { description: e?.message }),
   })
 
   const vertragUploadMut = useMutation({
@@ -923,12 +936,18 @@ export function WiederkehrendePage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wiederkehrend'] })
       qc.invalidateQueries({ queryKey: ['auftraege'] })
+      toast.success('Vertrag hochgeladen')
     },
+    onError: (e: any) => toast.error('Vertrag konnte nicht hochgeladen werden', { description: e?.message }),
   })
 
   const vertragDeleteMut = useMutation({
     mutationFn: (id: number) => deleteVertragVorlage(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['wiederkehrend'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['wiederkehrend'] })
+      toast.success('Vertrag entfernt')
+    },
+    onError: (e: any) => toast.error('Vertrag konnte nicht entfernt werden', { description: e?.message }),
   })
 
   function handleSave(data: VorlageCreate) {
@@ -959,9 +978,9 @@ export function WiederkehrendePage() {
         style={formModus !== null && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <h1 className="text-3xl font-medium tracking-tight text-foreground">Wiederkehrende Rechnungen</h1>
+        <div className="px-6 pt-8 pb-6 shrink-0">
+          <div className="flex items-center justify-between gap-3 mb-8">
+            <h1 className="text-5xl font-normal tracking-tight text-foreground">Wiederkehrende Rechnungen</h1>
             <Button
               size="lg"
               onClick={() => { setFormModus('neu'); setSelId(null) }}

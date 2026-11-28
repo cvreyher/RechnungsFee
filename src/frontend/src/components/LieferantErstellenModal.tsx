@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -62,6 +63,7 @@ export function LieferantErstellenModal({ onSave, onClose, initial }: Props) {
     },
     onSuccess: (neu) => {
       qc.invalidateQueries({ queryKey: ['lieferanten'] })
+      toast.success(`Lieferant „${neu.firmenname}“ angelegt`)
       onSave(neu)
     },
   })

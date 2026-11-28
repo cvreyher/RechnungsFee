@@ -1,5 +1,7 @@
 /** Issue #596: Druck-/Versandverlauf eines Dokuments bzw. eines Kunden/Lieferanten. */
 import { useQuery } from '@tanstack/react-query'
+import { Alert02Icon, Mail01Icon, MailSend01Icon, MinusSignIcon, PrinterIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
 import { getPartnerVerlauf, type VerlaufEintrag } from '../api/client'
 
 function zeit(iso: string): string {
@@ -8,12 +10,12 @@ function zeit(iso: string): string {
   })
 }
 
-function symbol(e: VerlaufEintrag): string {
-  if (e.art.startsWith('mahnung')) return '⚠️'
-  if (e.kanal === 'druck') return '🖨️'
-  if (e.kanal === 'smtp') return '✉️'
-  if (e.kanal === 'thunderbird' || e.kanal === 'mailprogramm') return '📤'
-  return '✔️'
+function symbol(e: VerlaufEintrag): IconSvgElement {
+  if (e.art.startsWith('mahnung')) return Alert02Icon
+  if (e.kanal === 'druck') return PrinterIcon
+  if (e.kanal === 'smtp') return Mail01Icon
+  if (e.kanal === 'thunderbird' || e.kanal === 'mailprogramm') return MailSend01Icon
+  return Tick02Icon
 }
 
 export function verlaufText(e: VerlaufEintrag): string {
@@ -37,9 +39,19 @@ export function verlaufText(e: VerlaufEintrag): string {
 
 /** Spalte „Versand“ in der Rechnungsliste: Symbol des letzten Versands, Details als Tooltip. */
 export function VersandSymbol({ eintrag }: { eintrag?: VerlaufEintrag | null }) {
-  if (!eintrag) return <span className="text-slate-300 dark:text-slate-600" title="Noch nicht gedruckt oder versendet">–</span>
+  if (!eintrag) {
+    return (
+      <span className="inline-flex text-muted-foreground/50" title="Noch nicht gedruckt oder versendet" aria-label="Noch nicht gedruckt oder versendet">
+        <HugeiconsIcon icon={MinusSignIcon} size={16} />
+      </span>
+    )
+  }
   const text = `${verlaufText(eintrag)} · ${zeit(eintrag.zeitpunkt)}`
-  return <span title={text} aria-label={text}>{symbol(eintrag)}</span>
+  return (
+    <span className="inline-flex text-muted-foreground" title={text} aria-label={text}>
+      <HugeiconsIcon icon={symbol(eintrag)} size={16} />
+    </span>
+  )
 }
 
 const DOKUMENT_KURZ: Record<string, string> = {
@@ -79,7 +91,7 @@ export function VerlaufListe({ eintraege, mitDokument = false, leerText }: {
     <ol className="space-y-1.5">
       {eintraege.map((e) => (
         <li key={e.id} className="flex gap-2 text-xs">
-          <span className="shrink-0" aria-hidden="true">{symbol(e)}</span>
+          <HugeiconsIcon icon={symbol(e)} size={14} aria-hidden="true" className="mt-px shrink-0 text-muted-foreground" />
           <div className="min-w-0">
             <p className="text-slate-700 dark:text-slate-200">
               {mitDokument && e.rechnungsnummer && (

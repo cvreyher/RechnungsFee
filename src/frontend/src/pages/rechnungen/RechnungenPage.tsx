@@ -30,6 +30,7 @@ import { useMxAuto } from '../../hooks/useAnsicht'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { listen } from '@tauri-apps/api/event'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getRechnungen, getRechnung, createRechnung, updateRechnung, deleteRechnung, barZahlungErstellen,
   stornoRechnung, finalisiereRechnung, createGutschrift, ersatzrechnungErstellen, rechnungDuplizieren, forderungsausbuchenRechnung,
@@ -75,7 +76,7 @@ import { LandCombobox } from '../../components/LandCombobox'
 import { rechnungenFilter, lieferscheinFilter, abschlagFilter } from '../../store/filterStore'
 import MarkdownTextfeld from '../../components/MarkdownTextfeld'
 import { SegmentTabs } from '@/components/SegmentTabs'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/dialog/components/dialog'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
 import { ArrowDownLeft01Icon, ArrowUpRight01Icon, Calendar01Icon, Calendar03Icon, Calendar04Icon, CalendarAdd01Icon } from '@hugeicons/core-free-icons'
 import { SelectFeld } from '@/components/SelectFeld'
 import { StatusBadge as NotraStatusBadge } from '@/components/status-badge/components/status-badge'
@@ -87,7 +88,8 @@ import { TitleCard } from '@/components/card/components/title-card'
 import { Cancel01Icon, Clock01Icon as StatusClockIcon, DeliveryTruck01Icon, LinkSquare02Icon, Loading03Icon, MinusSignIcon, PencilEdit02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Button, buttonVariants } from '@/components/button/components/button'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { ArrowRight01Icon, ArrowTurnBackwardIcon, Attachment01Icon, Copy01Icon, Csv01Icon, File01Icon, Invoice01Icon, Mail01Icon, MoreHorizontalIcon, Pdf01Icon, PrinterIcon, ViewIcon } from '@hugeicons/core-free-icons'
+import { SentIcon } from '@hugeicons/core-free-icons'
+import { ArrowRight01Icon, ArrowTurnBackwardIcon, Attachment01Icon, Copy01Icon, Csv01Icon, File01Icon, Invoice01Icon, Mail01Icon, MoreHorizontalIcon, Pdf01Icon, PrinterIcon, Search01Icon, ViewIcon } from '@hugeicons/core-free-icons'
 import { InstrumentModule } from '@/components/card/components/instrument-module'
 
 // ---------------------------------------------------------------------------
@@ -148,6 +150,12 @@ function formatPreis(preis: string): string {
 
 function heuteIso(): string {
   return new Date().toISOString().slice(0, 10)
+}
+
+/** Für Toasts: „Rechnung RE-2026-0012“, „Eingangsrechnung 4711“ bzw. ohne Nummer nur der Typ */
+function dokBezeichnung(r: { typ?: string; dokument_typ?: string | null; rechnungsnummer?: string | null }): string {
+  const art = r.typ === 'eingang' && (r.dokument_typ ?? 'Rechnung') === 'Rechnung' ? 'Eingangsrechnung' : (r.dokument_typ || 'Rechnung')
+  return r.rechnungsnummer ? `${art} ${r.rechnungsnummer}` : art
 }
 
 // Issue #485/#531: Nachfrage „Rechnungsdatum auf heute?“ beim Finalisieren - siehe
@@ -685,6 +693,9 @@ function ZahlungsDialog({
       qc.invalidateQueries({ queryKey: ['auftraege'] })
       qc.invalidateQueries({ queryKey: ['vorlage-rechnungen'] })
       qc.invalidateQueries({ queryKey: ['zm-pruefen'] })
+      toast.success(istGutschrift ? 'Rückerstattung gebucht' : 'Zahlung gebucht', {
+        description: `${dokBezeichnung(rechnung)} · Beleg ${result.journaleintrag_belegnr}`,
+      })
       onSuccess(result)
     },
     onError: (e: Error) => setFehler(e.message),
@@ -1153,6 +1164,7 @@ function AltsystemMahnstufe({ rechnung }: { rechnung: Rechnung }) {
     mutationFn: () => setzeAltsystemMahnstufe(rechnung.id, Number(stufe), Number(stufe) > 0 ? (datum || null) : null),
     onSuccess: () => {
       setFehler(null)
+      toast.success('Mahnstufe aus Altsystem gespeichert', { description: dokBezeichnung(rechnung) })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       qc.invalidateQueries({ queryKey: ['mahnwesen-kunden'] })
       qc.invalidateQueries({ queryKey: ['mahnwesen-faellig'] })
@@ -1319,8 +1331,9 @@ function RechnungDetail({
 
   const belegUploadMutation = useMutation({
     mutationFn: (datei: File) => uploadBeleg(rechnung.id, datei),
-    onSuccess: () => {
+    onSuccess: (_r, datei) => {
       setBelegFehler(null)
+      toast.success('Beleg angehängt', { description: datei.name })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
     },
     onError: (e: Error) => setBelegFehler(e.message),
@@ -1332,7 +1345,10 @@ function RechnungDetail({
 
   const belegDeleteMutation = useMutation({
     mutationFn: () => deleteBeleg(rechnung.id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['rechnungen'] }),
+    onSuccess: () => {
+      toast.success('Beleg entfernt')
+      qc.invalidateQueries({ queryKey: ['rechnungen'] })
+    },
     onError: (e: Error) => setBelegFehler(e.message),
   })
 
@@ -1344,6 +1360,9 @@ function RechnungDetail({
       (korrigiereZahlungsart || undefined) as 'Bar' | 'Karte' | 'Bank' | 'PayPal' | 'Privat' | undefined,
     ),
     onSuccess: (r) => {
+      toast.success(parseFloat(korrigiereBetrag.replace(',', '.')) === 0 ? 'Zahlung zurückgenommen' : 'Zahlung korrigiert', {
+        description: dokBezeichnung(r),
+      })
       setKorrigiereZahlungId(null)
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       onZahlungErfasst?.(r)
@@ -1378,8 +1397,9 @@ function RechnungDetail({
   const [externFehler, setExternFehler] = useState<string | null>(null)
   const externMutation = useMutation({
     mutationFn: (wert: boolean) => setzeRechnungExternErstellt(rechnung.id, wert),
-    onSuccess: () => {
+    onSuccess: (_r, wert) => {
       setExternFehler(null)
+      toast.success(wert ? 'Als extern erstellt markiert' : 'Markierung „extern erstellt“ entfernt', { description: dokBezeichnung(rechnung) })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
     },
     onError: (e: Error) => setExternFehler(e.message),
@@ -1393,8 +1413,9 @@ function RechnungDetail({
   })
   const zugferdAnhangUploadMutation = useMutation({
     mutationFn: (datei: File) => uploadZugferdAnhang(rechnung.id, datei, datei.name),
-    onSuccess: () => {
+    onSuccess: (_r, datei) => {
       setZugferdAnhangFehler(null)
+      toast.success('Anhang hinzugefügt', { description: datei.name })
       qc.invalidateQueries({ queryKey: ['zugferd-anhaenge', rechnung.id] })
     },
     onError: (e: Error) => setZugferdAnhangFehler(e.message),
@@ -1433,6 +1454,26 @@ function RechnungDetail({
     // mehr berücksichtigt (vom Backend ebenfalls mit 409 abgelehnt).
     && !rechnung.verrechnet_in_rechnung_id
 
+  const zahlungLabel = (rechnung.dokument_typ === 'Gutschrift' ? 'Rückerstattung buchen'
+    : Math.abs(restbetrag) <= 0.004 ? 'Mahngebühr/Zinsen nachbuchen'
+    : rechnung.typ === 'ausgang' ? 'Zahlung kassieren' : 'Zahlung buchen')
+    + (rechnung.zahlungsstatus === 'teilweise' ? ` (Rest ${formatEuro(Math.abs(restbetrag))})` : '')
+    + (Math.abs(restbetrag) <= 0.004 && offeneMahngebuehr > 0.004 ? ` (${formatEuro(offeneMahngebuehr)} offen)` : '')
+  const [zahlungSliderKey, setZahlungSliderKey] = useState(0)
+  const zahlungAusgangRef = useRef<{ resolve: () => void; reject: (e: Error) => void } | null>(null)
+
+  // Ausgangsdokument, das RechnungsFee noch nicht als gedruckt/versendet kennt
+  const kannAlsVersendetMarkieren = rechnung.typ === 'ausgang' && !rechnung.ist_entwurf
+    && !rechnung.storniert && !rechnung.letzter_versand
+  const versendetMutation = useMutation({
+    mutationFn: () => meldeVerlauf(rechnung.id, { art: 'ausgegeben', kanal: 'unbekannt' }),
+    onSuccess: () => {
+      toast.success(`${dokBezeichnung(rechnung)} als versendet markiert`)
+      qc.invalidateQueries({ queryKey: ['rechnungen'] })
+    },
+    onError: (e: Error) => toast.error('Konnte nicht als versendet markiert werden', { description: e.message }),
+  })
+
   const { data: kundenguthaben } = useQuery({
     queryKey: ['kundenguthaben', rechnung.kunde_id],
     queryFn: () => getKundenguthaben(rechnung.kunde_id!),
@@ -1448,11 +1489,13 @@ function RechnungDetail({
   const verrechneMut = useMutation({
     mutationFn: (forderungId: number) => forderungVerrechnen(forderungId, rechnung.id),
     onSuccess: () => {
+      toast.success(`${rechnung.typ === 'ausgang' ? 'Kundenguthaben' : 'Lieferantenguthaben'} verrechnet`, { description: dokBezeichnung(rechnung) })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       qc.invalidateQueries({ queryKey: ['kundenguthaben', rechnung.kunde_id] })
       qc.invalidateQueries({ queryKey: ['lieferantenguthaben', rechnung.lieferant_id] })
       qc.invalidateQueries({ queryKey: ['forderungen'] })
     },
+    onError: (e: Error) => toast.error('Guthaben konnte nicht verrechnet werden', { description: e.message }),
   })
 
   // Gutschrift mit offener Rechnung desselben Partners verrechnen (Issue #366)
@@ -1471,10 +1514,12 @@ function RechnungDetail({
   })
   const gutschriftVerrechnenMut = useMutation({
     mutationFn: (zielRechnungId: number) => gutschriftVerrechnen(rechnung.id, zielRechnungId),
-    onSuccess: () => {
+    onSuccess: (res) => {
+      toast.success(`Gutschrift mit ${dokBezeichnung(res.rechnung)} verrechnet`, { description: formatEuro(res.betrag) })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       qc.invalidateQueries({ queryKey: ['offene-zielrechnungen-fuer-gutschrift'] })
     },
+    onError: (e: Error) => toast.error('Gutschrift konnte nicht verrechnet werden', { description: e.message }),
   })
 
   const partnerEmail = rechnung.typ === 'ausgang'
@@ -1485,7 +1530,10 @@ function RechnungDetail({
 
   const stornoMutation = useMutation({
     mutationFn: (grund: string) => stornoRechnung(rechnung.id, grund),
-    onSuccess: () => {
+    onSuccess: (r) => {
+      toast.success(`${dokBezeichnung(rechnung)} storniert`, {
+        description: r.storno_rechnungsnummer ? `Stornorechnung ${r.storno_rechnungsnummer}` : undefined,
+      })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       qc.invalidateQueries({ queryKey: ['vorlage-rechnungen'] })
       setZeigStornoEingabe(false)
@@ -1504,6 +1552,7 @@ function RechnungDetail({
   const finalisiereMutation = useMutation({
     mutationFn: (datumHeute: boolean) => finalisiereRechnung(rechnung.id, datumHeute),
     onSuccess: (updated) => {
+      toast.success(`${dokBezeichnung(updated)} finalisiert`)
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       qc.invalidateQueries({ queryKey: ['auftraege'] })
       qc.invalidateQueries({ queryKey: ['vorlage-rechnungen'] })
@@ -1512,9 +1561,40 @@ function RechnungDetail({
     onError: (e: Error) => setFehler(e.message),
   })
 
+  // Slider „Zum Finalisieren schieben“: Abbruch einer Rückfrage = Fehler, damit der Slider zurückspringt
+  const [finalisierSliderKey, setFinalisierSliderKey] = useState(0)
+  async function finalisieren() {
+    try {
+      const kategorieFehlt = rechnung.typ === 'eingang' && !rechnung.kategorie_id &&
+        !rechnung.positionen.every((p) => p.kategorie_id != null)
+      if (kategorieFehlt && !window.confirm(
+        'Für mindestens eine Position ist keine Kategorie gesetzt. Die Vorsteuer wird bereits mit dem Rechnungsdatum geltend gemacht und braucht dafür eine Kategorie – ohne sie taucht diese Rechnung nicht in der UStVA auf, und eine finalisierte Rechnung lässt sich nachträglich nicht mehr ändern.\n\nTrotzdem jetzt finalisieren?'
+      )) throw new Error('abgebrochen')
+      // §14 Abs. 4 UStG: Steuernummer ODER USt-IdNr. ist Pflichtangabe auf einer
+      // Ausgangsrechnung. Bewusst kein Pflichtfeld im Setup (Issue #376 – kann bei
+      // Neugründung Wochen dauern), aber ein Hinweis genau hier, wo es konkret wird.
+      const steuerIdFehlt = rechnung.typ === 'ausgang' &&
+        !unternehmen?.steuernummer?.trim() && !unternehmen?.ust_idnr?.trim()
+      if (steuerIdFehlt && !window.confirm(
+        'Weder Steuernummer noch USt-IdNr. sind in den Unternehmensdaten hinterlegt. Beides zusammen ist eine Pflichtangabe auf Rechnungen (§14 Abs. 4 UStG) – ohne sie ist die Rechnung formal unvollständig und dem Kunden droht im Zweifel der Vorsteuerabzug verwehrt zu werden, bis eine berichtigte Fassung vorliegt.\n\nTrotzdem jetzt finalisieren?'
+      )) throw new Error('abgebrochen')
+      const datumHeute = rechnung.typ === 'ausgang' && !rechnung.import_quelle &&
+        rechnung.dokument_typ !== 'Lieferschein'
+        ? await frageDatum(rechnung.datum, rechnung.leistung_bis)
+        : false
+      if (datumHeute === null) throw new Error('abgebrochen')
+      await finalisiereMutation.mutateAsync(datumHeute)
+    } catch (e) {
+      // Slider nach der Fehleranzeige zurücksetzen, damit erneut geschoben werden kann
+      setTimeout(() => setFinalisierSliderKey((k) => k + 1), 1600)
+      throw e
+    }
+  }
+
   const gutschriftMutation = useMutation({
     mutationFn: () => createGutschrift(rechnung.id),
     onSuccess: (gs) => {
+      toast.success(`Gutschrift-Entwurf zu ${dokBezeichnung(rechnung)} erstellt`)
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       onGutschriftCreated?.(gs)
     },
@@ -1524,6 +1604,7 @@ function RechnungDetail({
   const ersatzrechnungMutation = useMutation({
     mutationFn: () => ersatzrechnungErstellen(rechnung.id),
     onSuccess: (er) => {
+      toast.success(`Ersatzrechnung zu ${dokBezeichnung(rechnung)} erstellt`)
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       onErsatzrechnungCreated?.(er)
     },
@@ -1533,7 +1614,10 @@ function RechnungDetail({
   // Issue #560: neue Rechnung nach dem Muster dieser – öffnet den Entwurf direkt zum Bearbeiten
   const duplizierenMutation = useMutation({
     mutationFn: (mitPositionen: boolean) => rechnungDuplizieren(rechnung.id, mitPositionen),
-    onSuccess: (neu) => {
+    onSuccess: (neu, mitPositionen) => {
+      toast.success(`${dokBezeichnung(rechnung)} dupliziert`, {
+        description: mitPositionen ? 'Neuer Entwurf mit Positionen' : 'Neuer Entwurf ohne Positionen',
+      })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       onErsatzrechnungCreated?.(neu)
     },
@@ -1545,6 +1629,7 @@ function RechnungDetail({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       qc.invalidateQueries({ queryKey: ['vorlage-rechnungen'] })
+      toast.success(`${dokBezeichnung(rechnung)} als Forderungsausfall ausgebucht`)
       setZeigForderungsausfall(false)
     },
     onError: (e: Error) => setFehler(e.message),
@@ -1662,6 +1747,7 @@ function RechnungDetail({
           art: 'mail_uebergeben', kanal: 'thunderbird', kopie: rechnung.ausgegeben,
           empfaenger: email, betreff: subjectText,
         })
+        toast.success(`${dokBezeichnung(rechnung)} an Thunderbird übergeben`, { description: `An ${email}` })
         qc.invalidateQueries({ queryKey: ['rechnungen'] })
         setZeigMailEingabe(false)
         setMailAdresse('')
@@ -1709,6 +1795,7 @@ function RechnungDetail({
       art: 'mail_uebergeben', kanal: 'mailprogramm', kopie: rechnung.ausgegeben,
       empfaenger: email, betreff: subjectText,
     })
+    toast.success(`${dokBezeichnung(rechnung)} an Mailprogramm übergeben`, { description: `An ${email}` })
     qc.invalidateQueries({ queryKey: ['rechnungen'] })
     setZeigMailEingabe(false)
     setMailAdresse('')
@@ -1968,7 +2055,7 @@ function RechnungDetail({
               value={mailAdresse}
               onChange={(e) => setMailAdresse(e.target.value)}
               placeholder="E-Mail-Adresse eingeben…"
-              className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
+              className="flex-1 border border-input rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-input/30 placeholder:text-muted-foreground"
               autoFocus
               onKeyDown={(e) => e.key === 'Enter' && handleMail()}
             />
@@ -1999,72 +2086,83 @@ function RechnungDetail({
         )}
 
         {/* Storno-Dialog */}
-        {zeigStornoEingabe && (
-          <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-xl px-3 py-3 space-y-2">
-            <p className="text-sm font-medium text-red-800 dark:text-red-200">
-              Warum wird diese Rechnung storniert?
-            </p>
-            {rechnung.zahlungen.length > 0 && (
-              <p className="text-xs text-red-600 dark:text-red-400">
-                Es werden {rechnung.zahlungen.length} Gegenbuchung{rechnung.zahlungen.length !== 1 ? 'en' : ''} im Journal erstellt.
-              </p>
-            )}
-            <div className="flex flex-wrap gap-1.5">
-              {STORNO_GRUENDE.map(g => (
-                <Button
-                  key={g}
-                  type="button"
-                  onClick={() => { setStornoGrund(g); setStornoSonstiges('') }}
-                  variant={stornoGrund === g ? 'default' : 'outline'}
-                  size="xs"
-                >
-                  {g}
-                </Button>
-              ))}
-            </div>
-            {stornoGrund === 'Sonstiges…' && (
-              <input
-                type="text"
-                autoFocus
-                placeholder="Begründung eingeben…"
-                value={stornoSonstiges}
-                onChange={e => setStornoSonstiges(e.target.value)}
-                className="w-full text-sm border border-red-300 dark:border-red-700 rounded-lg px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-red-400"
-              />
-            )}
-            <div className="flex gap-2 pt-0.5">
+        <Dialog
+          open={zeigStornoEingabe}
+          onOpenChange={(offen) => {
+            if (!offen && !stornoMutation.isPending) { setZeigStornoEingabe(false); setStornoGrund(null); setStornoSonstiges('') }
+          }}
+        >
+          <DialogContent variant="shell" className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>{rechnung.rechnungsnummer ?? 'Rechnung'} stornieren</DialogTitle>
+              <DialogDescription>
+                Warum wird diese Rechnung storniert?
+                {rechnung.zahlungen.length > 0 && (
+                  <> Es werden {rechnung.zahlungen.length} Gegenbuchung{rechnung.zahlungen.length !== 1 ? 'en' : ''} im Journal erstellt.</>
+                )}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="space-y-3">
+              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Storno-Grund">
+                {STORNO_GRUENDE.map(g => (
+                  <Button
+                    key={g}
+                    type="button"
+                    role="radio"
+                    aria-checked={stornoGrund === g}
+                    onClick={() => { setStornoGrund(g); setStornoSonstiges('') }}
+                    variant={stornoGrund === g ? 'default' : 'outline'}
+                    size="sm"
+                  >
+                    {g}
+                  </Button>
+                ))}
+              </div>
+              {stornoGrund === 'Sonstiges…' && (
+                <Input
+                  autoFocus
+                  placeholder="Begründung eingeben…"
+                  aria-label="Begründung"
+                  value={stornoSonstiges}
+                  onChange={e => setStornoSonstiges(e.target.value)}
+                />
+              )}
+              {stornoMutation.isError && (
+                <p className="text-sm text-destructive">{(stornoMutation.error as Error).message}</p>
+              )}
+            </DialogBody>
+            <DialogFooter>
               <Button
-                onClick={handleStornoSubmit}
-                disabled={stornoMutation.isPending || !stornoGrund || (stornoGrund === 'Sonstiges…' && !stornoSonstiges.trim())}
-                variant="destructive"
-              >
-                {stornoMutation.isPending ? '…' : 'Stornieren'}
-              </Button>
-              <Button
-                onClick={() => { setZeigStornoEingabe(false); setStornoGrund(null); setStornoSonstiges('') }}
                 variant="outline"
+                onClick={() => { setZeigStornoEingabe(false); setStornoGrund(null); setStornoSonstiges('') }}
+                disabled={stornoMutation.isPending}
               >
                 Abbrechen
               </Button>
-            </div>
-          </div>
-        )}
-        {stornoMutation.isError && (
-          <p className="text-red-600 text-xs">{(stornoMutation.error as Error).message}</p>
-        )}
+              <Button
+                onClick={handleStornoSubmit}
+                loading={stornoMutation.isPending}
+                disabled={!stornoGrund || (stornoGrund === 'Sonstiges…' && !stornoSonstiges.trim())}
+                variant="destructive"
+              >
+                Stornieren
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Forderungsausfall-Dialog */}
         {zeigForderungsausfall && (
-          <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-3 space-y-2">
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+          <div className="bg-muted/50 border border-border rounded-xl px-3 py-3 space-y-2">
+            <p className="text-sm font-medium text-foreground">
               Forderung als uneinbringlich ausbuchen?
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Restbetrag: <strong>{formatEuro(Math.abs(parseFloat(rechnung.brutto_gesamt) - parseFloat(rechnung.bezahlt_betrag)))}</strong> – wird ohne Buchung als uneinbringlich markiert (Ist-Versteuerung: nie gezahltes Geld wurde nie versteuert)
             </p>
             {/* Stichtag = CUTOVER_DATUM in utils/zm_meldezeitraum.py (Issue #497) */}
             {(rechnung.ist_eu_lieferung || rechnung.ist_reverse_charge) && rechnung.dokument_typ !== 'Abschlagsrechnung' && rechnung.datum >= '2027-01-01' && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Zusammenfassende Meldung und UStVA (Kennzahl 41/21) werden im Monat des Ausfalls um den offenen Betrag berichtigt (§17 Abs. 2 Nr. 1 UStG); eine spätere Zahlung meldet wieder in ihrem Monat.
               </p>
             )}
@@ -2086,52 +2184,24 @@ function RechnungDetail({
           </div>
         )}
         {forderungsausfallMutation.isError && (
-          <p className="text-slate-600 text-xs">{(forderungsausfallMutation.error as Error).message}</p>
+          <p className="text-foreground text-xs">{(forderungsausfallMutation.error as Error).message}</p>
         )}
 
-        {/* Entwurf-Banner */}
+        {/* Entwurf-Hinweis – finalisiert wird über den Slider unten */}
         {rechnung.ist_entwurf && (
-          <div className="flex items-center justify-between gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2">
-            <span className="text-sm text-amber-800 dark:text-amber-300 flex items-center gap-1">
-              📝 <strong>Entwurf</strong>
-              <InfoTooltip text="Entwürfe sind noch nicht rechtsverbindlich und können bearbeitet oder gelöscht werden. Erst nach dem Finalisieren erhält die Rechnung ihre offizielle Nummer – danach ist keine Bearbeitung mehr möglich. Entwürfe können nicht kassiert werden." />
-            </span>
-            <Button
-              onClick={async () => {
-                const kategorieFehlt = rechnung.typ === 'eingang' && !rechnung.kategorie_id &&
-                  !rechnung.positionen.every((p) => p.kategorie_id != null)
-                if (kategorieFehlt && !window.confirm(
-                  'Für mindestens eine Position ist keine Kategorie gesetzt. Die Vorsteuer wird bereits mit dem Rechnungsdatum geltend gemacht und braucht dafür eine Kategorie – ohne sie taucht diese Rechnung nicht in der UStVA auf, und eine finalisierte Rechnung lässt sich nachträglich nicht mehr ändern.\n\nTrotzdem jetzt finalisieren?'
-                )) return
-                // §14 Abs. 4 UStG: Steuernummer ODER USt-IdNr. ist Pflichtangabe auf einer
-                // Ausgangsrechnung. Bewusst kein Pflichtfeld im Setup (Issue #376 – kann bei
-                // Neugründung Wochen dauern), aber ein Hinweis genau hier, wo es konkret wird.
-                const steuerIdFehlt = rechnung.typ === 'ausgang' &&
-                  !unternehmen?.steuernummer?.trim() && !unternehmen?.ust_idnr?.trim()
-                if (steuerIdFehlt && !window.confirm(
-                  'Weder Steuernummer noch USt-IdNr. sind in den Unternehmensdaten hinterlegt. Beides zusammen ist eine Pflichtangabe auf Rechnungen (§14 Abs. 4 UStG) – ohne sie ist die Rechnung formal unvollständig und dem Kunden droht im Zweifel der Vorsteuerabzug verwehrt zu werden, bis eine berichtigte Fassung vorliegt.\n\nTrotzdem jetzt finalisieren?'
-                )) return
-                const datumHeute = rechnung.typ === 'ausgang' && !rechnung.import_quelle &&
-                  rechnung.dokument_typ !== 'Lieferschein'
-                  ? await frageDatum(rechnung.datum, rechnung.leistung_bis)
-                  : false
-                if (datumHeute === null) return
-                finalisiereMutation.mutate(datumHeute)
-              }}
-              disabled={finalisiereMutation.isPending}
-              size="sm"
-              className="shrink-0"
-            >
-              {finalisiereMutation.isPending ? '…' : 'Finalisieren'}
-            </Button>
+          <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+            <HugeiconsIcon icon={PencilEdit02Icon} size={16} className="shrink-0" />
+            <span className="font-medium">Entwurf</span>
+            <span className="text-xs text-muted-foreground">– noch nicht rechtsverbindlich</span>
+            <InfoTooltip text="Entwürfe sind noch nicht rechtsverbindlich und können bearbeitet oder gelöscht werden. Erst nach dem Finalisieren erhält die Rechnung ihre offizielle Nummer – danach ist keine Bearbeitung mehr möglich. Entwürfe können nicht kassiert werden." />
           </div>
         )}
 
         {/* Stammdaten */}
         <InstrumentModule variant="table-compact" eyebrow="Details" bodyClassName="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-slate-500 dark:text-slate-400">Partner</span>
-            <span className="text-right font-medium text-slate-800 dark:text-slate-100">
+            <span className="text-muted-foreground">Partner</span>
+            <span className="text-right font-medium text-foreground">
               {rechnung.typ === 'ausgang'
                 ? (rechnung.kunde_name ?? rechnung.partner_freitext ?? '—')
                 : (rechnung.lieferant_name ?? rechnung.partner_freitext ?? '—')}
@@ -2139,15 +2209,15 @@ function RechnungDetail({
           </div>
           {rechnung.dokument_typ !== 'Lieferschein' && (
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">Rechnungsdatum</span>
-              <span className="dark:text-slate-200">{formatDatum(rechnung.datum)}</span>
+              <span className="text-muted-foreground">Rechnungsdatum</span>
+              <span className="">{formatDatum(rechnung.datum)}</span>
             </div>
           )}
           <div className="flex justify-between">
-            <span className="text-slate-500 dark:text-slate-400">
+            <span className="text-muted-foreground">
               {rechnung.leistung_bis ? 'Leistungszeitraum' : 'Leistungsdatum'}
             </span>
-            <span className="dark:text-slate-200">
+            <span className="">
               {rechnung.leistung_bis
                 ? `${formatDatum(rechnung.leistung_von ?? rechnung.datum)} – ${formatDatum(rechnung.leistung_bis)}`
                 : formatDatum(rechnung.leistung_von ?? rechnung.datum)}
@@ -2155,7 +2225,7 @@ function RechnungDetail({
           </div>
           {rechnung.faellig_am && !rechnung.storniert && (
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">Fällig bis</span>
+              <span className="text-muted-foreground">Fällig bis</span>
               <span className={
                 rechnung.zahlungsstatus !== 'bezahlt' && !rechnung.verrechnet_in_rechnung_id && rechnung.faellig_am < heuteIso()
                   ? 'text-red-600 font-medium'
@@ -2164,12 +2234,12 @@ function RechnungDetail({
             </div>
           )}
           <div className="flex justify-between">
-            <span className="text-slate-500 dark:text-slate-400">Status</span>
+            <span className="text-muted-foreground">Status</span>
             <RechnungStatusBadge r={rechnung} />
           </div>
           {rechnung.ausgegeben_am && !rechnung.ist_entwurf && (
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">Original versandt</span>
+              <span className="text-muted-foreground">Original versandt</span>
               <span className="text-xs text-blue-700 dark:text-blue-300">
                 {new Date(rechnung.ausgegeben_am).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
               </span>
@@ -2178,7 +2248,7 @@ function RechnungDetail({
           {/* Issue #596: was wann mit dem Dokument passiert ist */}
           {rechnung.typ === 'ausgang' && !rechnung.ist_entwurf && (
             <details className="pt-1">
-              <summary className="cursor-pointer text-slate-500 dark:text-slate-400 select-none">
+              <summary className="cursor-pointer text-muted-foreground select-none">
                 Verlauf ({rechnung.verlauf?.length ?? 0})
               </summary>
               <div className="mt-2">
@@ -2188,7 +2258,7 @@ function RechnungDetail({
           )}
           {rechnung.typ === 'ausgang' && rechnung.kunde_zugferd_aktiv && !rechnung.ist_entwurf && !rechnung.kunde_oeffentlich && (
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">E-Rechnung</span>
+              <span className="text-muted-foreground">E-Rechnung</span>
               <span className="flex items-center gap-2">
                 <Button type="button" onClick={() => _openEInvoiceAnsicht(`/rechnungen/${rechnung.id}/xrechnung/ansicht`)}
                   title="Zeigt lesbar an, was in den E-Rechnungsdaten (XML) dieser Rechnung steht"
@@ -2201,7 +2271,7 @@ function RechnungDetail({
           {rechnung.typ === 'ausgang' && rechnung.kunde_oeffentlich && !rechnung.ist_entwurf
             && (rechnung.dokument_typ === 'Rechnung' || rechnung.dokument_typ === 'Abschlagsrechnung') && (
             <div className="flex justify-between items-center gap-2">
-              <span className="text-slate-500 dark:text-slate-400">E-Rechnung</span>
+              <span className="text-muted-foreground">E-Rechnung</span>
               <Button type="button"
                 onClick={async () => {
                   try { await speichereXRechnung(rechnung.id, rechnung.rechnungsnummer); qc.invalidateQueries({ queryKey: ['rechnungen'] }) }
@@ -2218,25 +2288,25 @@ function RechnungDetail({
           )}
           {rechnung.storniert && rechnung.storno_datum && (
             <div className="flex justify-between gap-2">
-              <span className="text-slate-500 dark:text-slate-400 shrink-0">Storniert am</span>
-              <span className="text-slate-600 dark:text-slate-300 text-right text-xs">{formatDatum(rechnung.storno_datum)}</span>
+              <span className="text-muted-foreground shrink-0">Storniert am</span>
+              <span className="text-foreground text-right text-xs">{formatDatum(rechnung.storno_datum)}</span>
             </div>
           )}
           {rechnung.storniert && rechnung.storno_rechnungsnummer && (
             <div className="flex justify-between gap-2">
-              <span className="text-slate-500 dark:text-slate-400 shrink-0">Stornorechnung-Nr.</span>
-              <span className="text-slate-600 dark:text-slate-300 text-right text-xs font-medium">{rechnung.storno_rechnungsnummer}</span>
+              <span className="text-muted-foreground shrink-0">Stornorechnung-Nr.</span>
+              <span className="text-foreground text-right text-xs font-medium">{rechnung.storno_rechnungsnummer}</span>
             </div>
           )}
           {rechnung.storniert && rechnung.storno_grund && (
             <div className="flex justify-between gap-2">
-              <span className="text-slate-500 dark:text-slate-400 shrink-0">Storno-Grund</span>
-              <span className="text-slate-600 dark:text-slate-300 text-right text-xs">{rechnung.storno_grund}</span>
+              <span className="text-muted-foreground shrink-0">Storno-Grund</span>
+              <span className="text-foreground text-right text-xs">{rechnung.storno_grund}</span>
             </div>
           )}
           {rechnung.gutschrift_zu_rechnung_nr && (
             <div className="flex justify-between gap-2">
-              <span className="text-slate-500 dark:text-slate-400 shrink-0">Gutschrift zur Rechnung</span>
+              <span className="text-muted-foreground shrink-0">Gutschrift zur Rechnung</span>
               <span className="text-amber-700 dark:text-amber-400 text-xs font-medium">{rechnung.gutschrift_zu_rechnung_nr}</span>
             </div>
           )}
@@ -2247,17 +2317,17 @@ function RechnungDetail({
           <InstrumentModule variant="table-compact" eyebrow="Positionen" readout={`${rechnung.positionen.length} Position${rechnung.positionen.length !== 1 ? 'en' : ''}`} bodyClassName="overflow-hidden p-0">
             <div>
               <table className="w-full text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-900">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">Beschreibung</th>
+                    <th className="px-3 py-2 text-left text-muted-foreground font-medium">Beschreibung</th>
                     {rechnung.dokument_typ === 'Lieferschein' ? <>
-                      <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium">Menge</th>
-                      <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">Einheit</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground font-medium">Menge</th>
+                      <th className="px-3 py-2 text-left text-muted-foreground font-medium">Einheit</th>
                     </> : <>
-                      <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium">Menge</th>
-                      <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium">Einzelpreis</th>
-                      <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium">USt</th>
-                      <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium" title={rechnung.eingabemodus === 'netto' ? 'ohne MwSt' : 'mit MwSt'}>
+                      <th className="px-3 py-2 text-right text-muted-foreground font-medium">Menge</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground font-medium">Einzelpreis</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground font-medium">USt</th>
+                      <th className="px-3 py-2 text-right text-muted-foreground font-medium" title={rechnung.eingabemodus === 'netto' ? 'ohne MwSt' : 'mit MwSt'}>
                         {rechnung.eingabemodus === 'netto' ? 'Netto' : 'Brutto'}
                       </th>
                     </>}
@@ -2295,44 +2365,44 @@ function RechnungDetail({
                       : undefined
                     return (
                     <Fragment key={pos.id}>
-                    <tr className="border-t border-slate-100 dark:border-slate-700">
+                    <tr className="border-t border-border">
                       <td
-                        className="px-3 py-2 text-slate-700 dark:text-slate-200 whitespace-pre-wrap"
+                        className="px-3 py-2 text-foreground whitespace-pre-wrap"
                         title={posKatName ? `Kategorie: ${posKatName}` : undefined}
                       >
                         {pos.beschreibung}
                         {pos.artikelcode && (
-                          <div className="text-xs text-slate-400 dark:text-slate-500 italic mt-0.5">Art.-Nr.: {pos.artikelcode}</div>
+                          <div className="text-xs text-muted-foreground italic mt-0.5">Art.-Nr.: {pos.artikelcode}</div>
                         )}
                       </td>
                       {rechnung.dokument_typ === 'Lieferschein' ? <>
-                        <td className="px-3 py-2 text-right dark:text-slate-200">{formatMenge(pos.menge)}</td>
-                        <td className="px-3 py-2 text-slate-400 dark:text-slate-500">{pos.einheit}</td>
+                        <td className="px-3 py-2 text-right">{formatMenge(pos.menge)}</td>
+                        <td className="px-3 py-2 text-muted-foreground">{pos.einheit}</td>
                       </> : <>
-                        <td className="px-3 py-2 text-right text-slate-500 dark:text-slate-400">
+                        <td className="px-3 py-2 text-right text-muted-foreground">
                           {formatMenge(pos.menge)}{pos.einheit ? ` ${pos.einheit}` : ''}
                         </td>
-                        <td className="px-3 py-2 text-right dark:text-slate-200">
+                        <td className="px-3 py-2 text-right">
                           {formatEuro(ep.toFixed(2))}
                         </td>
-                        <td className="px-3 py-2 text-right text-slate-400 dark:text-slate-500">
+                        <td className="px-3 py-2 text-right text-muted-foreground">
                           {pos.differenzbesteuerung
                             ? <span className="text-xs font-medium text-amber-600 dark:text-amber-400">§25a</span>
                             : `${pos.ust_satz}%`
                           }
                         </td>
-                        <td className="px-3 py-2 text-right font-medium dark:text-slate-200">
+                        <td className="px-3 py-2 text-right font-medium">
                           {formatEuro(gesamtVorRabatt.toFixed(2))}
                         </td>
                       </>}
                     </tr>
                     {posRabatt > 0 && rechnung.dokument_typ !== 'Lieferschein' && (
-                      <tr key={`${pos.id}-rabatt`} className="bg-slate-50 dark:bg-slate-900/50">
-                        <td colSpan={2} className="px-3 pb-1.5 pt-0 text-xs text-slate-400 dark:text-slate-500 italic pl-5">
+                      <tr key={`${pos.id}-rabatt`} className="bg-muted/30">
+                        <td colSpan={2} className="px-3 pb-1.5 pt-0 text-xs text-muted-foreground italic pl-5">
                           {posRabatt} % Rabatt
                         </td>
-                        <td className="px-3 pb-1.5 pt-0 text-right text-xs text-slate-400 dark:text-slate-500 italic" colSpan={2}></td>
-                        <td className="px-3 pb-1.5 pt-0 text-right text-xs text-slate-400 dark:text-slate-500 italic">
+                        <td className="px-3 pb-1.5 pt-0 text-right text-xs text-muted-foreground italic" colSpan={2}></td>
+                        <td className="px-3 pb-1.5 pt-0 text-right text-xs text-muted-foreground italic">
                           − {formatEuro(rabattAbs.toFixed(2))}
                         </td>
                       </tr>
@@ -2372,45 +2442,45 @@ function RechnungDetail({
                     }, {} as Record<number, { satz: number; netto: number; ust: number }>)
                   ).filter(e => e.satz > 0).sort((a, b) => a.satz - b.satz)
                   return (
-                  <tfoot className="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
+                  <tfoot className="border-t border-border">
                     {istNetto ? <>
                       {hatRabatt && (
                         <tr>
-                          <td colSpan={4} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">Zwischensumme</td>
-                          <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">{formatEuro(posSumNetto.toFixed(2))}</td>
+                          <td colSpan={4} className="px-3 py-2 text-right text-muted-foreground text-xs">Zwischensumme</td>
+                          <td className="px-3 py-2 text-right text-foreground">{formatEuro(posSumNetto.toFixed(2))}</td>
                         </tr>
                       )}
                       {hatRabatt && (
                         <tr>
-                          <td colSpan={4} className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">{rabattLbl}</td>
-                          <td className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">− {formatEuro(rabattNetto.toFixed(2))}</td>
+                          <td colSpan={4} className="px-3 py-2 text-right text-muted-foreground text-xs">{rabattLbl}</td>
+                          <td className="px-3 py-2 text-right text-muted-foreground text-xs">− {formatEuro(rabattNetto.toFixed(2))}</td>
                         </tr>
                       )}
                       <tr>
-                        <td colSpan={4} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">Nettobetrag</td>
-                        <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">{formatEuro(rechnung.netto_gesamt)}</td>
+                        <td colSpan={4} className="px-3 py-2 text-right text-muted-foreground text-xs">Nettobetrag</td>
+                        <td className="px-3 py-2 text-right text-foreground">{formatEuro(rechnung.netto_gesamt)}</td>
                       </tr>
                       {ustGesamt !== 0 && (
                         <tr>
-                          <td colSpan={4} className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">Umsatzsteuer</td>
-                          <td className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">{formatEuro(rechnung.ust_gesamt)}</td>
+                          <td colSpan={4} className="px-3 py-2 text-right text-muted-foreground text-xs">Umsatzsteuer</td>
+                          <td className="px-3 py-2 text-right text-muted-foreground text-xs">{formatEuro(rechnung.ust_gesamt)}</td>
                         </tr>
                       )}
                       <tr>
-                        <td colSpan={4} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium">Gesamtbetrag</td>
-                        <td className="px-3 py-2 text-right font-bold text-slate-800 dark:text-slate-100">{formatEuro(rechnung.brutto_gesamt)}</td>
+                        <td colSpan={4} className="px-3 py-2 text-right text-muted-foreground font-medium">Gesamtbetrag</td>
+                        <td className="px-3 py-2 text-right font-bold text-foreground">{formatEuro(rechnung.brutto_gesamt)}</td>
                       </tr>
                     </> : <>
                       {hatRabatt && (
                         <tr>
-                          <td colSpan={4} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">Zwischensumme</td>
-                          <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">{formatEuro(posSumBrutto.toFixed(2))}</td>
+                          <td colSpan={4} className="px-3 py-2 text-right text-muted-foreground text-xs">Zwischensumme</td>
+                          <td className="px-3 py-2 text-right text-foreground">{formatEuro(posSumBrutto.toFixed(2))}</td>
                         </tr>
                       )}
                       {hatRabatt && (
                         <tr>
-                          <td colSpan={4} className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">{rabattLbl}</td>
-                          <td className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">− {formatEuro(rabattBrutto.toFixed(2))}</td>
+                          <td colSpan={4} className="px-3 py-2 text-right text-muted-foreground text-xs">{rabattLbl}</td>
+                          <td className="px-3 py-2 text-right text-muted-foreground text-xs">− {formatEuro(rabattBrutto.toFixed(2))}</td>
                         </tr>
                       )}
                       {!unternehmen?.ist_kleinunternehmer && (
@@ -2419,24 +2489,24 @@ function RechnungDetail({
                               Bruttorechnung Pflichtangabe (§14 Abs. 4 Nr. 7/8 UStG), vor dem
                               Gesamtbetrag (Nutzer-Feedback 2026-08-05). */}
                           <tr>
-                            <td colSpan={4} className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">
+                            <td colSpan={4} className="px-3 py-2 text-right text-muted-foreground text-xs">
                               {saetzeMitWerten.length > 1
                                 ? `Netto ${saetzeMitWerten.map(e => `${e.satz} %: ${formatEuro(e.netto.toFixed(2))}`).join('  |  ')}`
                                 : 'Nettobetrag'}
                             </td>
-                            <td className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">{formatEuro(rechnung.netto_gesamt)}</td>
+                            <td className="px-3 py-2 text-right text-muted-foreground text-xs">{formatEuro(rechnung.netto_gesamt)}</td>
                           </tr>
                           {ustGesamt !== 0 && (
                             <tr>
-                              <td colSpan={4} className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">enthaltene USt</td>
-                              <td className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">{formatEuro(rechnung.ust_gesamt)}</td>
+                              <td colSpan={4} className="px-3 py-2 text-right text-muted-foreground text-xs">enthaltene USt</td>
+                              <td className="px-3 py-2 text-right text-muted-foreground text-xs">{formatEuro(rechnung.ust_gesamt)}</td>
                             </tr>
                           )}
                         </>
                       )}
                       <tr>
-                        <td colSpan={4} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium">Gesamtbetrag</td>
-                        <td className="px-3 py-2 text-right font-bold text-slate-800 dark:text-slate-100">{formatEuro(rechnung.brutto_gesamt)}</td>
+                        <td colSpan={4} className="px-3 py-2 text-right text-muted-foreground font-medium">Gesamtbetrag</td>
+                        <td className="px-3 py-2 text-right font-bold text-foreground">{formatEuro(rechnung.brutto_gesamt)}</td>
                       </tr>
                     </>}
                   </tfoot>
@@ -2455,22 +2525,22 @@ function RechnungDetail({
         >
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-slate-500 dark:text-slate-400">Bezahlt</span>
-              <span className="font-medium dark:text-slate-200">{formatEuro(rechnung.bezahlt_betrag)}</span>
+              <span className="text-muted-foreground">Bezahlt</span>
+              <span className="font-medium">{formatEuro(rechnung.bezahlt_betrag)}</span>
             </div>
-            <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div className="h-2 bg-muted rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
                   rechnung.zahlungsstatus === 'bezahlt'
                     ? 'bg-green-500'
                     : rechnung.zahlungsstatus === 'teilweise'
                     ? 'bg-amber-400'
-                    : 'bg-slate-300'
+                    : 'bg-muted-foreground/30'
                 }`}
                 style={{ width: `${fortschritt}%` }}
               />
             </div>
-            <div className="flex justify-between text-xs text-slate-400 dark:text-slate-500">
+            <div className="flex justify-between text-xs text-muted-foreground">
               <span>0 €</span>
               <span>{formatEuro(rechnung.brutto_gesamt)}</span>
             </div>
@@ -2553,11 +2623,11 @@ function RechnungDetail({
                   const istStorno = !!z.ist_storno
                   return (
                     <div key={z.id}>
-                      <div className={`flex items-center justify-between text-sm rounded-lg px-3 py-2 ${istStorno ? 'bg-red-50 dark:bg-red-950/30' : 'bg-slate-50 dark:bg-slate-900'}`}>
+                      <div className={`flex items-center justify-between text-sm rounded-lg px-3 py-2 ${istStorno ? 'bg-red-50 dark:bg-red-950/30' : 'bg-muted/50'}`}>
                         <div>
-                          <span className="font-mono text-xs text-slate-400 dark:text-slate-500 mr-2">{z.belegnr}</span>
-                          <span className="text-slate-600 dark:text-slate-300">{formatDatum(z.datum)}</span>
-                          <span className="ml-1.5 text-xs text-slate-400 dark:text-slate-500">{z.zahlungsart}</span>
+                          <span className="font-mono text-xs text-muted-foreground mr-2">{z.belegnr}</span>
+                          <span className="text-foreground">{formatDatum(z.datum)}</span>
+                          <span className="ml-1.5 text-xs text-muted-foreground">{z.zahlungsart}</span>
                           {istStorno && <span className="ml-1.5 text-xs text-red-500">Storno</span>}
                         </div>
                         <div className="flex items-center gap-2">
@@ -2582,7 +2652,7 @@ function RechnungDetail({
                           <DateInput
                             value={korrigiereDatum}
                             onChange={setKorrigiereDatum}
-                            className="border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                            className="border border-input rounded-lg px-2 py-1 text-sm bg-transparent dark:bg-input/30 text-foreground"
                           />
                           <input
                             type="number"
@@ -2592,7 +2662,7 @@ function RechnungDetail({
                             onChange={(e) => setKorrigiereBetrag(e.target.value)}
                             title="0 € nimmt die Zahlung zurück (Storno ohne Neubuchung)"
                             aria-label="Betrag (0 = Zahlung zurücknehmen)"
-                            className="w-24 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                            className="w-24 border border-input rounded-lg px-2 py-1 text-sm bg-transparent dark:bg-input/30 text-foreground"
                           />
                           {['Bar', 'Karte', 'Bank', 'PayPal', 'Privat'].includes(z.zahlungsart) && (
                             <SelectFeld
@@ -2600,7 +2670,7 @@ function RechnungDetail({
                               onChange={(e) => setKorrigiereZahlungsart(e.target.value)}
                               aria-label="Zahlungsart"
                               title="Das Storno läuft mit der alten Zahlungsart, die Neubuchung mit der neuen – die Kasse wird dabei automatisch berichtigt."
-                              className="border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                              className="border border-input rounded-lg px-2 py-1 text-sm bg-transparent dark:bg-input/30 text-foreground"
                             >
                               <option value="Bar">Bar</option>
                               <option value="Karte">Karte</option>
@@ -2664,20 +2734,20 @@ function RechnungDetail({
                     <div key={rootId}>
                       <button
                         onClick={toggle}
-                        className="w-full flex items-center justify-between text-sm rounded-lg px-3 py-2 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-left"
+                        className="w-full flex items-center justify-between text-sm rounded-lg px-3 py-2 bg-muted/50 hover:bg-muted text-left"
                       >
                         <div className="flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-base text-slate-400">
+                          <span className="material-symbols-outlined text-base text-muted-foreground">
                             {aufgeklappt ? 'expand_more' : 'chevron_right'}
                           </span>
-                          <span className="font-mono text-xs text-slate-400 dark:text-slate-500 mr-1">{aktuell.belegnr}</span>
-                          <span className="text-slate-600 dark:text-slate-300">{formatDatum(aktuell.datum)}</span>
-                          <span className="ml-1.5 text-xs text-slate-400 dark:text-slate-500">{aktuell.zahlungsart}</span>
-                          <span className="ml-1.5 text-xs text-slate-400 dark:text-slate-500">
+                          <span className="font-mono text-xs text-muted-foreground mr-1">{aktuell.belegnr}</span>
+                          <span className="text-foreground">{formatDatum(aktuell.datum)}</span>
+                          <span className="ml-1.5 text-xs text-muted-foreground">{aktuell.zahlungsart}</span>
+                          <span className="ml-1.5 text-xs text-muted-foreground">
                             · {istStorniert ? 'storniert' : 'korrigiert'} ({mitglieder.length})
                           </span>
                         </div>
-                        <span className={`font-medium ${istStorniert ? 'text-slate-400 line-through' : aktuell.art === 'Einnahme' ? 'text-green-600' : 'text-red-600'}`}>
+                        <span className={`font-medium ${istStorniert ? 'text-muted-foreground line-through' : aktuell.art === 'Einnahme' ? 'text-green-600' : 'text-red-600'}`}>
                           {parseFloat(aktuell.brutto_betrag) < 0 ? '−' : (aktuell.art === 'Ausgabe' ? '−' : '+')}{formatEuro(Math.abs(parseFloat(aktuell.brutto_betrag)))}
                         </span>
                       </button>
@@ -2720,7 +2790,7 @@ function RechnungDetail({
         {/* Beleg-Anhang – Eingangsrechnungen sowie importierte/extern erstellte Ausgangsrechnungen (Original) */}
         {(rechnung.typ === 'eingang' || !!rechnung.import_quelle) && <InstrumentModule variant="table-compact" eyebrow="Beleg">
           {rechnung.beleg ? (
-            <div className="bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2.5 space-y-1.5">
+            <div className="bg-muted/50 rounded-lg px-3 py-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <button
@@ -2730,7 +2800,7 @@ function RechnungDetail({
                   >
                     📄 {rechnung.beleg.original_name}
                   </button>
-                  <span className="text-xs text-slate-400 dark:text-slate-500">
+                  <span className="text-xs text-muted-foreground">
                     {rechnung.beleg.dateigroesse ? `${Math.round(rechnung.beleg.dateigroesse / 1024)} KB · ` : ''}
                     {rechnung.beleg.hochgeladen_am.slice(0, 10)}
                   </span>
@@ -2743,7 +2813,7 @@ function RechnungDetail({
                 </div>
                 {/* Issue #575: nach dem Finalisieren ist der Beleg festgeschrieben (GoBD) */}
                 {belegFestgeschrieben ? (
-                  <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400" title="Festgeschrieben – Korrekturen über ein Storno">🔒</span>
+                  <span className="shrink-0 text-xs text-muted-foreground" title="Festgeschrieben – Korrekturen über ein Storno">🔒</span>
                 ) : (
                   <Button
                     onClick={() => belegDeleteMutation.mutate()}
@@ -2759,7 +2829,7 @@ function RechnungDetail({
                 )}
               </div>
               {belegFestgeschrieben && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   Festgeschrieben – kann nicht mehr gelöscht oder ersetzt werden. Hochgeladen am{' '}
                   {new Date(rechnung.beleg.hochgeladen_am).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}
                   {rechnung.beleg.sha256 && (
@@ -2785,7 +2855,7 @@ function RechnungDetail({
               )}
             </div>
           ) : (
-            <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2.5 border border-dashed border-slate-300 dark:border-slate-600 hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
+            <label className="flex items-center gap-2 cursor-pointer text-sm text-muted-foreground bg-muted/50 rounded-lg px-3 py-2.5 border border-dashed border-input hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
               <span>📎</span>
               <span>{belegUploadMutation.isPending ? 'Wird hochgeladen…' : 'PDF oder Bild anhängen'}</span>
               <input
@@ -2810,8 +2880,8 @@ function RechnungDetail({
         {zeigZugferdAnhaenge && <InstrumentModule variant="table-compact" eyebrow="ZUGFeRD-Anhänge">
           <div className="space-y-1.5">
             {zugferdAnhaenge.map((a) => (
-              <div key={a.id} className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2">
-                <span className="text-sm text-slate-600 dark:text-slate-300 truncate" title={a.beleg.original_name}>
+              <div key={a.id} className="flex items-center justify-between gap-2 bg-muted/50 rounded-lg px-3 py-2">
+                <span className="text-sm text-foreground truncate" title={a.beleg.original_name}>
                   📎 {a.beleg.original_name}
                 </span>
                 <Button
@@ -2827,7 +2897,7 @@ function RechnungDetail({
                 </Button>
               </div>
             ))}
-            <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2.5 border border-dashed border-slate-300 dark:border-slate-600 hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
+            <label className="flex items-center gap-2 cursor-pointer text-sm text-muted-foreground bg-muted/50 rounded-lg px-3 py-2.5 border border-dashed border-input hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
               <span>📎</span>
               <span>{zugferdAnhangUploadMutation.isPending ? 'Wird hochgeladen…' : 'Dokument anhängen (z. B. Stundennachweis, Vertrag)'}</span>
               <input
@@ -2851,37 +2921,61 @@ function RechnungDetail({
 
       {/* Aktionen */}
       <div className="p-5 border-t border-border space-y-2">
-        {hatZahlungsoption && (
-          <Button
-            onClick={() => setZahlungsDialog(true)}
-            size="lg"
-            className="w-full"
-          >
-            {rechnung.dokument_typ === 'Gutschrift' ? 'Rückerstattung buchen'
-              : Math.abs(restbetrag) <= 0.004 ? 'Mahngebühr/Zinsen nachbuchen'
-              : rechnung.typ === 'ausgang' ? 'Zahlung kassieren' : 'Zahlung buchen'}
-            {rechnung.zahlungsstatus === 'teilweise' && ` (Restbetrag ${formatEuro(Math.abs(restbetrag))})`}
-            {Math.abs(restbetrag) <= 0.004 && offeneMahngebuehr > 0.004 && ` (${formatEuro(offeneMahngebuehr)} offen)`}
-          </Button>
+        {(hatZahlungsoption || kannAlsVersendetMarkieren) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {hatZahlungsoption && (
+              <FunSlider
+                key={zahlungSliderKey}
+                className="min-w-56 flex-1"
+                label={zahlungLabel}
+                hint="Bis zum Ende schieben oder Enter drücken, dann den Betrag bestätigen"
+                pendingLabel="Zahlung wird erfasst…"
+                successLabel="Zahlung erfasst"
+                errorLabel="Keine Zahlung erfasst"
+                onConfirm={() => new Promise<void>((resolve, reject) => {
+                  zahlungAusgangRef.current = { resolve, reject }
+                  setZahlungsDialog(true)
+                })}
+              />
+            )}
+            {kannAlsVersendetMarkieren && (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className={hatZahlungsoption ? undefined : 'w-full'}
+                loading={versendetMutation.isPending}
+                onClick={() => versendetMutation.mutate()}
+                title="Für Rechnungen, die auf einem anderen Weg rausgingen (z. B. Post, Portal, persönlich übergeben)"
+              >
+                <HugeiconsIcon icon={SentIcon} size={16} />
+                Als versendet markieren
+              </Button>
+            )}
+          </div>
         )}
         {rechnung.ist_entwurf && (
           <>
-            <Button
-              onClick={onEdit}
-              variant="outline"
-              size="lg"
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={onEdit} variant="outline" size="lg">
+                <HugeiconsIcon icon={PencilEdit02Icon} size={16} />
+                Bearbeiten
+              </Button>
+              <Button onClick={onDelete} variant="destructive" size="lg">
+                <HugeiconsIcon icon={Delete02Icon} size={16} />
+                Entwurf löschen
+              </Button>
+            </div>
+            <FunSlider
+              key={finalisierSliderKey}
               className="w-full"
-            >
-              Bearbeiten
-            </Button>
-            <Button
-              onClick={onDelete}
-              variant="destructive"
-              size="lg"
-              className="w-full"
-            >
-              Entwurf löschen
-            </Button>
+              label="Zum Finalisieren schieben"
+              hint="Bis zum Ende schieben oder Enter drücken"
+              pendingLabel="Wird finalisiert…"
+              successLabel="Finalisiert"
+              errorLabel="Nicht finalisiert"
+              onConfirm={finalisieren}
+            />
           </>
         )}
       </div>
@@ -2890,8 +2984,19 @@ function RechnungDetail({
         <ZahlungsDialog
           rechnung={rechnung}
           offeneMahngebuehr={offeneMahngebuehr}
-          onClose={() => setZahlungsDialog(false)}
-          onSuccess={(result) => { setZahlungsDialog(false); onZahlungErfasst?.(result.rechnung) }}
+          onClose={() => {
+            setZahlungsDialog(false)
+            zahlungAusgangRef.current?.reject(new Error('abgebrochen'))
+            zahlungAusgangRef.current = null
+            // Nach dem Abbruch den Slider zurücksetzen, sobald er den Fehler gezeigt hat
+            setTimeout(() => setZahlungSliderKey((k) => k + 1), 1600)
+          }}
+          onSuccess={(result) => {
+            setZahlungsDialog(false)
+            zahlungAusgangRef.current?.resolve()
+            zahlungAusgangRef.current = null
+            onZahlungErfasst?.(result.rechnung)
+          }}
         />
       )}
     </div>
@@ -4917,6 +5022,9 @@ const kundeIdNum = partnerId ? parseInt(partnerId) : null
   )
 }
 
+const FILTER_FELD =
+  'h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm tabular-nums transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+
 const FORM_EINGABE =
   'h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
 
@@ -5051,6 +5159,7 @@ function PostfachDialog({
   const verwerfenMut = useMutation({
     mutationFn: (id: number) => postfachVerwerfen(id),
     onSuccess: (r) => {
+      toast.success('Postfach-Eintrag verworfen')
       setVerwerfenId(null)
       if (r.hinweis) setFehlerText(r.hinweis)
       qc.invalidateQueries({ queryKey: ['postfach-eingang'] })
@@ -5702,23 +5811,36 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
       setFormModus(null)
       setSelectedId(r.id)
       setFehler(null)
+      toast.success(
+        r.ist_entwurf ? `${r.dokument_typ || 'Rechnung'}-Entwurf gespeichert`
+          : r.typ === 'eingang' ? `${dokBezeichnung(r)} erfasst`
+          : `${dokBezeichnung(r)} finalisiert`,
+      )
     },
     onError: (e: Error) => setFehler(e.message),
   })
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: RechnungUpdate }) => updateRechnung(id, data),
-    onSuccess: () => {
+    onSuccess: (r, { id }) => {
+      const warEntwurf = (rechnungen?.find((x) => x.id === id) ?? pendingEditRechnung)?.ist_entwurf
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       setFormModus(null)
       setFehler(null)
+      toast.success(
+        r.ist_entwurf ? `${r.dokument_typ || 'Rechnung'}-Entwurf gespeichert`
+          : warEntwurf && r.typ === 'ausgang' ? `${dokBezeichnung(r)} finalisiert`
+          : `${dokBezeichnung(r)} gespeichert`,
+      )
     },
     onError: (e: Error) => setFehler(e.message),
   })
 
   const deleteMutation = useMutation({
     mutationFn: deleteRechnung,
-    onSuccess: () => {
+    onSuccess: (_r, id) => {
+      const geloescht = rechnungen?.find((x) => x.id === id)
+      toast.success(geloescht?.ist_entwurf ? `${geloescht.dokument_typ || 'Rechnung'}-Entwurf gelöscht` : `${geloescht ? dokBezeichnung(geloescht) : 'Rechnung'} gelöscht`)
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       qc.invalidateQueries({ queryKey: ['auftraege'] })
       setSelectedId(null)
@@ -5730,6 +5852,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
   const lieferscheinAusRechnungMutation = useMutation({
     mutationFn: lieferscheinAusRechnung,
     onSuccess: (ls) => {
+      toast.success(`${dokBezeichnung(ls)} aus Rechnung erstellt`)
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       // Auf Lieferscheine-Seite navigieren statt Modus intern wechseln
       navigate(`/lieferscheine?id=${ls.id}`)
@@ -5740,6 +5863,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
   const rechnungAusLsMutation = useMutation({
     mutationFn: rechnungAusLieferschein,
     onSuccess: (r) => {
+      toast.success(r.ist_entwurf ? 'Rechnungsentwurf aus Lieferschein erstellt' : `${dokBezeichnung(r)} aus Lieferschein erstellt`)
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       setSelectedLsIds(new Set())
       setZeigSammelrechnung(false)
@@ -5752,7 +5876,10 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
 
   const sammelrechnungMutation = useMutation({
     mutationFn: sammelrechnungErstellen,
-    onSuccess: (r) => {
+    onSuccess: (r, data) => {
+      toast.success(r.ist_entwurf || !r.rechnungsnummer ? 'Sammelrechnung erstellt' : `Sammelrechnung ${r.rechnungsnummer} erstellt`, {
+        description: `Aus ${data.lieferschein_ids.length} Lieferscheinen`,
+      })
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       setZeigSammelrechnung(false)
       setSelectedLsIds(new Set())
@@ -6028,11 +6155,11 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
       )}
       {/* Linke Spalte – Inhalt wie auf dem Dashboard begrenzt und ausgerichtet */}
       <div
-        className={cn('flex min-h-0 w-full min-w-0 max-w-4xl flex-1 flex-col', mxAuto)}
+        className={cn('flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col', mxAuto)}
       >
-        <div className="p-6 pb-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 className="text-3xl font-medium tracking-tight text-foreground">{lieferscheinModus ? 'Lieferscheine' : istAbschlagSeite ? 'Abschlagsrechnungen' : 'Rechnungen'}</h2>
+        <div className="px-6 pt-8 pb-6">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-5xl font-normal tracking-tight text-foreground">{lieferscheinModus ? 'Lieferscheine' : istAbschlagSeite ? 'Abschlagsrechnungen' : 'Rechnungen'}</h2>
             <div className="flex gap-2">
               {typ === 'eingang' && postfachAktiv && (
                 <Button
@@ -6081,10 +6208,9 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
             </div>
           </div>
 
-          {/* Tabs + Filter */}
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Eingang/Ausgang – nur auf Rechnungen-Seite */}
-            {!istLieferscheinSeite && !istAbschlagSeite && (
+          {/* Zeile 1: Typ links, Zeitraum rechts */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {!istLieferscheinSeite && !istAbschlagSeite ? (
               <SegmentTabs<'eingang' | 'ausgang'>
                 value={typ}
                 onChange={(t) => { setTyp(t); setSelectedId(null); setSelectedLsIds(new Set()); setLsFilterRechnungId(null) }}
@@ -6094,70 +6220,57 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
                   { value: 'eingang', label: 'Eingang', icon: ArrowDownLeft01Icon },
                 ]}
               />
-            )}
+            ) : <span />}
 
-            {/* Zeitraum-Modus */}
-            <SegmentTabs<FilterModus>
-              value={filterModus}
-              onChange={setFilterModus}
-              aria-label="Filtermodus"
-              tabs={[
-                { value: 'monat', label: 'Monat', icon: Calendar03Icon },
-                { value: 'datum', label: 'Tag', icon: Calendar01Icon },
-                { value: 'zeitraum', label: 'Zeitraum', icon: CalendarAdd01Icon },
-                { value: 'alle', label: 'Jahr', icon: Calendar04Icon },
-              ]}
-            />
-
-            {/* Datums-Eingabe je nach Modus */}
-            {filterModus === 'monat' && (
-              <input
-                type="month"
-                value={monat}
-                onChange={(e) => setMonat(e.target.value)}
-                className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+            <div className="flex flex-wrap items-center gap-2">
+              <SegmentTabs<FilterModus>
+                value={filterModus}
+                onChange={setFilterModus}
+                aria-label="Filtermodus"
+                tabs={[
+                  { value: 'monat', label: 'Monat', icon: Calendar03Icon },
+                  { value: 'datum', label: 'Tag', icon: Calendar01Icon },
+                  { value: 'zeitraum', label: 'Zeitraum', icon: CalendarAdd01Icon },
+                  { value: 'alle', label: 'Jahr', icon: Calendar04Icon },
+                ]}
               />
-            )}
-            {filterModus === 'datum' && (
-              <DateInput
-                value={datum}
-                onChange={setDatum}
-                className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+              {filterModus === 'monat' && (
+                <Input type="month" value={monat} onChange={(e) => setMonat(e.target.value)} aria-label="Monat" className="h-9 w-auto tabular-nums" />
+              )}
+              {filterModus === 'datum' && (
+                <DateInput value={datum} onChange={setDatum} className={FILTER_FELD} />
+              )}
+              {filterModus === 'zeitraum' && (
+                <div className="flex items-center gap-2">
+                  <DateInput value={datumVon} onChange={setDatumVon} className={FILTER_FELD} />
+                  <span className="text-sm text-muted-foreground">bis</span>
+                  <DateInput value={datumBis} min={datumVon} onChange={setDatumBis} className={FILTER_FELD} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Zeile 2: Suche + Status */}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <div className="relative min-w-56 flex-1">
+              <HugeiconsIcon icon={Search01Icon} size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                data-search-input
+                placeholder={lieferscheinModus ? 'Nummer, Partner oder Rechnung suchen…' : 'Nummer oder Partner suchen…'}
+                value={suche}
+                onChange={(e) => setSuche(e.target.value)}
+                aria-label="Rechnungen durchsuchen"
+                className="h-9 pl-9"
               />
-            )}
-            {filterModus === 'zeitraum' && (
-              <div className="flex items-center gap-2">
-                <DateInput
-                  value={datumVon}
-                  onChange={setDatumVon}
-                  className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-                />
-                <span className="text-slate-400 dark:text-slate-500 text-sm">bis</span>
-                <DateInput
-                  value={datumBis}
-                  min={datumVon}
-                  onChange={setDatumBis}
-                  className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-                />
-              </div>
-            )}
+            </div>
 
-            {/* Suche */}
-            <input
-              type="search"
-              data-search-input
-              placeholder={lieferscheinModus ? 'Nummer, Partner oder Rechnung suchen…' : 'Nummer oder Partner suchen…'}
-              value={suche}
-              onChange={(e) => setSuche(e.target.value)}
-              className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 w-56"
-            />
-
-            {/* Status-Filter */}
             {lieferscheinModus ? (
               <SelectFeld
                 value={lsAbrechnungFilter}
                 onChange={(e) => setLsAbrechnungFilter(e.target.value as typeof lsAbrechnungFilter)}
-                className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+                aria-label="Abrechnungsstatus"
+                className="min-w-44"
               >
                 <option value="">Alle Status</option>
                 <option value="offen">Nicht abgerechnet</option>
@@ -6169,13 +6282,8 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
             )}
 
             {typ !== 'eingang' && (
-              <label className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={nurUnversendet}
-                  onChange={(e) => setNurUnversendet(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
-                />
+              <label className="flex h-9 cursor-pointer items-center gap-2 text-sm text-muted-foreground select-none hover:text-foreground">
+                <Checkbox checked={nurUnversendet} onCheckedChange={(c) => setNurUnversendet(c === true)} />
                 Noch nicht versendet
               </label>
             )}
@@ -6192,7 +6300,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
 
         {/* Kennzahlen */}
         {liste.length > 0 && (
-          <div className="shrink-0 px-6 pb-3">
+          <div className="shrink-0 px-6 pb-6">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {(lieferscheinModus
                 ? [

@@ -6,6 +6,7 @@ import { DetailTrennlinie } from '../../components/DetailTrennlinie'
 import { DateInput } from '../../components/DateInput'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   getAngebote, getKunden, getUstSaetze, getDokumentenPakete, getUnternehmen,
   createRechnung, updateRechnung, deleteRechnung,
@@ -453,6 +454,7 @@ function AngebotFormular({
         result = await createRechnung(payload)
       }
       qc.invalidateQueries({ queryKey: ['angebote'] })
+      toast.success(`Angebot${result.rechnungsnummer ? ' ' + result.rechnungsnummer : ''} ${istEntwurf ? 'als Entwurf ' : ''}gespeichert`)
       onSpeichern(result.id)
     } catch (e: any) {
       setFehler(e?.message ?? 'Fehler beim Speichern.')
@@ -703,8 +705,9 @@ function AngebotDetail({
   async function handleFinalisieren() {
     setFinLaedt(true)
     try {
-      await updateRechnung(angebot.id, { ist_entwurf: false })
+      const fin = await updateRechnung(angebot.id, { ist_entwurf: false })
       qc.invalidateQueries({ queryKey: ['angebote'] })
+      toast.success(`Angebot${fin.rechnungsnummer ? ' ' + fin.rechnungsnummer : ''} finalisiert`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setFinLaedt(false) }
   }
@@ -774,6 +777,7 @@ function AngebotDetail({
         await meldeVerlauf(angebot.id, {
           art: 'mail_uebergeben', kanal: 'thunderbird', kopie: angebot.ausgegeben, empfaenger: email, betreff,
         })
+        toast.success('E-Mail an Thunderbird übergeben', { description: email })
         setZeigMailEingabe(false)
         setMailAdresse('')
       } catch (e) {
@@ -833,6 +837,7 @@ function AngebotDetail({
     try {
       const au = await auftragAusAngebot(angebot.id)
       qc.invalidateQueries({ queryKey: ['angebote'] })
+      toast.success(`Auftrag${au.rechnungsnummer ? ' ' + au.rechnungsnummer : ''} aus Angebot erstellt`)
       navigate(`/auftraege?id=${au.id}`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setAuftragLaedt(false) }
@@ -843,6 +848,7 @@ function AngebotDetail({
     try {
       const re = await rechnungAusAngebot(angebot.id)
       qc.invalidateQueries({ queryKey: ['angebote'] })
+      toast.success(`Rechnung${re.rechnungsnummer ? ' ' + re.rechnungsnummer : ''} aus Angebot erstellt`)
       navigate(`/rechnungen?id=${re.id}`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setKonvLaedt(false) }
@@ -853,6 +859,7 @@ function AngebotDetail({
     try {
       const ls = await lieferscheinAusAngebot(angebot.id)
       qc.invalidateQueries({ queryKey: ['angebote'] })
+      toast.success(`Lieferschein${ls.rechnungsnummer ? ' ' + ls.rechnungsnummer : ''} aus Angebot erstellt`)
       navigate(`/lieferscheine?id=${ls.id}`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setLsLaedt(false) }
@@ -863,6 +870,7 @@ function AngebotDetail({
     try {
       const pf = await proformaAusAngebot(angebot.id)
       qc.invalidateQueries({ queryKey: ['angebote'] })
+      toast.success(`Proforma${pf.rechnungsnummer ? ' ' + pf.rechnungsnummer : ''} aus Angebot erstellt`)
       navigate(`/proformas?id=${pf.id}`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setPfLaedt(false) }
@@ -1266,7 +1274,8 @@ export function AngebotePage() {
 
   const deleteMut = useMutation({
     mutationFn: deleteRechnung,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['angebote'] }); setSelectedId(null) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['angebote'] }); setSelectedId(null); toast.success('Angebot gelöscht') },
+    onError: (e: any) => toast.error('Angebot konnte nicht gelöscht werden', { description: e?.message }),
   })
 
   const selected = angebote?.find(a => a.id === selectedId) ?? null
@@ -1323,9 +1332,9 @@ export function AngebotePage() {
         style={formModus && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
       >
         {/* Header – bleibt beim Scrollen stehen */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <h1 className="text-3xl font-medium tracking-tight text-foreground">Angebote</h1>
+        <div className="px-6 pt-8 pb-6 shrink-0">
+          <div className="flex items-center justify-between gap-3 mb-8">
+            <h1 className="text-5xl font-normal tracking-tight text-foreground">Angebote</h1>
             <Button
               size="lg"
               onClick={() => { setFormModus('neu'); setSelectedId(null) }}

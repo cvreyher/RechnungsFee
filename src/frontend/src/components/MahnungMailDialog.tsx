@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import {
   sendeMailMitAnhang, type MahnungHistorieItem, type Mahnstufe, type Unternehmen, type MailSendenRequest,
 } from '../api/client'
@@ -69,6 +70,7 @@ export function MahnungMailDialog({ mahnung, unternehmen, mahnstufen, onClose, o
       const r = await sendeMailMitAnhang(req)
       setHinweis(r?.hinweis ?? null)
       setGesendet(true)
+      toast.success(`${mahnung.bezeichnung ?? 'Mahnung'}${mahnung.mahnnummer ? ` ${mahnung.mahnnummer}` : ''} per Mail gesendet`, { description: `An ${an.trim()}` })
       onGesendet?.()
       if (!r?.hinweis) setTimeout(onClose, 1500)
     } catch (e: any) {

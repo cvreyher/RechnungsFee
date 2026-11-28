@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getProfile, createProfil, aktiviereProfil, benenneProfilUm, archiviereProfil,
   stelleProfilWiederHer, loescheArchiviertesProfil, isTauri,
@@ -113,6 +114,7 @@ export function ProfilePage() {
       setNeuesPw2('')
       setNeustartFuer(name)
       qc.invalidateQueries({ queryKey: ['profile'] })
+      toast.success(`Profil „${name}" angelegt`)
     },
     onError: (e: Error) => setFormFehler(e.message),
   })
@@ -153,6 +155,7 @@ export function ProfilePage() {
     onSuccess: ({ neustart_erforderlich }, { neuerName }) => {
       setFehler(null)
       setUmbenennenFuer(null)
+      toast.success(`Profil in „${neuerName}" umbenannt`)
       if (neustart_erforderlich) {
         setNeustartFuer(neuerName)
       } else {
@@ -164,8 +167,9 @@ export function ProfilePage() {
 
   const archivierenMut = useMutation({
     mutationFn: (name: string) => archiviereProfil(name),
-    onSuccess: () => {
+    onSuccess: (_, name) => {
       setFehler(null)
+      toast.success(`Profil „${name}" archiviert`)
       qc.invalidateQueries({ queryKey: ['profile'] })
     },
     onError: (e: Error) => setFehler(e.message),
@@ -173,8 +177,9 @@ export function ProfilePage() {
 
   const wiederherstellenMut = useMutation({
     mutationFn: (name: string) => stelleProfilWiederHer(name),
-    onSuccess: () => {
+    onSuccess: (_, name) => {
       setFehler(null)
+      toast.success(`Profil „${name}" wiederhergestellt`)
       qc.invalidateQueries({ queryKey: ['profile'] })
     },
     onError: (e: Error) => setFehler(e.message),
@@ -182,8 +187,9 @@ export function ProfilePage() {
 
   const loeschenMut = useMutation({
     mutationFn: ({ name, eingabe }: { name: string; eingabe: string }) => loescheArchiviertesProfil(name, eingabe),
-    onSuccess: () => {
+    onSuccess: (_, { name }) => {
       setFehler(null)
+      toast.success(`Profil „${name}" gelöscht`)
       setLoeschenFuer(null)
       setLoeschenEingabe('')
       qc.invalidateQueries({ queryKey: ['profile'] })
@@ -254,10 +260,10 @@ export function ProfilePage() {
   }
 
   return (
-    <div className={`p-6 max-w-2xl ${mxAuto} space-y-6`}>
-      <div>
-        <h1 className="text-3xl font-medium tracking-tight text-foreground">Profile</h1>
-        <p className="text-foreground mt-1 text-sm">
+    <div className={`px-6 pt-8 pb-6 max-w-2xl ${mxAuto} space-y-6`}>
+      <div className="mb-8">
+        <h1 className="text-5xl font-normal tracking-tight text-foreground">Profile</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Mehrere Firmen oder Tätigkeiten getrennt in derselben Installation führen – jedes Profil hat eine
           eigene Datenbank, eigene Belege und eigene Backups. Es findet keine automatische Zusammenrechnung
           von Umsätzen über Profile hinweg statt (z. B. für die §19-Kleinunternehmergrenze oder die UStVA) –

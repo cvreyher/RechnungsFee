@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -91,6 +92,8 @@ export function KundeErstellenModal({ onSave, onClose }: Props) {
     },
     onSuccess: (neu) => {
       qc.invalidateQueries({ queryKey: ['kunden'] })
+      const name = neu.firmenname || [neu.vorname, neu.nachname].filter(Boolean).join(' ')
+      toast.success(name ? `Kunde „${name}“ angelegt` : 'Kunde angelegt')
       onSave(neu)
     },
   })

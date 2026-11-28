@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -106,11 +107,11 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
 
   const create = useMutation({
     mutationFn: createKonto,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['konten'] }); onClose() },
+    onSuccess: (k) => { qc.invalidateQueries({ queryKey: ['konten'] }); toast.success(`Konto „${k.name}“ angelegt`); onClose() },
   })
   const update = useMutation({
     mutationFn: (data: FormValues) => updateKonto(konto!.id!, data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['konten'] }); onClose() },
+    onSuccess: (k) => { qc.invalidateQueries({ queryKey: ['konten'] }); toast.success(`Konto „${k.name}“ gespeichert`); onClose() },
   })
 
   const mutation = konto ? update : create
@@ -373,13 +374,18 @@ export function KontenPage() {
 
   const toggleAktiv = useMutation({
     mutationFn: (k: Konto) => updateKonto(k.id!, { aktiv: !k.aktiv }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['konten'] }),
+    onSuccess: (_d, k) => {
+      qc.invalidateQueries({ queryKey: ['konten'] })
+      toast.success(`Konto „${k.name}“ ${k.aktiv ? 'deaktiviert' : 'aktiviert'}`)
+    },
+    onError: (e: Error) => toast.error('Status des Kontos konnte nicht geändert werden', { description: e.message }),
   })
 
   const loeschen = useMutation({
     mutationFn: (id: number) => deleteKonto(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['konten'] })
+      toast.success(zuLoeschen ? `Konto „${zuLoeschen.name}“ gelöscht` : 'Konto gelöscht')
       setZuLoeschen(null)
       setLoeschFehler(null)
     },
@@ -387,12 +393,12 @@ export function KontenPage() {
   })
 
   return (
-    <div className={`p-6 max-w-2xl ${mxAuto}`}>
+    <div className={`px-6 pt-8 pb-6 max-w-2xl ${mxAuto}`}>
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-8">
         <div>
-          <h2 className="text-3xl font-medium tracking-tight text-foreground">Bankkonten</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <h2 className="text-5xl font-normal tracking-tight text-foreground">Bankkonten</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
             Bankkonten und Zahlungsdienstleister für den Bank-Import
           </p>
         </div>

@@ -91,10 +91,10 @@ export function AnlageSPage() {
 
   return (
     <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">
+      <h1 className="text-5xl font-normal tracking-tight text-foreground">
         Anlage S – Einkünfte aus selbstständiger Arbeit
       </h1>
-      <p className="text-sm text-foreground mb-4">
+      <p className="mt-1 mb-8 text-sm text-muted-foreground">
         Anzeigehilfe für die Einkommensteuererklärung (§18 EStG) · Gewinn/Verlust aus der EÜR.
         Übertrage die Werte in{' '}
         <span className="text-blue-600 dark:text-blue-400">ELSTER</span>{' '}

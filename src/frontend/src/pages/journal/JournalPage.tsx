@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { useQuery } from '@tanstack/react-query'
 import { getJournal, getJournalJahre, getKategorien, getKassenbuchExportUrl, getJournalExportUrl, openUrl, type JournalEintrag, type Schnellbuchung } from '../../api/client'
 import { BuchungForm } from './BuchungForm'
@@ -11,9 +12,32 @@ import { DateInput } from '../../components/DateInput'
 import { journalFilter } from '../../store/filterStore'
 import { betragPasst, jahresAuswahl } from '../../utils/betragssuche'
 import { SegmentTabs } from '@/components/SegmentTabs'
-import { Calendar01Icon, Calendar03Icon, Calendar04Icon, CalendarAdd01Icon } from '@hugeicons/core-free-icons'
+import {
+  ArrowDownLeft01Icon, ArrowUpRight01Icon, Calendar01Icon, Calendar03Icon, Calendar04Icon, CalendarAdd01Icon,
+  Csv01Icon, GridViewIcon, Invoice01Icon, Link01Icon, MoreHorizontalIcon, Notebook01Icon, Pdf01Icon, Search01Icon,
+} from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { XIcon } from 'lucide-react'
+import { cn } from 'cn'
 import { SelectFeld } from '@/components/SelectFeld'
 import { Button } from '@/components/button/components/button'
+import { Button as ShadcnButton } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
+import { DataTable, type TableColumn } from '@/components/table/components/data-table'
+import { TitleCard } from '@/components/card/components/title-card'
+import { Badge } from '@/components/status-badge/components/ui/badge'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/dropdown-menu/components/dropdown-menu'
+import { SeitenPanel } from '@/components/seiten-panel'
+import { useMxAuto } from '../../hooks/useAnsicht'
+import { useDetailBreite } from '../../hooks/useDetailBreite'
+
+const FILTER_FELD =
+  'h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+
+const AUSGEWAEHLT = 'bg-primary/10 shadow-[inset_2px_0_0_var(--color-primary)] hover:bg-primary/15'
 
 function formatEuro(val: string | number): string {
   const n = typeof val === 'string' ? parseFloat(val) : val
@@ -37,8 +61,32 @@ function heuteIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
+// Issue #424 Folgefund: eine Ausgabe ohne Vorsteuerabzug (Kleinunternehmer §19,
+// oder jede sonstige nicht abzugsfähige USt) zeigte trotzdem den irreführenden
+// Split "Netto + Vorsteuer X%" - als würde tatsächlich Vorsteuer abgezogen. Die
+// nicht erstattungsfähige USt ist für die Buchführung schlicht Teil der Ausgabe
+// (siehe EÜR/Dashboard-Fix), nicht separat ausgewiesen. Einnahme-Seite und
+// Storno-einer-Einnahme (konto_ust 1776/1771, art dabei "Ausgabe") bleiben
+// unverändert nach ust_betrag, da dort immer eine echte USt-Buchung vorliegt.
+function hatUstZeile(e: JournalEintrag): boolean {
+  const istAusgabeAufEinnahmeKonto = e.art === 'Ausgabe'
+    && (e.konto_ust_skr03 === '1776' || e.konto_ust_skr03 === '1771')
+  return (e.art === 'Einnahme' || istAusgabeAufEinnahmeKonto)
+    ? parseFloat(e.ust_betrag) > 0
+    : e.vorsteuerabzug && parseFloat(e.ust_betrag) > 0
+}
+
+// 1776/1771 = Umsatzsteuer-Konto (auch bei Forderungsausfall art='Ausgabe', Issue #113)
+function ustBezeichnung(e: JournalEintrag): string {
+  return (e.art === 'Einnahme' || e.konto_ust_skr03 === '1776' || e.konto_ust_skr03 === '1771')
+    ? `Umsatzsteuer ${e.ust_satz} %`
+    : `Vorsteuer ${e.ust_satz} %`
+}
+
 export function JournalPage() {
   const navigate = useNavigate()
+  const mxAuto = useMxAuto()
+  const detailBreite = useDetailBreite('journal')
 
   // Filter: Lazy-Init aus Store → bleibt beim Navigieren erhalten bis Programmende
   const [filterModus, _setFilterModus] = useState<FilterModus>(() => journalFilter.modus)
@@ -94,24 +142,6 @@ export function JournalPage() {
 
   const aktivesJahr = jahr
 
-  // "+" öffnet "Neue Buchung" ohne Maus (Issue #356) - nur wenn kein Eingabefeld fokussiert
-  // ist (sonst würde z.B. eine "+" im Notizfeld ungewollt den Dialog öffnen) und kein anderer
-  // Dialog bereits offen ist.
-  useEffect(() => {
-    function handler(e: KeyboardEvent) {
-      if (e.key !== '+') return
-      if (showBuchung || showAbschluss || bearbeitenEintrag || aktiverEintragId !== null) return
-      const el = document.activeElement as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
-      e.preventDefault()
-      setSchnellbuchungWerte(null)
-      setBearbeitenEintrag(null)
-      setShowBuchung(true)
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [showBuchung, showAbschluss, bearbeitenEintrag, aktiverEintragId])
-
   function handleSchnellbuchung(preset: Schnellbuchung) {
     setSchnellbuchungWerte(preset)
     setBearbeitenEintrag(null)
@@ -155,6 +185,8 @@ export function JournalPage() {
       const url = await getKassenbuchExportUrl(von, bis, format)
       await openUrl(url)
       if (format === 'csv') setCsvErfolg('Kassenbuch als CSV exportiert und in deinen Downloads gespeichert.')
+    } catch (e) {
+      toast.error('Kassenbuch-Export fehlgeschlagen', { description: e instanceof Error ? e.message : undefined })
     } finally {
       setKassenbuchLaedt(false)
     }
@@ -183,6 +215,8 @@ export function JournalPage() {
       const url = await getJournalExportUrl(p)
       await openUrl(url)
       if (format === 'csv') setCsvErfolg('Journal als CSV exportiert und in deinen Downloads gespeichert.')
+    } catch (e) {
+      toast.error('Journal-Export fehlgeschlagen', { description: e instanceof Error ? e.message : undefined })
     } finally {
       setExportLaedt(false)
     }
@@ -212,9 +246,13 @@ export function JournalPage() {
   // zurück, damit sie nicht willkürlich ans Ende/an den Anfang rutschen.
   const [sortSpalte, setSortSpalte] = useState<'datum' | 'belegdatum'>('datum')
   const [sortRichtung, setSortRichtung] = useState<'asc' | 'desc'>('desc')
-  function toggleSort(spalte: 'datum' | 'belegdatum') {
-    if (sortSpalte === spalte) setSortRichtung(r => r === 'asc' ? 'desc' : 'asc')
-    else { setSortSpalte(spalte); setSortRichtung('desc') }
+  function aendereSortierung(sort: { key: string; direction: 'asc' | 'desc' } | null) {
+    // Kein "unsortiert" (Tabelle meldet nach "desc" null): dann einfach die Richtung umdrehen.
+    // Wechsel auf eine andere Spalte startet wie bisher mit "desc".
+    if (!sort) setSortRichtung('asc')
+    else if (sort.key !== 'datum' && sort.key !== 'belegdatum') return
+    else if (sort.key !== sortSpalte) { setSortSpalte(sort.key); setSortRichtung('desc') }
+    else setSortRichtung(sort.direction)
   }
   const eintraegeSortiert = eintraege
     ? [...eintraege].sort((a, b) => {
@@ -273,440 +311,467 @@ export function JournalPage() {
     setAktiverEintragId((prev) => (prev === id ? null : id))
   }
 
+  // Detail-Panel nur, solange die Buchung in der aktuellen Liste steht (Filterwechsel schließt es)
+  const aktiverEintrag = eintraegeSichtbar?.find((e) => e.id === aktiverEintragId) ?? null
+  const detailOffen = aktiverEintrag !== null
+
+  // "+" öffnet "Neue Buchung" ohne Maus (Issue #356) - nur wenn kein Eingabefeld fokussiert
+  // ist (sonst würde z.B. eine "+" im Notizfeld ungewollt den Dialog öffnen) und kein anderer
+  // Dialog bereits offen ist.
+  useEffect(() => {
+    function handler(e: KeyboardEvent) {
+      if (e.key !== '+') return
+      if (showBuchung || showAbschluss || bearbeitenEintrag || detailOffen) return
+      const el = document.activeElement as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
+      e.preventDefault()
+      setSchnellbuchungWerte(null)
+      setBearbeitenEintrag(null)
+      setShowBuchung(true)
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [showBuchung, showAbschluss, bearbeitenEintrag, detailOffen])
+
   const sumEinnahmen = (eintraegeGefiltert ?? []).reduce(
     (s, e) => e.art === 'Einnahme' ? s + parseFloat(e.brutto_betrag) : s, 0)
   const sumAusgaben = (eintraegeGefiltert ?? []).reduce(
     (s, e) => e.art === 'Ausgabe' ? s + parseFloat(e.brutto_betrag) : s, 0)
   const saldo = sumEinnahmen - sumAusgaben
 
-  return (
-    <div className="h-full flex flex-col">
-      {/* Kopf + Filter – bleibt stehen */}
-      <div className="shrink-0 px-6 pt-6 pb-4">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-3xl font-medium tracking-tight text-foreground">Journal</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Journal-Export immer sichtbar */}
-          <div className="flex rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600">
-            <Button
-              variant="ghost"
-              size="lg"
-              className="rounded-none"
-              onClick={() => handleJournalExport('pdf')}
-              disabled={exportLaedt}
-              title="Journal als PDF exportieren"
-            >
-              {exportLaedt ? '⏳' : '📄'} PDF
-            </Button>
-            <div className="w-px bg-slate-300 dark:bg-slate-600" />
-            <Button
-              variant="ghost"
-              size="lg"
-              className="rounded-none"
-              onClick={() => handleJournalExport('csv')}
-              disabled={exportLaedt}
-              title="Journal als CSV exportieren"
-            >
-              CSV
-            </Button>
-          </div>
-          {zahlungsartTyp === 'bar' && (
-            <div className="flex rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600">
-              <Button
-                variant="ghost"
-                size="lg"
-                className="rounded-none"
-                onClick={() => handleKassenbuchExport('pdf')}
-                disabled={kassenbuchLaedt}
-                title="Kassenbuch als PDF exportieren"
-              >
-                {kassenbuchLaedt ? '⏳' : '📒'} Kassenbuch PDF
-              </Button>
-              <div className="w-px bg-slate-300 dark:bg-slate-600" />
-              <Button
-                variant="ghost"
-                size="lg"
-                className="rounded-none"
-                onClick={() => handleKassenbuchExport('csv')}
-                disabled={kassenbuchLaedt}
-                title="Kassenbuch als CSV exportieren"
-              >
-                CSV
-              </Button>
-            </div>
+  const betragZelle = (e: JournalEintrag, seite: 'Einnahme' | 'Ausgabe') => {
+    if (e.art !== seite) return null
+    const hatUst = hatUstZeile(e)
+    const farbe = seite === 'Einnahme' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+    return (
+      <div className="tabular-nums">
+        <div className={cn('font-medium', farbe)}>{formatEuro(hatUst ? e.netto_betrag : e.brutto_betrag)}</div>
+        {hatUst && <div className={cn('mt-0.5 text-xs opacity-75', farbe)}>{formatEuro(e.ust_betrag)}</div>}
+      </div>
+    )
+  }
+
+  const spalten: TableColumn<JournalEintrag>[] = [
+    {
+      key: 'datum',
+      header: 'Datum',
+      width: '6.5rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      cell: (e) => <span className="text-muted-foreground tabular-nums">{formatDatum(e.datum)}</span>,
+    },
+    {
+      key: 'belegdatum',
+      header: 'Belegdatum',
+      width: '7rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      collapsePriority: 2,
+      cell: (e) => (
+        <span className="text-muted-foreground tabular-nums" title="Rechnungsdatum, sofern vorhanden">
+          {e.rechnung_datum ? formatDatum(e.rechnung_datum) : '–'}
+        </span>
+      ),
+    },
+    {
+      key: 'belegnr',
+      header: 'Belegnr.',
+      width: '9rem',
+      verticalAlign: 'middle',
+      collapsePriority: 1,
+      cell: (e) => (
+        <div className="font-mono text-xs">
+          <div className="text-muted-foreground">{e.belegnr}</div>
+          {hatUstZeile(e) && e.konto_ust_skr03 && (
+            <div className="mt-0.5 text-muted-foreground/60">{e.konto_ust_skr03}</div>
           )}
-          <Button variant="outline" size="lg" onClick={() => setShowAbschluss(true)}>
-            Tagesabschluss
-          </Button>
-          <Button size="lg" onClick={() => setShowBuchung(true)}>
-            + Neue Buchung
-          </Button>
-          <SchnellbuchungenLeiste onAuswahl={handleSchnellbuchung} />
         </div>
-      </div>
-
-      {/* Filter */}
-      <div className="flex flex-wrap gap-3 mb-4 items-center">
-        {/* Suche (Issue #565) – Strg+F fokussiert sie */}
-        <input
-          type="search"
-          data-search-input
-          value={suche}
-          onChange={(e) => setSuche(e.target.value)}
-          placeholder="Suchen: Text, Belegnr., Betrag…"
-          aria-label="Journal durchsuchen"
-          className={`min-w-[200px] rounded-lg px-3 py-1.5 text-sm focus:outline-none border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 placeholder:text-slate-400 ${
-            suche ? 'ring-2 ring-blue-500' : 'focus:ring-2 focus:ring-blue-500'
-          }`}
-        />
-        {/* Modus-Umschalter */}
-        <SegmentTabs<FilterModus>
-          value={filterModus}
-          onChange={setFilterModus}
-          aria-label="Filtermodus"
-          tabs={[
-            { value: 'monat', label: 'Monat', icon: Calendar03Icon },
-            { value: 'datum', label: 'Tag', icon: Calendar01Icon },
-            { value: 'zeitraum', label: 'Zeitraum', icon: CalendarAdd01Icon },
-            { value: 'alle', label: 'Jahr', icon: Calendar04Icon },
-          ]}
-        />
-
-        {/* Datums-Eingabe je nach Modus */}
-        {filterModus === 'monat' && (
-          <input
-            type="month"
-            value={monat}
-            onChange={(e) => setMonat(e.target.value)}
-            className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-          />
-        )}
-        {filterModus === 'alle' && (
-          <SelectFeld
-            value={jahr}
-            onChange={(e) => setJahr(Number(e.target.value))}
-            aria-label="Jahr"
-            className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-          >
-            {jahresAuswahl(bebuchteJahre, jahr).map((j) => <option key={j} value={j}>{j}</option>)}
-          </SelectFeld>
-        )}
-        {filterModus === 'datum' && (
-          <DateInput
-            value={datum}
-            onChange={setDatum}
-            className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-          />
-        )}
-        {filterModus === 'zeitraum' && (
-          <div className="flex items-center gap-2">
-            <DateInput
-              value={datumVon}
-              onChange={setDatumVon}
-              className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-            />
-            <span className="text-slate-400 dark:text-slate-500 text-sm">bis</span>
-            <DateInput
-              value={datumBis}
-              min={datumVon}
-              onChange={setDatumBis}
-              className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-            />
+      ),
+    },
+    {
+      key: 'beschreibung',
+      header: 'Beschreibung',
+      verticalAlign: 'middle',
+      cell: (e) => (
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-foreground">{e.beschreibung}</span>
+            {e.rechnung_nr && e.rechnung_id && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                title="Zur Rechnung springen"
+                onClick={(ev) => { ev.stopPropagation(); navigate(`/rechnungen?open=${e.rechnung_id}`) }}
+              >
+                <HugeiconsIcon icon={Invoice01Icon} size={12} />
+                {e.rechnung_nr}
+                <HugeiconsIcon icon={ArrowUpRight01Icon} size={12} />
+              </Button>
+            )}
+            {e.kategorie_name && (
+              <span className="text-xs text-muted-foreground">· {e.kategorie_name}</span>
+            )}
+            {e.steuerbefreiung_grund && (
+              <span className="text-xs text-muted-foreground">({e.steuerbefreiung_grund})</span>
+            )}
+            {e.storniert && <Badge size="sm" shape="rounded" variant="secondary">storniert</Badge>}
+            {e.ist_storno && <Badge size="sm" shape="rounded" variant="destructive">Storno</Badge>}
+            {(e.gruppe_id != null || gruppenWurzeln.has(e.id)) && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                title="Nur die Korrektur-Kette dieser Buchung anzeigen"
+                onClick={(ev) => { ev.stopPropagation(); setGruppeIdFilter(e.gruppe_id ?? e.id) }}
+              >
+                <HugeiconsIcon icon={Link01Icon} size={12} />
+                Kette anzeigen
+              </Button>
+            )}
           </div>
-        )}
+          {hatUstZeile(e) && (
+            <div className="mt-0.5 text-xs text-muted-foreground italic">{ustBezeichnung(e)}</div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'zahlungsart',
+      header: 'Zahlung',
+      width: '6rem',
+      verticalAlign: 'middle',
+      collapsePriority: 3,
+      cell: (e) => <span className="text-muted-foreground">{e.zahlungsart}</span>,
+    },
+    {
+      key: 'einnahme',
+      header: 'Einnahme',
+      width: '7.5rem',
+      align: 'right',
+      verticalAlign: 'middle',
+      cell: (e) => betragZelle(e, 'Einnahme'),
+    },
+    {
+      key: 'ausgabe',
+      header: 'Ausgabe',
+      width: '7.5rem',
+      align: 'right',
+      verticalAlign: 'middle',
+      cell: (e) => betragZelle(e, 'Ausgabe'),
+    },
+  ]
 
-        {/* Art */}
-        <SelectFeld
-          value={art}
-          onChange={(e) => setArt(e.target.value as '' | 'Einnahme' | 'Ausgabe')}
-          className={`rounded-lg px-3 py-1.5 text-sm focus:outline-none border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 transition-shadow ${
-            art === 'Einnahme'
-              ? 'ring-2 ring-green-500'
-              : art === 'Ausgabe'
-              ? 'ring-2 ring-red-500'
-              : 'focus:ring-2 focus:ring-blue-500'
-          }`}
-        >
-          <option value="">Alle Arten</option>
-          <option value="Einnahme">Einnahmen</option>
-          <option value="Ausgabe">Ausgaben</option>
-        </SelectFeld>
+  return (
+    <div className="flex h-full">
+      <div className={cn('flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col', mxAuto)}>
+        {/* Kopf + Filter – bleibt stehen */}
+        <div className="shrink-0 px-6 pt-8 pb-6">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-5xl font-normal tracking-tight text-foreground">Journal</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="lg" onClick={() => setShowAbschluss(true)}>
+                Tagesabschluss
+              </Button>
+              <Button size="lg" onClick={() => setShowBuchung(true)}>
+                + Neue Buchung
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon-lg"
+                    loading={exportLaedt || kassenbuchLaedt}
+                    aria-label="Exportieren"
+                    title="Exportieren"
+                  >
+                    <HugeiconsIcon icon={MoreHorizontalIcon} size={18} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-auto min-w-max">
+                  <DropdownMenuLabel>Journal</DropdownMenuLabel>
+                  <DropdownMenuItem className="whitespace-nowrap" disabled={exportLaedt} onSelect={() => handleJournalExport('pdf')}>
+                    <HugeiconsIcon icon={Pdf01Icon} size={16} />
+                    Als PDF exportieren
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="whitespace-nowrap" disabled={exportLaedt} onSelect={() => handleJournalExport('csv')}>
+                    <HugeiconsIcon icon={Csv01Icon} size={16} />
+                    Als CSV exportieren
+                  </DropdownMenuItem>
+                  {zahlungsartTyp === 'bar' && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel>Kassenbuch</DropdownMenuLabel>
+                      <DropdownMenuItem className="whitespace-nowrap" disabled={kassenbuchLaedt} onSelect={() => handleKassenbuchExport('pdf')}>
+                        <HugeiconsIcon icon={Notebook01Icon} size={16} />
+                        Kassenbuch als PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="whitespace-nowrap" disabled={kassenbuchLaedt} onSelect={() => handleKassenbuchExport('csv')}>
+                        <HugeiconsIcon icon={Csv01Icon} size={16} />
+                        Kassenbuch als CSV
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
 
-        {/* Kategorie + Nur-bebuchte-Toggle als Button-Group */}
-        <div className="flex">
-          <SelectFeld
-            value={kategorieId}
-            onChange={(e) => setKategorieId(e.target.value)}
-            className={`rounded-l-lg px-3 py-1.5 text-sm focus:outline-none border border-r-0 border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 transition-shadow ${
-              kategorieId !== ''
-                ? 'ring-2 ring-blue-500'
-                : 'focus:ring-2 focus:ring-blue-500'
-            }`}
-          >
-            <option value="">Alle Kategorien</option>
-            {(kategorien ?? []).map((k) => (
-              <option key={k.id} value={k.id}>{k.name}</option>
-            ))}
-          </SelectFeld>
-          <Button
-            variant={nurBebuchte ? 'default' : 'outline'}
-            size="sm"
-            className="h-auto rounded-l-none"
-            onClick={() => { setNurBebuchte(!nurBebuchte); setKategorieId('') }}
-            title="Nur Kategorien anzeigen, die mindestens eine Buchung haben"
-          >
-            Nur bebuchte
-          </Button>
+          {/* Schnellbuchungen */}
+          <div className="mb-6">
+            <SchnellbuchungenLeiste onAuswahl={handleSchnellbuchung} />
+          </div>
+
+          {/* Zeile 1: Art links, Zeitraum rechts */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SegmentTabs<'alle' | 'Einnahme' | 'Ausgabe'>
+              value={art || 'alle'}
+              onChange={(a) => setArt(a === 'alle' ? '' : a)}
+              aria-label="Art"
+              tabs={[
+                { value: 'alle', label: 'Alle', icon: GridViewIcon },
+                { value: 'Einnahme', label: 'Einnahmen', icon: ArrowDownLeft01Icon },
+                { value: 'Ausgabe', label: 'Ausgaben', icon: ArrowUpRight01Icon },
+              ]}
+            />
+
+            <div className="flex flex-wrap items-center gap-2">
+              <SegmentTabs<FilterModus>
+                value={filterModus}
+                onChange={setFilterModus}
+                aria-label="Filtermodus"
+                tabs={[
+                  { value: 'monat', label: 'Monat', icon: Calendar03Icon },
+                  { value: 'datum', label: 'Tag', icon: Calendar01Icon },
+                  { value: 'zeitraum', label: 'Zeitraum', icon: CalendarAdd01Icon },
+                  { value: 'alle', label: 'Jahr', icon: Calendar04Icon },
+                ]}
+              />
+              {filterModus === 'monat' && (
+                <Input type="month" value={monat} onChange={(e) => setMonat(e.target.value)} aria-label="Monat" className="h-9 w-auto tabular-nums" />
+              )}
+              {filterModus === 'alle' && (
+                <SelectFeld
+                  value={jahr}
+                  onChange={(e) => setJahr(Number(e.target.value))}
+                  aria-label="Jahr"
+                  className="h-9 min-w-24 tabular-nums"
+                >
+                  {jahresAuswahl(bebuchteJahre, jahr).map((j) => <option key={j} value={j}>{j}</option>)}
+                </SelectFeld>
+              )}
+              {filterModus === 'datum' && (
+                <DateInput value={datum} onChange={setDatum} className={FILTER_FELD} />
+              )}
+              {filterModus === 'zeitraum' && (
+                <div className="flex items-center gap-2">
+                  <DateInput value={datumVon} onChange={setDatumVon} className={FILTER_FELD} />
+                  <span className="text-sm text-muted-foreground">bis</span>
+                  <DateInput value={datumBis} min={datumVon} onChange={setDatumBis} className={FILTER_FELD} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Zeile 2: Suche + weitere Filter */}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {/* Suche (Issue #565) – Strg+F fokussiert sie */}
+            <div className="relative min-w-56 flex-1">
+              <HugeiconsIcon icon={Search01Icon} size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                data-search-input
+                value={suche}
+                onChange={(e) => setSuche(e.target.value)}
+                placeholder="Suchen: Text, Belegnr., Betrag…"
+                aria-label="Journal durchsuchen"
+                className="h-9 pl-9"
+              />
+            </div>
+
+            <SelectFeld
+              value={kategorieId}
+              onChange={(e) => setKategorieId(e.target.value)}
+              aria-label="Kategorie"
+              className="h-9 min-w-44"
+            >
+              <option value="">Alle Kategorien</option>
+              {(kategorien ?? []).map((k) => (
+                <option key={k.id} value={k.id}>{k.name}</option>
+              ))}
+            </SelectFeld>
+
+            <SelectFeld
+              value={zahlungsartTyp}
+              onChange={(e) => setZahlungsartTyp(e.target.value as '' | 'bar' | 'unbar')}
+              aria-label="Zahlungsart"
+              className="h-9 min-w-36"
+            >
+              <option value="">Bar &amp; Unbar</option>
+              <option value="bar">Nur Bar</option>
+              <option value="unbar">Nur Unbar</option>
+            </SelectFeld>
+
+            <label
+              className="flex h-9 cursor-pointer items-center gap-2 text-sm text-muted-foreground select-none hover:text-foreground"
+              title="Nur Kategorien anzeigen, die mindestens eine Buchung haben"
+            >
+              <Checkbox checked={nurBebuchte} onCheckedChange={(c) => { setNurBebuchte(c === true); setKategorieId('') }} />
+              Nur bebuchte
+            </label>
+
+            {/* Issue #602: stornierte Buchungen ausblenden (nur Ansicht) */}
+            <label
+              className="flex h-9 cursor-pointer items-center gap-2 text-sm text-muted-foreground select-none hover:text-foreground"
+              title="Stornierte Buchungen und ihre Stornos ausblenden. Summen, Exporte und die Korrektur-Kette bleiben vollständig."
+            >
+              <Checkbox checked={stornosAusblenden} onCheckedChange={(c) => setStornosAusblenden(c === true)} />
+              Stornierte ausblenden
+            </label>
+
+            {hatAktiveFilter && (
+              <Button variant="ghost-muted" size="sm" className="h-9" onClick={resetFilter} title="Filter zurücksetzen">
+                <XIcon />
+                Zurücksetzen
+              </Button>
+            )}
+          </div>
         </div>
 
-        {/* Zahlungsart */}
-        <SelectFeld
-          value={zahlungsartTyp}
-          onChange={(e) => setZahlungsartTyp(e.target.value as '' | 'bar' | 'unbar')}
-          className={`rounded-lg px-3 py-1.5 text-sm focus:outline-none border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 transition-shadow ${
-            zahlungsartTyp !== ''
-              ? 'ring-2 ring-blue-500'
-              : 'focus:ring-2 focus:ring-blue-500'
-          }`}
-        >
-          <option value="">Bar &amp; Unbar</option>
-          <option value="bar">Nur Bar</option>
-          <option value="unbar">Nur Unbar</option>
-        </SelectFeld>
-
-        {/* Issue #602: stornierte Buchungen ausblenden (nur Ansicht) */}
-        <Button
-          variant={stornosAusblenden ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setStornosAusblenden(!stornosAusblenden)}
-          aria-pressed={stornosAusblenden}
-          title="Stornierte Buchungen und ihre Stornos ausblenden. Summen, Exporte und die Korrektur-Kette bleiben vollständig."
-        >
-          Stornierte ausblenden
-        </Button>
-
-        {/* Reset */}
-        {hatAktiveFilter && (
-          <Button
-            variant="outline"
-            size="icon-sm"
-            onClick={resetFilter}
-            title="Filter zurücksetzen"
-            aria-label="Filter zurücksetzen"
-          >
-            ✕
-          </Button>
-        )}
-
-        {/* Summen: Saldo links, dann Zugänge/Abgänge über den jeweiligen Spalten */}
+        {/* Kennzahlen */}
         {!!eintraegeGefiltert?.length && (
-          <div className="ml-auto flex items-center text-sm">
-            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide mr-1.5">Saldo</span>
-            <span className={`font-bold mr-4 ${saldo >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-              {formatEuro(saldo)}
-            </span>
-            <div className="w-28 px-4 text-right font-medium text-green-600 dark:text-green-400">
-              ↑ {formatEuro(sumEinnahmen)}
-            </div>
-            <div className="w-28 px-4 text-right font-medium text-red-600 dark:text-red-400">
-              ↓ {formatEuro(sumAusgaben)}
+          <div className="shrink-0 px-6 pb-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                { label: 'Saldo', wert: formatEuro(saldo), farbe: saldo >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400' },
+                { label: 'Einnahmen', wert: formatEuro(sumEinnahmen), farbe: 'text-emerald-600 dark:text-emerald-400' },
+                { label: 'Ausgaben', wert: formatEuro(sumAusgaben), farbe: 'text-red-600 dark:text-red-400' },
+              ].map((k) => (
+                <TitleCard key={k.label} heading={k.label} headingAs="h2" contentClassName="px-4 py-3">
+                  <p className={cn('text-2xl leading-none font-semibold tracking-tight tabular-nums', k.farbe)}>{k.wert}</p>
+                </TitleCard>
+              ))}
             </div>
           </div>
         )}
-      </div>
-      </div>{/* Ende Kopf+Filter */}
 
-      {csvErfolg && (
-        <div className="shrink-0 px-6 pb-3">
-          <div className="flex items-center gap-3 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg px-4 py-2.5 text-sm text-green-800 dark:text-green-300">
-            <span className="shrink-0">✓</span>
-            <span>{csvErfolg}</span>
-            <Button variant="ghost" size="icon-xs" onClick={() => setCsvErfolg(null)} aria-label="Meldung schließen" className="ml-auto">✕</Button>
+        {csvErfolg && (
+          <div className="shrink-0 px-6 pb-3">
+            <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+              <span className="shrink-0">✓</span>
+              <span>{csvErfolg}</span>
+              <Button variant="ghost" size="icon-xs" onClick={() => setCsvErfolg(null)} aria-label="Meldung schließen" className="ml-auto">
+                <XIcon />
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-
-      {anzahlAusgeblendet > 0 && (
-        <div className="shrink-0 px-6 pb-3">
-          <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2 text-sm text-slate-600 dark:text-slate-300">
-            <span>
-              {anzahlAusgeblendet === 1 ? '1 Buchung ist' : `${anzahlAusgeblendet} Buchungen sind`} ausgeblendet (stornierte Buchungen und ihre Stornos). Die Summen oben zählen sie weiterhin mit.
-            </span>
-            <Button variant="ghost" size="sm" onClick={() => setStornosAusblenden(false)} className="ml-auto">
-              Einblenden
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {gruppeIdFilter !== null && (
-        <div className="shrink-0 px-6 pb-3">
-          <div className="flex items-center gap-3 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg px-4 py-2.5 text-sm text-blue-800 dark:text-blue-300">
-            <span className="shrink-0">🔗</span>
-            <span>Zeigt nur die Korrektur-Kette dieser Buchung – andere Filter (Datum/Kategorie/Art) sind währenddessen deaktiviert.</span>
-            <Button variant="ghost" size="sm" onClick={() => setGruppeIdFilter(null)} className="ml-auto">
-              Zurücksetzen ✕
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Tabelle – scrollbar */}
-      <div className="flex-1 overflow-y-auto min-h-0 px-6 pb-6">
-      <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
-        {isLoading ? (
-          <p className="text-slate-400 dark:text-slate-500 text-sm p-5">Lade…</p>
-        ) : !eintraegeSichtbar?.length ? (
-          <p className="text-slate-400 dark:text-slate-500 text-sm p-5">
-            {anzahlAusgeblendet > 0
-              ? 'Im gewählten Zeitraum gibt es nur stornierte Buchungen, sie sind ausgeblendet.'
-              : sucheText && eintraege?.length
-              ? `Keine Buchung zu „${suche.trim()}“ im gewählten Zeitraum gefunden.`
-              : 'Keine Buchungen gefunden.'}
-          </p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-left">
-                <th
-                  className="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 w-28 cursor-pointer select-none hover:text-slate-700 dark:hover:text-slate-200"
-                  onClick={() => toggleSort('datum')}
-                  title="Nach Buchungsdatum sortieren"
-                >
-                  Datum {sortSpalte === 'datum' && (sortRichtung === 'asc' ? '↑' : '↓')}
-                </th>
-                <th
-                  className="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 w-28 cursor-pointer select-none hover:text-slate-700 dark:hover:text-slate-200"
-                  onClick={() => toggleSort('belegdatum')}
-                  title="Nach Belegdatum sortieren (Rechnungsdatum, sofern vorhanden)"
-                >
-                  Belegdatum {sortSpalte === 'belegdatum' && (sortRichtung === 'asc' ? '↑' : '↓')}
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 w-36">Belegnr.</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400">Beschreibung</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 w-24">Zahlung</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 text-right w-28">Einnahme</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 text-right w-28">Ausgabe</th>
-              </tr>
-            </thead>
-            <tbody>
-              {eintraegeSichtbar!.map((e) => {
-                const istAktiv = aktiverEintragId === e.id
-                const bereitsStorniert = !!e.storniert
-                const istStorno = !!e.ist_storno
-                // Issue #424 Folgefund: eine Ausgabe ohne Vorsteuerabzug (Kleinunternehmer §19,
-                // oder jede sonstige nicht abzugsfähige USt) zeigte trotzdem den irreführenden
-                // Split "Netto + Vorsteuer X%" - als würde tatsächlich Vorsteuer abgezogen. Die
-                // nicht erstattungsfähige USt ist für die Buchführung schlicht Teil der Ausgabe
-                // (siehe EÜR/Dashboard-Fix), nicht separat ausgewiesen. Einnahme-Seite und
-                // Storno-einer-Einnahme (konto_ust 1776/1771, art dabei "Ausgabe") bleiben
-                // unverändert nach ust_betrag, da dort immer eine echte USt-Buchung vorliegt.
-                const istAusgabeAufEinnahmeKonto = e.art === 'Ausgabe'
-                  && (e.konto_ust_skr03 === '1776' || e.konto_ust_skr03 === '1771')
-                const hatUst = (e.art === 'Einnahme' || istAusgabeAufEinnahmeKonto)
-                  ? parseFloat(e.ust_betrag) > 0
-                  : e.vorsteuerabzug && parseFloat(e.ust_betrag) > 0
-                const rowClass = `border-b border-slate-100 dark:border-slate-700 cursor-pointer select-none transition-colors ${
-                  istAktiv ? 'bg-muted' : istStorno ? 'hover:bg-slate-50 dark:hover:bg-slate-700 opacity-60' : 'hover:bg-slate-50 dark:hover:bg-slate-700'
-                }`
-                return (
-                  <>
-                    {/* Netto-Zeile */}
-                    <tr key={e.id} onClick={() => toggleEintrag(e.id)} className={rowClass}>
-                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400">{formatDatum(e.datum)}</td>
-                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400">{e.rechnung_datum ? formatDatum(e.rechnung_datum) : '–'}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-400 dark:text-slate-500 flex items-center gap-1">
-                        <span className={`inline-block w-3 text-slate-300 dark:text-slate-600 transition-transform ${istAktiv ? 'rotate-90' : ''}`}>▶</span>
-                        {e.belegnr}
-                      </td>
-                      <td className="px-4 py-3 text-slate-700 dark:text-slate-200">
-                        {e.beschreibung}
-                        {e.rechnung_nr && e.rechnung_id && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            title="Zur Rechnung springen"
-                            onClick={(ev) => { ev.stopPropagation(); navigate(`/rechnungen?open=${e.rechnung_id}`) }}
-                            className="ml-2"
-                          >
-                            🧾 {e.rechnung_nr} ↗
-                          </Button>
-                        )}
-                        {e.kategorie_name && (
-                          <span className="ml-2 text-xs text-slate-400 dark:text-slate-500">· {e.kategorie_name}</span>
-                        )}
-                        {e.steuerbefreiung_grund && (
-                          <span className="ml-2 text-xs text-slate-400 dark:text-slate-500">({e.steuerbefreiung_grund})</span>
-                        )}
-                        {bereitsStorniert && (
-                          <span className="ml-2 text-xs bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500 rounded px-1">storniert</span>
-                        )}
-                        {(e.gruppe_id != null || gruppenWurzeln.has(e.id)) && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            title="Nur die Korrektur-Kette dieser Buchung anzeigen"
-                            onClick={(ev) => { ev.stopPropagation(); setGruppeIdFilter(e.gruppe_id ?? e.id) }}
-                            className="ml-2"
-                          >
-                            🔗 Kette anzeigen
-                          </Button>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400">{e.zahlungsart}</td>
-                      <td className="px-4 py-3 text-right font-medium text-green-600">
-                        {e.art === 'Einnahme' ? formatEuro(hatUst ? e.netto_betrag : e.brutto_betrag) : ''}
-                      </td>
-                      <td className="px-4 py-3 text-right font-medium text-red-600">
-                        {e.art === 'Ausgabe' ? formatEuro(hatUst ? e.netto_betrag : e.brutto_betrag) : ''}
-                      </td>
-                    </tr>
-                    {/* USt-Zeile */}
-                    {hatUst && (
-                      <tr key={`${e.id}-ust`} onClick={() => toggleEintrag(e.id)} className={rowClass}>
-                        <td className="px-4 py-2 text-slate-400 dark:text-slate-500 text-xs"></td>
-                        <td className="px-4 py-2 text-slate-400 dark:text-slate-500 text-xs"></td>
-                        <td className="px-4 py-2 font-mono text-xs text-slate-300 dark:text-slate-600">
-                          {e.konto_ust_skr03 ?? ''}
-                        </td>
-                        <td className="px-4 py-2 text-xs text-slate-400 dark:text-slate-500 italic">
-                          {/* 1776/1771 = Umsatzsteuer-Konto (auch bei Forderungsausfall art='Ausgabe', Issue #113) */}
-                          {(e.art === 'Einnahme' || e.konto_ust_skr03 === '1776' || e.konto_ust_skr03 === '1771')
-                            ? `Umsatzsteuer ${e.ust_satz} %`
-                            : `Vorsteuer ${e.ust_satz} %`}
-                        </td>
-                        <td className="px-4 py-2"></td>
-                        <td className="px-4 py-2 text-right text-xs font-medium text-green-500 dark:text-green-700">
-                          {e.art === 'Einnahme' ? formatEuro(e.ust_betrag) : ''}
-                        </td>
-                        <td className="px-4 py-2 text-right text-xs font-medium text-red-500 dark:text-red-700">
-                          {e.art === 'Ausgabe' ? formatEuro(e.ust_betrag) : ''}
-                        </td>
-                      </tr>
-                    )}
-                    {istAktiv && (
-                      <BuchungDetail
-                        key={`detail-${e.id}`}
-                        eintrag={e}
-                        bereitsStorniert={bereitsStorniert}
-                        onClose={() => setAktiverEintragId(null)}
-                        onBearbeiten={(eintrag) => {
-                          setAktiverEintragId(null)
-                          setBearbeitenEintrag(eintrag)
-                          setShowBuchung(true)
-                        }}
-                      />
-                    )}
-                  </>
-                )
-              })}
-            </tbody>
-          </table>
         )}
+
+        {anzahlAusgeblendet > 0 && (
+          <div className="shrink-0 px-6 pb-3">
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/50 px-4 py-2 text-sm text-muted-foreground">
+              <span>
+                {anzahlAusgeblendet === 1 ? '1 Buchung ist' : `${anzahlAusgeblendet} Buchungen sind`} ausgeblendet (stornierte Buchungen und ihre Stornos). Die Summen oben zählen sie weiterhin mit.
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => setStornosAusblenden(false)} className="ml-auto">
+                Einblenden
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {gruppeIdFilter !== null && (
+          <div className="shrink-0 px-6 pb-3">
+            <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300">
+              <HugeiconsIcon icon={Link01Icon} size={16} className="shrink-0" />
+              <span>Zeigt nur die Korrektur-Kette dieser Buchung – andere Filter (Datum/Kategorie/Art) sind währenddessen deaktiviert.</span>
+              <Button variant="ghost" size="sm" onClick={() => setGruppeIdFilter(null)} className="ml-auto">
+                Zurücksetzen
+                <XIcon />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Tabelle – scrollbar */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+          <DataTable<JournalEintrag>
+            data={eintraegeSichtbar ?? []}
+            columns={spalten}
+            getRowId={(e) => String(e.id)}
+            rowSizing="content"
+            autoHeight
+            height={320}
+            loading={isLoading}
+            onRowClick={(e) => toggleEintrag(e.id)}
+            getRowClassName={(e) => cn(
+              aktiverEintragId === e.id && AUSGEWAEHLT,
+              e.ist_storno && 'opacity-60',
+            )}
+            manualSort
+            sort={{ key: sortSpalte, direction: sortRichtung }}
+            onSortChange={aendereSortierung}
+            emptyState={
+              <p className="p-5 text-sm text-muted-foreground">
+                {anzahlAusgeblendet > 0
+                  ? 'Im gewählten Zeitraum gibt es nur stornierte Buchungen, sie sind ausgeblendet.'
+                  : sucheText && eintraege?.length
+                  ? `Keine Buchung zu „${suche.trim()}“ im gewählten Zeitraum gefunden.`
+                  : 'Keine Buchungen gefunden.'}
+              </p>
+            }
+          />
+        </div>
       </div>
-      </div>{/* Ende Tabellen-Wrapper */}
+
+      {/* Buchungsdetails als eigene Karte rechts neben dem Seitenbereich */}
+      {aktiverEintrag && (
+        <SeitenPanel breite={detailBreite} className="shrink-0">
+          <div className="min-h-0 flex-1 overflow-auto">
+            <div className="flex shrink-0 flex-col px-5 pt-3 pb-4">
+              <div className="flex justify-end">
+                <ShadcnButton onClick={() => setAktiverEintragId(null)} variant="ghost" size="icon" aria-label="Schließen" className="-mr-2">
+                  <XIcon />
+                </ShadcnButton>
+              </div>
+              <h3 className="text-2xl font-normal tracking-tight text-foreground">{aktiverEintrag.beschreibung}</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                {formatDatum(aktiverEintrag.datum)} · <span className="font-mono">{aktiverEintrag.belegnr}</span>
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <Badge shape="rounded" variant={aktiverEintrag.art === 'Einnahme' ? 'success' : 'destructive'}>
+                  {aktiverEintrag.art}
+                </Badge>
+                {aktiverEintrag.storniert && <Badge shape="rounded" variant="secondary">storniert</Badge>}
+                {aktiverEintrag.ist_storno && <Badge shape="rounded" variant="destructive">Storno</Badge>}
+              </div>
+              <p className={cn(
+                'mt-4 text-3xl leading-none font-semibold tracking-tight tabular-nums',
+                aktiverEintrag.art === 'Einnahme' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400',
+              )}>
+                {formatEuro(aktiverEintrag.brutto_betrag)}
+              </p>
+            </div>
+            {/* BuchungDetail rendert eine Tabellenzeile – hier in eine eigene Tabelle gesetzt und
+                auf das Panel-Layout umgestellt (untereinander statt nebeneinander, ohne Zeilenrahmen) */}
+            <table className="w-full text-sm [&_.gap-6]:flex-col [&_.gap-6]:gap-4 [&_.w-52]:w-full [&_td]:border-0 [&_td]:bg-transparent [&_td]:px-5 [&_td]:pt-0 [&_td]:pb-5">
+              <tbody>
+                <BuchungDetail
+                  key={aktiverEintrag.id}
+                  eintrag={aktiverEintrag}
+                  bereitsStorniert={!!aktiverEintrag.storniert}
+                  onClose={() => setAktiverEintragId(null)}
+                  onBearbeiten={(eintrag) => {
+                    setAktiverEintragId(null)
+                    setBearbeitenEintrag(eintrag)
+                    setShowBuchung(true)
+                  }}
+                />
+              </tbody>
+            </table>
+          </div>
+        </SeitenPanel>
+      )}
 
       {showBuchung && (
         <BuchungForm

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getUstSaetze, createUstSatz, updateUstSatz, deleteUstSatz,
   type UstSatz,
@@ -30,6 +31,7 @@ export function UstSaetzePage() {
       setNeuerSatz('')
       setNeueBez('')
       setFehler('')
+      toast.success('Steuersatz angelegt')
     },
     onError: (e: Error) => setFehler(e.message),
   })
@@ -37,12 +39,21 @@ export function UstSaetzePage() {
   const updateMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Parameters<typeof updateUstSatz>[1] }) =>
       updateUstSatz(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['ust-saetze'] }),
+    onSuccess: (_, { data }) => {
+      qc.invalidateQueries({ queryKey: ['ust-saetze'] })
+      toast.success(data.ist_default ? 'Standard-Steuersatz geändert'
+        : data.ist_aktiv === undefined ? 'Steuersatz geändert'
+        : data.ist_aktiv ? 'Steuersatz aktiviert' : 'Steuersatz deaktiviert')
+    },
+    onError: (e: Error) => setFehler(e.message),
   })
 
   const deleteMut = useMutation({
     mutationFn: deleteUstSatz,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['ust-saetze'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['ust-saetze'] })
+      toast.success('Steuersatz gelöscht')
+    },
     onError: (e: Error) => setFehler(e.message),
   })
 
@@ -65,10 +76,10 @@ export function UstSaetzePage() {
   }
 
   return (
-    <div className={`max-w-xl ${mxAuto} p-6 space-y-6`}>
-      <div>
-        <h2 className="text-3xl font-medium tracking-tight text-foreground">Steuersätze</h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+    <div className={`max-w-xl ${mxAuto} px-6 pt-8 pb-6 space-y-6`}>
+      <div className="mb-8">
+        <h2 className="text-5xl font-normal tracking-tight text-foreground">Steuersätze</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           Aktive Sätze erscheinen im Rechnungsformular und im Artikelbereich. Der Standard-Satz wird automatisch vorausgefüllt.
         </p>
       </div>

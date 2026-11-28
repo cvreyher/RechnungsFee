@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { EuerZeileSelect } from './EuerZeileSelect'
 import {
   createKategorie, getUnternehmen,
@@ -39,6 +40,7 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
     mutationFn: createKategorie,
     onSuccess: (neu) => {
       qc.invalidateQueries({ queryKey: ['kategorien'] })
+      toast.success(`Kategorie „${neu.name}“ angelegt`)
       onSave(neu)
     },
     onError: (e: Error) => setErr(e.message),

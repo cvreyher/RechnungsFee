@@ -54,6 +54,7 @@ import { AnsichtPage } from './pages/einstellungen/AnsichtPage'
 import { AnsichtContext, useAnsichtState } from './hooks/useAnsicht'
 import { Button } from '@/components/button/components/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/dialog/components/dialog'
+import { Toaster } from '@/components/sonner/components/sonner'
 
 function AppRoutes() {
   const qc = useQueryClient()
@@ -284,6 +285,7 @@ export default function App() {
     <BrowserRouter>
       <AnsichtProvider>
       <AppRoutes />
+      <Toaster position="bottom-right" closeButton />
       {zeigSchliessen && (
         <Dialog open onOpenChange={(open) => { if (!open) abbrechen() }}>
           <DialogContent className="sm:max-w-96 p-6 gap-0 block space-y-4" showCloseButton={false}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DateInput } from '../components/DateInput'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { useMxAuto } from '../hooks/useAnsicht'
 import {
   downloadGobdExport,
@@ -123,7 +124,6 @@ export function ExportPage() {
   const [datevErgebnis, setDatevErgebnis] = useState<Awaited<ReturnType<typeof downloadDatevBuchungsstapel>> | null>(null)
   const [datevFehler, setDatevFehler] = useState<string | null>(null)
   const [konfigOffen, setKonfigOffen] = useState(false)
-  const [konfigGespeichert, setKonfigGespeichert] = useState(false)
   const [beraternr, setBeraternr] = useState('')
   const [mandantennr, setMandantennr] = useState('')
   const [kontoBar, setKontoBar] = useState('')
@@ -156,7 +156,6 @@ export function ExportPage() {
     setKontoKarte(unt?.datev_konto_karte ?? '')
     setKontoPaypal(unt?.datev_konto_paypal ?? '')
     setKonfigOffen(true)
-    setKonfigGespeichert(false)
   }
 
   const speicherMut = useMutation({
@@ -170,9 +169,9 @@ export function ExportPage() {
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['unternehmen'] })
-      setKonfigGespeichert(true)
-      setTimeout(() => setKonfigGespeichert(false), 3000)
+      toast.success('DATEV-Konfiguration gespeichert')
     },
+    onError: (e: Error) => toast.error('DATEV-Konfiguration konnte nicht gespeichert werden', { description: e.message }),
   })
 
   async function handleGobd() {
@@ -221,8 +220,8 @@ export function ExportPage() {
   ]
 
   return (
-    <div className={`p-6 max-w-4xl ${mxAuto} space-y-4`}>
-      <h1 className="text-3xl font-medium tracking-tight text-foreground">Exporte</h1>
+    <div className={`px-6 pt-8 pb-6 max-w-4xl ${mxAuto} space-y-4`}>
+      <h1 className="text-5xl font-normal tracking-tight text-foreground mb-8">Exporte</h1>
 
       {/* Tab-Leiste */}
       <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
@@ -388,7 +387,6 @@ export function ExportPage() {
                     <Button size="lg" onClick={() => speicherMut.mutate()} loading={speicherMut.isPending}>
                       Speichern
                     </Button>
-                    {konfigGespeichert && <span className="text-sm text-emerald-600 dark:text-emerald-400">✓ Gespeichert</span>}
                   </div>
                 </div>
               )}

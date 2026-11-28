@@ -6,6 +6,7 @@ import { DetailTrennlinie } from '../../components/DetailTrennlinie'
 import { DateInput } from '../../components/DateInput'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   getAuftraege, getRechnung, getKunden, getUstSaetze, getDokumentenPakete, getUnternehmen,
   auftragErstellen, updateRechnung, deleteRechnung,
@@ -454,6 +455,7 @@ function AuftragFormular({
         result = await auftragErstellen(payload)
       }
       qc.invalidateQueries({ queryKey: ['auftraege'] })
+      toast.success(`Auftrag${result.rechnungsnummer ? ' ' + result.rechnungsnummer : ''} ${istEntwurf ? 'als Entwurf ' : ''}gespeichert`)
       onSpeichern(result.id)
     } catch (e: any) {
       setFehler(e?.message ?? 'Fehler beim Speichern.')
@@ -718,8 +720,9 @@ function AuftragDetail({
   async function handleFinalisieren() {
     setFinLaedt(true)
     try {
-      await updateRechnung(auftrag.id, { ist_entwurf: false })
+      const fin = await updateRechnung(auftrag.id, { ist_entwurf: false })
       qc.invalidateQueries({ queryKey: ['auftraege'] })
+      toast.success(`Auftrag${fin.rechnungsnummer ? ' ' + fin.rechnungsnummer : ''} finalisiert`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setFinLaedt(false) }
   }
@@ -786,6 +789,7 @@ function AuftragDetail({
         await meldeVerlauf(auftrag.id, {
           art: 'mail_uebergeben', kanal: 'thunderbird', kopie: auftrag.ausgegeben, empfaenger: auftrag.kunde_email ?? undefined, betreff,
         })
+        toast.success('E-Mail an Thunderbird übergeben')
       } catch (e) {
         if (e instanceof ThunderbirdNichtGefundenError) {
           setThunderbirdFehlerDetails(e.details)
@@ -836,6 +840,7 @@ function AuftragDetail({
     try {
       const re = await rechnungAusAuftrag(auftrag.id)
       qc.invalidateQueries({ queryKey: ['auftraege'] })
+      toast.success(`Rechnung${re.rechnungsnummer ? ' ' + re.rechnungsnummer : ''} aus Auftrag erstellt`)
       navigate(`/rechnungen?id=${re.id}`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setReLaedt(false) }
@@ -846,6 +851,7 @@ function AuftragDetail({
     try {
       const ls = await lieferscheinAusAuftrag(auftrag.id)
       qc.invalidateQueries({ queryKey: ['auftraege'] })
+      toast.success(`Lieferschein${ls.rechnungsnummer ? ' ' + ls.rechnungsnummer : ''} aus Auftrag erstellt`)
       navigate(`/lieferscheine?id=${ls.id}`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setLsLaedt(false) }
@@ -856,6 +862,7 @@ function AuftragDetail({
     try {
       const pf = await proformaAusAuftrag(auftrag.id)
       qc.invalidateQueries({ queryKey: ['auftraege'] })
+      toast.success(`Proforma${pf.rechnungsnummer ? ' ' + pf.rechnungsnummer : ''} aus Auftrag erstellt`)
       navigate(`/proformas?id=${pf.id}`)
     } catch (e: any) { setFehler(e?.message) }
     finally { setPfLaedt(false) }
@@ -1290,7 +1297,9 @@ export function AuftraegePage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['auftraege'] })
       setSelId(null)
+      toast.success('Auftrag gelöscht')
     },
+    onError: (e: any) => toast.error('Auftrag konnte nicht gelöscht werden', { description: e?.message }),
   })
 
   function handleNeu() {
@@ -1319,7 +1328,7 @@ export function AuftraegePage() {
     return (
       <div className="p-8 max-w-lg mx-auto text-center space-y-4">
         <p className="text-4xl">📋</p>
-        <h1 className="text-3xl font-medium tracking-tight text-foreground">Aufträge nicht aktiviert</h1>
+        <h1 className="text-5xl font-normal tracking-tight text-foreground">Aufträge nicht aktiviert</h1>
         <p className="text-foreground text-sm">
           Aktiviere Aufträge unter <strong>Einstellungen → Unternehmensdaten → Rechnungen</strong>.
         </p>
@@ -1335,9 +1344,9 @@ export function AuftraegePage() {
         style={zeigFormular && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
       >
         {/* Header – bleibt beim Scrollen stehen */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <h1 className="text-3xl font-medium tracking-tight text-foreground">Aufträge</h1>
+        <div className="px-6 pt-8 pb-6 shrink-0">
+          <div className="flex items-center justify-between gap-3 mb-8">
+            <h1 className="text-5xl font-normal tracking-tight text-foreground">Aufträge</h1>
             <Button size="lg" onClick={handleNeu}>
               + Neuer Auftrag
             </Button>

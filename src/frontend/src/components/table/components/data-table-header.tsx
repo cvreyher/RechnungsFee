@@ -78,8 +78,7 @@ export function DataTableHeader<T>({
               <Checkbox
                 className="cursor-pointer"
                 aria-label={labels.selectAllRows}
-                checked={allSelected}
-                indeterminate={!allSelected && someSelected}
+                checked={allSelected ? true : someSelected ? "indeterminate" : false}
                 onCheckedChange={onToggleAll}
               />
             </div>

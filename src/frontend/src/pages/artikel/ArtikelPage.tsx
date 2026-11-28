@@ -3,6 +3,7 @@ import type React from 'react'
 import { ImportDialog } from '../../components/ImportDialog'
 import { LieferantErstellenModal } from '../../components/LieferantErstellenModal'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -27,6 +28,7 @@ import { FunSlider } from '@/components/fun-slider/components/fun-slider'
 import { Badge } from '@/components/status-badge/components/ui/badge'
 import { DataTable, type TableColumn } from '@/components/table/components/data-table'
 import { SeitenPanel } from '@/components/seiten-panel'
+import { VorschlagCombobox } from '@/components/VorschlagCombobox'
 import { useDetailBreite } from '../../hooks/useDetailBreite'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { SegmentTabs } from '@/components/SegmentTabs'
@@ -189,24 +191,32 @@ function GruppenModal({ onClose }: { onClose: () => void }) {
 
   const createMut = useMutation({
     mutationFn: () => createArtikelGruppe({ typ: aktiverTyp, name: neuerName.trim() }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['artikel-gruppen'] }); setNeuerName(''); setFehler('') },
+    onSuccess: (g) => { qc.invalidateQueries({ queryKey: ['artikel-gruppen'] }); setNeuerName(''); setFehler(''); toast.success(`Gruppe „${g.name}“ angelegt`) },
     onError: (e: Error) => setFehler(e.message),
   })
 
   const updateMut = useMutation({
     mutationFn: ({ id, name }: { id: number; name: string }) => updateArtikelGruppe(id, name),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['artikel-gruppen'] }); setEditId(null); setFehler('') },
+    onSuccess: (g) => { qc.invalidateQueries({ queryKey: ['artikel-gruppen'] }); setEditId(null); setFehler(''); toast.success(`Gruppe „${g.name}“ umbenannt`) },
     onError: (e: Error) => setFehler(e.message),
   })
 
   const toggleMut = useMutation({
     mutationFn: (id: number) => toggleArtikelGruppeAktiv(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['artikel-gruppen'] }),
+    onSuccess: (g) => {
+      qc.invalidateQueries({ queryKey: ['artikel-gruppen'] })
+      toast.success(`Gruppe „${g.name}“ ${g.aktiv ? 'aktiviert' : 'deaktiviert'}`)
+    },
+    onError: (e: Error) => toast.error('Status der Gruppe konnte nicht geändert werden', { description: e.message }),
   })
 
   const deleteMut = useMutation({
     mutationFn: (id: number) => deleteArtikelGruppe(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['artikel-gruppen'] }),
+    onSuccess: (_d, id) => {
+      qc.invalidateQueries({ queryKey: ['artikel-gruppen'] })
+      const name = gruppen.find(g => g.id === id)?.name
+      toast.success(name ? `Gruppe „${name}“ gelöscht` : 'Gruppe gelöscht')
+    },
     onError: (e: Error) => setFehler(e.message),
   })
 
@@ -579,12 +589,22 @@ export function ArtikelFormModal({
     },
     onSuccess: (gespeichert) => {
       qc.invalidateQueries({ queryKey: ['artikel'] })
+      toast.success(`Artikel „${gespeichert.bezeichnung}“ ${initial ? 'gespeichert' : 'angelegt'}`)
       if (onSaveArtikel && !initial) onSaveArtikel(gespeichert)
       onSuccess()
     },
   })
 
   const lieferantenOptionen = lieferanten ?? []
+  // Bereits verwendete Hersteller als Vorschläge (alle Artikel, auch archivierte)
+  const { data: alleArtikel = [] } = useQuery({
+    queryKey: ['artikel', 'hersteller-vorschlaege'],
+    queryFn: () => getArtikel({}),
+    staleTime: 1000 * 60 * 5,
+    enabled: hatHersteller(typ),
+  })
+  const herstellerVorschlaege = [...new Set(alleArtikel.map(a => a.hersteller?.trim()).filter((h): h is string => !!h))]
+    .sort((a, b) => a.localeCompare(b, 'de'))
   const vkBrutto = watch('vk_brutto') ?? ''
   const ekNetto = watch('ek_netto') ?? ''
 
@@ -622,7 +642,13 @@ export function ArtikelFormModal({
           {hatHersteller(typ) && (
             <Field>
               <FieldLabel htmlFor="artikel-hersteller">Hersteller</FieldLabel>
-              <Input id="artikel-hersteller" {...register('hersteller')} className="h-9" />
+              <VorschlagCombobox
+                id="artikel-hersteller"
+                value={watch('hersteller') ?? ''}
+                onChange={(v) => setValue('hersteller', v, { shouldDirty: true })}
+                vorschlaege={herstellerVorschlaege}
+                placeholder="Hersteller wählen oder neu eingeben…"
+              />
             </Field>
           )}
           <Field>
@@ -875,17 +901,18 @@ function ArtikelDetail({ artikel, onEdit, onClose }: { artikel: Artikel; onEdit:
   const [aktionFehler, setAktionFehler] = useState('')
   const archiviereMut = useMutation({
     mutationFn: () => archiviereArtikel(artikel.id),
-    onSuccess: () => { setAktionFehler(''); qc.refetchQueries({ queryKey: ['artikel'] }) },
+    onSuccess: () => { setAktionFehler(''); qc.refetchQueries({ queryKey: ['artikel'] }); toast.success(`Artikel „${artikel.bezeichnung}“ archiviert`) },
     onError: (e: Error) => setAktionFehler(e.message),
   })
   const loeschenMut = useMutation({
     mutationFn: () => deleteArtikel(artikel.id),
-    onSuccess: () => { setAktionFehler(''); qc.refetchQueries({ queryKey: ['artikel'] }) },
+    onSuccess: () => { setAktionFehler(''); qc.refetchQueries({ queryKey: ['artikel'] }); toast.success(`Artikel „${artikel.bezeichnung}“ gelöscht`) },
     onError: (e: Error) => setAktionFehler(e.message),
   })
   const aktiviereMut = useMutation({
     mutationFn: () => updateArtikel(artikel.id, { aktiv: true }),
-    onSuccess: () => qc.refetchQueries({ queryKey: ['artikel'] }),
+    onSuccess: () => { qc.refetchQueries({ queryKey: ['artikel'] }); toast.success(`Artikel „${artikel.bezeichnung}“ reaktiviert`) },
+    onError: (e: Error) => toast.error('Artikel konnte nicht reaktiviert werden', { description: e.message }),
   })
 
   const bestand = parseFloat(String(artikel.bestand_aktuell ?? '0'))
@@ -896,13 +923,15 @@ function ArtikelDetail({ artikel, onEdit, onClose }: { artikel: Artikel; onEdit:
   const [bestandEdit, setBestandEdit] = useState<string | null>(null)
   const bestandMut = useMutation({
     mutationFn: (wert: string) => updateArtikel(artikel.id, { bestand_aktuell: wert }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['artikel'] }); setBestandEdit(null) },
+    onSuccess: (_d, wert) => { qc.invalidateQueries({ queryKey: ['artikel'] }); setBestandEdit(null); toast.success(`Bestand auf ${wert} ${artikel.einheit} gesetzt`) },
+    onError: (e: Error) => toast.error('Bestand konnte nicht gespeichert werden', { description: e.message }),
   })
 
   const [mindestEdit, setMindestEdit] = useState<string | null>(null)
   const mindestMut = useMutation({
     mutationFn: (wert: string) => updateArtikel(artikel.id, { mindestbestand: wert }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['artikel'] }); setMindestEdit(null) },
+    onSuccess: (_d, wert) => { qc.invalidateQueries({ queryKey: ['artikel'] }); setMindestEdit(null); toast.success(`Mindestbestand auf ${wert} ${artikel.einheit} gesetzt`) },
+    onError: (e: Error) => toast.error('Mindestbestand konnte nicht gespeichert werden', { description: e.message }),
   })
 
   const lagerBestand = parseFloat(String(artikel.bestand_aktuell))
@@ -1231,10 +1260,10 @@ export function ArtikelPage() {
   return (
     <div className="flex h-full">
       {/* Liste – Inhalt wie auf dem Dashboard begrenzt und ausgerichtet */}
-      <div className={cn('flex min-h-0 w-full min-w-0 max-w-4xl flex-1 flex-col', mxAuto)}>
-        <div className="shrink-0 p-6 pb-4">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h1 className="text-3xl font-medium tracking-tight text-foreground">Artikel</h1>
+      <div className={cn('flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col', mxAuto)}>
+        <div className="shrink-0 px-6 pt-8 pb-4">
+          <div className="mb-8 flex items-center justify-between gap-3">
+            <h1 className="text-5xl font-normal tracking-tight text-foreground">Artikel</h1>
             <div className="flex gap-2">
               <Button
                 variant="ghost-muted"

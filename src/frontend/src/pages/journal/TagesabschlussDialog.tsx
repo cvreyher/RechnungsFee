@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { getTagesabschlussVorschau, createTagesabschluss, downloadTagesabschlussPdf } from '../../api/client'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
 import { SelectFeld } from '@/components/SelectFeld'
@@ -89,6 +90,7 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
       qc.invalidateQueries({ queryKey: ['journal'] })
       qc.invalidateQueries({ queryKey: ['tagesabschluss'] })
       setGespeichert(true)
+      toast.success(`Tagesabschluss für ${datum.split('-').reverse().join('.')} gebucht`)
     },
   })
 
@@ -144,7 +146,8 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
               <Button
                 variant="outline"
                 size="lg"
-                onClick={() => downloadTagesabschlussPdf({ zeitraum: 'tag', wert: datum })}
+                onClick={() => downloadTagesabschlussPdf({ zeitraum: 'tag', wert: datum })
+                  .catch((e: any) => toast.error('PDF konnte nicht geöffnet werden', { description: e?.message }))}
               >
                 📄 PDF öffnen
               </Button>
