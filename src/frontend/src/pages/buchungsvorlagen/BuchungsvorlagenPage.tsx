@@ -1,12 +1,20 @@
 import { useState } from 'react'
-import { useAnsicht } from '../../hooks/useAnsicht'
-import { useSplitterBreite } from '../../hooks/useSplitterBreite'
-import { useDetailBreite } from '../../hooks/useDetailBreite'
-import { DetailTrennlinie } from '../../components/DetailTrennlinie'
-import { DateInput } from '../../components/DateInput'
+import type React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import {
+  Alert02Icon, Attachment01Icon, BookOpen01Icon, Calendar03Icon, CheckmarkCircle02Icon,
+  Delete02Icon, FileUploadIcon, FlashIcon, GridViewIcon, InformationCircleIcon, Invoice01Icon,
+  Loading03Icon, MoneyReceive02Icon, MoneySend02Icon, PauseCircleIcon, PencilEdit02Icon,
+  Search01Icon, ArrowRight01Icon,
+} from '@hugeicons/core-free-icons'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
+import { XIcon } from 'lucide-react'
+import { cn } from 'cn'
+import { useMxAuto } from '../../hooks/useAnsicht'
+import { useDetailBreite } from '../../hooks/useDetailBreite'
+import { DateInput } from '../../components/DateInput'
 import {
   getBuchungsvorlagen, createBuchungsvorlage, updateBuchungsvorlage,
   deleteBuchungsvorlage, buchungAusfuehren,
@@ -20,23 +28,55 @@ import {
 import { LieferantErstellenModal } from '../../components/LieferantErstellenModal'
 import { BuchungsHinweisDialog } from '../../components/BuchungsHinweisDialog'
 import { SelectFeld } from '@/components/SelectFeld'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { SeitenPanel } from '@/components/seiten-panel'
 import { Dialog, DialogContent, DialogTitle } from '@/components/dialog/components/dialog'
 import { Button } from '@/components/button/components/button'
+import { Button as ShadcnButton } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import { FunSlider } from '@/components/fun-slider/components/fun-slider'
+import { Badge } from '@/components/status-badge/components/ui/badge'
+import { TitleCard } from '@/components/card/components/title-card'
+import { InstrumentModule } from '@/components/card/components/instrument-module'
+import { DataTable, type TableColumn } from '@/components/table/components/data-table'
 
 // ---------------------------------------------------------------------------
-// Konstanten
+// Konstanten & Helfer
 // ---------------------------------------------------------------------------
 
-const INTERVALL_LABEL: Record<string, string> = {
+type Intervall = Buchungsvorlage['intervall']
+type Art = Buchungsvorlage['art']
+type Modus = Buchungsvorlage['modus']
+
+const INTERVALL_LABEL: Record<Intervall, string> = {
   monatlich: 'Monatlich',
   quartalsweise: 'Quartalsweise',
   jaehrlich: 'Jährlich',
 }
 
-const INTERVALL_ICON: Record<string, string> = {
-  monatlich: '📅',
-  quartalsweise: '🗓️',
-  jaehrlich: '📆',
+/** Anteil pro Monat - für die Monatssumme in der Übersicht */
+const INTERVALL_PRO_MONAT: Record<Intervall, number> = {
+  monatlich: 1,
+  quartalsweise: 1 / 3,
+  jaehrlich: 1 / 12,
+}
+
+const ART_ICON: Record<Art, IconSvgElement> = {
+  Einnahme: MoneyReceive02Icon,
+  Ausgabe: MoneySend02Icon,
+}
+
+const MODUS_LABEL: Record<Modus, string> = {
+  direkt: 'Dauerauftrag/SEPA',
+  beleg: 'Warte auf Beleg',
+}
+
+const MODUS_ICON: Record<Modus, IconSvgElement> = {
+  direkt: FlashIcon,
+  beleg: Invoice01Icon,
 }
 
 function heuteIso() {
@@ -52,6 +92,79 @@ function istFaellig(datum: string) {
   return datum <= heuteIso()
 }
 
+function euro(n: number) {
+  return `${n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+}
+
+function fehlertext(e: unknown) {
+  return e instanceof Error ? e.message : undefined
+}
+
+const HINWEIS = {
+  info: 'border-blue-500/30 bg-blue-500/5 text-blue-700 dark:text-blue-300',
+  warnung: 'border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+  fehler: 'border-red-500/30 bg-red-500/5 text-red-700 dark:text-red-300',
+  neutral: 'border-border bg-muted/40 text-muted-foreground',
+} as const
+
+function Hinweis({ ton, children, className }: { ton: keyof typeof HINWEIS; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn('flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm', HINWEIS[ton], className)}>
+      <HugeiconsIcon icon={ton === 'info' || ton === 'neutral' ? InformationCircleIcon : Alert02Icon} size={16} className="mt-0.5 shrink-0" />
+      <div>{children}</div>
+    </div>
+  )
+}
+
+/** Abschnitt im Formular - wie im Artikel-Formular */
+function Abschnitt({ titel, beschreibung, children, className }: {
+  titel: string
+  beschreibung?: string
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <section className={cn('flex flex-col gap-3', className)}>
+      <div>
+        <h4 className="text-sm font-medium text-foreground">{titel}</h4>
+        {beschreibung && <p className="text-xs text-muted-foreground">{beschreibung}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function ArtBadge({ art }: { art: Art }) {
+  return (
+    <Badge size="sm" shape="rounded" variant={art === 'Einnahme' ? 'success' : 'destructive'}>
+      <HugeiconsIcon icon={ART_ICON[art]} strokeWidth={1.75} />
+      {art}
+    </Badge>
+  )
+}
+
+function ModusBadge({ modus }: { modus: Modus }) {
+  return (
+    <Badge size="sm" shape="rounded" variant={modus === 'direkt' ? 'info' : 'secondary'}>
+      <HugeiconsIcon icon={MODUS_ICON[modus]} strokeWidth={1.75} />
+      {modus === 'direkt' ? 'Direkt' : 'Beleg'}
+    </Badge>
+  )
+}
+
+/** „fällig“ (heute) bzw. „überfällig“ (Datum in der Vergangenheit) - nur bei aktiven Vorlagen */
+function FaelligBadge({ vorlage }: { vorlage: Buchungsvorlage }) {
+  if (!vorlage.aktiv || !istFaellig(vorlage.naechstes_datum)) return null
+  const ueberfaellig = vorlage.naechstes_datum < heuteIso()
+  return (
+    <Badge size="sm" shape="rounded" variant={ueberfaellig ? 'destructive' : 'warning'}>
+      {ueberfaellig ? 'überfällig' : 'fällig'}
+    </Badge>
+  )
+}
+
+const dateCls = 'h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+
 // ---------------------------------------------------------------------------
 // Formular
 // ---------------------------------------------------------------------------
@@ -66,11 +179,11 @@ type FormData = {
   betrag: string
   ist_brutto: boolean
   ust_satz: string
-  intervall: 'monatlich' | 'quartalsweise' | 'jaehrlich'
+  intervall: Intervall
   naechstes_datum: string
   aktiv: boolean
-  modus: 'direkt' | 'beleg'
-  art: 'Einnahme' | 'Ausgabe'
+  modus: Modus
+  art: Art
   notizen: string
 }
 
@@ -114,9 +227,6 @@ function fromVorlage(v: Buchungsvorlage): FormData {
   }
 }
 
-const inputCls = 'w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground'
-const selectCls = inputCls
-
 function VorlageFormular({
   initial,
   onSave,
@@ -127,7 +237,7 @@ function VorlageFormular({
   kunden,
 }: {
   initial?: Buchungsvorlage
-  onSave: (d: BuchungsvorlageCreate) => void
+  onSave: (d: BuchungsvorlageCreate) => Promise<unknown>
   onAbbrechen: () => void
   kategorien: { id: number; name: string; kontenart: string }[]
   lieferanten: { id: number; name: string }[]
@@ -136,6 +246,7 @@ function VorlageFormular({
 }) {
   const qc = useQueryClient()
   const [form, setForm] = useState<FormData>(initial ? fromVorlage(initial) : leereForm())
+  const [versucht, setVersucht] = useState(false)
   const [showNeuLieferant, setShowNeuLieferant] = useState(false)
   const { data: unternehmen } = useQuery({ queryKey: ['unternehmen'], queryFn: getUnternehmen })
   // §19 UStG betrifft nur die eigenen Einnahmen (keine USt auf eigene Umsätze) - bei einer
@@ -144,7 +255,7 @@ function VorlageFormular({
   const istKleinunternehmer = unternehmen?.ist_kleinunternehmer ?? false
   const sperreUstAufNull = istKleinunternehmer && form.art === 'Einnahme'
 
-  const set = (k: keyof FormData, v: unknown) => setForm(f => ({ ...f, [k]: v }))
+  const set = <K extends keyof FormData>(k: K, v: FormData[K]) => setForm(f => ({ ...f, [k]: v }))
 
   const relevanteKategorien = form.art === 'Einnahme'
     ? kategorien.filter(k => k.kontenart === 'Erlös')
@@ -155,7 +266,10 @@ function VorlageFormular({
   const kontoWaehlbar = form.zahlungsart !== 'Bar'
   const direkt = form.modus === 'direkt'
 
-  function setArt(neu: 'Einnahme' | 'Ausgabe') {
+  const bezeichnungFehlt = versucht && !form.bezeichnung.trim()
+  const datumFehlt = versucht && !form.naechstes_datum
+
+  function setArt(neu: Art) {
     setForm(f => ({
       ...f,
       art: neu,
@@ -165,10 +279,10 @@ function VorlageFormular({
     }))
   }
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!form.bezeichnung.trim()) return
-    onSave({
+  async function speichern() {
+    setVersucht(true)
+    if (!form.bezeichnung.trim() || !form.naechstes_datum) throw new Error('Bitte Pflichtfelder prüfen')
+    await onSave({
       bezeichnung: form.bezeichnung.trim(),
       lieferant_id: form.art === 'Einnahme' ? null : form.lieferant_id,
       kategorie_id: form.kategorie_id,
@@ -188,82 +302,49 @@ function VorlageFormular({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-foreground mb-1">Bezeichnung *</label>
-        <input value={form.bezeichnung} onChange={e => set('bezeichnung', e.target.value)}
-          placeholder="z. B. Büromiete, Eigenverbrauch Telefon" required className={inputCls} />
-      </div>
+    <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation() }} className="flex flex-col gap-7">
+      <Abschnitt titel="Art">
+        <SegmentTabs<Art>
+          breit
+          value={form.art}
+          onChange={setArt}
+          aria-label="Art"
+          tabs={[
+            { value: 'Ausgabe', label: 'Ausgabe', icon: MoneySend02Icon },
+            { value: 'Einnahme', label: 'Einnahme', icon: MoneyReceive02Icon },
+          ]}
+        />
+      </Abschnitt>
 
-      {/* Art: Einnahme / Ausgabe */}
-      <div>
-        <label className="block text-sm font-medium text-foreground mb-1">Art *</label>
-        <div className="flex gap-2">
-          <Button type="button" variant={form.art === 'Ausgabe' ? 'default' : 'outline'} size="sm"
-            onClick={() => setArt('Ausgabe')}
-            className="flex-1">
-            📤 Ausgabe
-          </Button>
-          <Button type="button" variant={form.art === 'Einnahme' ? 'default' : 'outline'} size="sm"
-            onClick={() => setArt('Einnahme')}
-            className="flex-1">
-            📥 Einnahme
-          </Button>
-        </div>
-      </div>
+      <Abschnitt titel="Allgemein">
+        <Field data-invalid={bezeichnungFehlt || undefined}>
+          <FieldLabel htmlFor="bv-bezeichnung">Bezeichnung *</FieldLabel>
+          <Input id="bv-bezeichnung" value={form.bezeichnung} onChange={e => set('bezeichnung', e.target.value)}
+            placeholder="z. B. Büromiete, Eigenverbrauch Telefon" className="h-9" aria-invalid={bezeichnungFehlt} />
+          {bezeichnungFehlt && <FieldError>Bitte eine Bezeichnung eingeben.</FieldError>}
+        </Field>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">Modus *</label>
-          <SelectFeld value={form.modus}
-            onChange={e => set('modus', e.target.value as 'direkt' | 'beleg')}
-            disabled={form.art === 'Einnahme'}
-            className={selectCls + (form.art === 'Einnahme' ? ' opacity-50 cursor-not-allowed' : '')}>
-            <option value="direkt">Direkt buchen (Dauerauftrag/SEPA)</option>
-            <option value="beleg" disabled={form.art === 'Einnahme'}>Warte auf Beleg (monatl. Rechnung)</option>
-          </SelectFeld>
-          {form.art === 'Einnahme' && (
-            <p className="text-xs text-muted-foreground mt-1">Einnahmen werden immer direkt gebucht.</p>
-          )}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">Intervall *</label>
-          <SelectFeld value={form.intervall} onChange={e => set('intervall', e.target.value as 'monatlich' | 'quartalsweise' | 'jaehrlich')} className={selectCls}>
-            <option value="monatlich">Monatlich</option>
-            <option value="quartalsweise">Quartalsweise</option>
-            <option value="jaehrlich">Jährlich</option>
-          </SelectFeld>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">Nächste Fälligkeit *</label>
-          <DateInput value={form.naechstes_datum} onChange={(v) => set('naechstes_datum', v)} required className={inputCls} />
-        </div>
         {/* Issue #566: Kunde bei Einnahme-Vorlagen (z. B. Honorar aus Honorarvertrag) */}
-        {form.art === 'Einnahme' && (
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1" htmlFor="bv-kunde">Kunde</label>
-            <SelectFeld id="bv-kunde" value={form.kunde_id ?? ''}
-              onChange={e => set('kunde_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
+        {form.art === 'Einnahme' ? (
+          <Field>
+            <FieldLabel htmlFor="bv-kunde">Kunde</FieldLabel>
+            <SelectFeld id="bv-kunde" value={form.kunde_id ?? ''} className="w-full"
+              onChange={e => set('kunde_id', e.target.value ? Number(e.target.value) : null)}>
               <option value="">– kein Kunde –</option>
               {kunden.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
             </SelectFeld>
-          </div>
-        )}
-        {form.art === 'Ausgabe' && (
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1">Lieferant</label>
-            <div className="flex gap-1">
-              <SelectFeld value={form.lieferant_id ?? ''} onChange={e => set('lieferant_id', e.target.value ? Number(e.target.value) : null)} className={selectCls + ' flex-1'}>
+          </Field>
+        ) : (
+          <Field>
+            <FieldLabel htmlFor="bv-lieferant">Lieferant</FieldLabel>
+            <div className="flex gap-1.5">
+              <SelectFeld id="bv-lieferant" value={form.lieferant_id ?? ''} className="w-full flex-1"
+                onChange={e => set('lieferant_id', e.target.value ? Number(e.target.value) : null)}>
                 <option value="">– kein Lieferant –</option>
                 {lieferanten.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
               </SelectFeld>
               <Button variant="outline" size="icon-lg" type="button" onClick={() => setShowNeuLieferant(true)}
-                title="Neuen Lieferanten anlegen"
-                aria-label="Neuen Lieferanten anlegen"
-                className="shrink-0">
+                title="Neuen Lieferanten anlegen" aria-label="Neuen Lieferanten anlegen" className="shrink-0 text-base">
                 +
               </Button>
             </div>
@@ -272,215 +353,158 @@ function VorlageFormular({
                 onClose={() => setShowNeuLieferant(false)}
                 onSave={(neu) => {
                   setShowNeuLieferant(false)
-                  set('lieferant_id', neu.id)
+                  set('lieferant_id', neu.id ?? null)
                   qc.invalidateQueries({ queryKey: ['lieferanten'] })
                 }}
               />
             )}
-          </div>
+          </Field>
         )}
-      </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1" title={form.ist_brutto ? 'mit MwSt' : 'ohne MwSt'}>
-            {form.ist_brutto ? 'Brutto-Betrag *' : 'Netto-Betrag *'}
-          </label>
-          <input type="number" step="0.01" min="0" value={form.betrag}
-            onChange={e => set('betrag', e.target.value)} placeholder="0,00 (variabel)" className={inputCls} />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">USt-Satz (%)</label>
-          <SelectFeld value={form.ust_satz} onChange={e => set('ust_satz', e.target.value)}
-            disabled={sperreUstAufNull}
-            className={selectCls + (sperreUstAufNull ? ' opacity-50 cursor-not-allowed' : '')}>
-            {sperreUstAufNull ? (
-              <option value="0">0 % (§19)</option>
-            ) : (
-              <>
-                <option value="0">0 %</option>
-                <option value="7">7 %</option>
-                <option value="19">19 %</option>
-              </>
-            )}
-          </SelectFeld>
-        </div>
-        <div className="flex items-end pb-1">
-          <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-            <input type="checkbox" checked={form.ist_brutto} onChange={e => set('ist_brutto', e.target.checked)}
-              className="rounded border-border text-blue-600" />
-            <span title="mit MwSt">Brutto-Eingabe</span>
-          </label>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">
-            Kategorie ({form.art === 'Einnahme' ? 'Erlös' : 'Aufwand'})
-          </label>
-          <SelectFeld value={form.kategorie_id ?? ''} onChange={e => set('kategorie_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
+        <Field>
+          <FieldLabel htmlFor="bv-kategorie">Kategorie ({form.art === 'Einnahme' ? 'Erlös' : 'Aufwand'})</FieldLabel>
+          <SelectFeld id="bv-kategorie" value={form.kategorie_id ?? ''} className="w-full"
+            onChange={e => set('kategorie_id', e.target.value ? Number(e.target.value) : null)}>
             <option value="">– keine Kategorie –</option>
             {relevanteKategorien.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
           </SelectFeld>
+        </Field>
+      </Abschnitt>
+
+      <Abschnitt titel="Rhythmus">
+        <Field>
+          <FieldLabel>Intervall *</FieldLabel>
+          <SegmentTabs<Intervall>
+            breit
+            value={form.intervall}
+            onChange={v => set('intervall', v)}
+            aria-label="Intervall"
+            tabs={(['monatlich', 'quartalsweise', 'jaehrlich'] as const).map(i => ({ value: i, label: INTERVALL_LABEL[i], icon: Calendar03Icon }))}
+          />
+        </Field>
+        <Field data-invalid={datumFehlt || undefined}>
+          <FieldLabel>Nächste Fälligkeit *</FieldLabel>
+          <DateInput value={form.naechstes_datum} onChange={(v) => set('naechstes_datum', v)} required className={dateCls} />
+          {datumFehlt && <FieldError>Bitte ein Datum angeben.</FieldError>}
+        </Field>
+      </Abschnitt>
+
+      <Abschnitt titel="Betrag & Steuer">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="bv-betrag" title={form.ist_brutto ? 'mit MwSt' : 'ohne MwSt'}>
+              {form.ist_brutto ? 'Brutto-Betrag *' : 'Netto-Betrag *'}
+            </FieldLabel>
+            <Input id="bv-betrag" type="number" step="0.01" min="0" value={form.betrag}
+              onChange={e => set('betrag', e.target.value)} placeholder="0,00 (variabel)" className="h-9 tabular-nums" />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="bv-ust">USt-Satz</FieldLabel>
+            <SelectFeld id="bv-ust" value={form.ust_satz} onChange={e => set('ust_satz', e.target.value)}
+              disabled={sperreUstAufNull} className="w-full">
+              {sperreUstAufNull ? (
+                <option value="0">0 % (§19)</option>
+              ) : (
+                <>
+                  <option value="0">0 %</option>
+                  <option value="7">7 %</option>
+                  <option value="19">19 %</option>
+                </>
+              )}
+            </SelectFeld>
+          </Field>
         </div>
-        {direkt && (
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1" htmlFor="bv-zahlungsart">Zahlungsart</label>
-            <SelectFeld id="bv-zahlungsart" value={form.zahlungsart}
-              onChange={e => set('zahlungsart', e.target.value as FormData['zahlungsart'])} className={selectCls}>
-              <option value="Bank">Bank</option>
-              <option value="Bar">Bar</option>
-              <option value="Karte">Karte</option>
-              <option value="PayPal">PayPal</option>
-            </SelectFeld>
-          </div>
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+          <Checkbox checked={form.ist_brutto} onCheckedChange={(c) => set('ist_brutto', c === true)} />
+          <span title="mit MwSt">Brutto-Eingabe</span>
+        </label>
+        <FieldDescription className="text-[11px]">Betrag leer lassen oder 0 eintragen, wenn er jedes Mal variiert.</FieldDescription>
+      </Abschnitt>
+
+      <Abschnitt titel="Buchung">
+        <Field>
+          <FieldLabel>Modus *</FieldLabel>
+          <SegmentTabs<Modus>
+            breit
+            value={form.modus}
+            onChange={v => set('modus', v)}
+            aria-label="Modus"
+            tabs={[
+              { value: 'direkt', label: 'Direkt buchen', icon: FlashIcon },
+              { value: 'beleg', label: 'Warte auf Beleg', icon: Invoice01Icon, disabled: form.art === 'Einnahme' },
+            ]}
+          />
+          <FieldDescription>
+            {form.art === 'Einnahme'
+              ? 'Einnahmen werden immer direkt gebucht.'
+              : direkt
+                ? 'Dauerauftrag/SEPA - der Journal-Eintrag wird direkt erstellt.'
+                : 'Monatliche Rechnung - wird als Eingangsrechnung erfasst, sobald der Beleg vorliegt.'}
+          </FieldDescription>
+        </Field>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {direkt && (
+            <Field>
+              <FieldLabel htmlFor="bv-zahlungsart">Zahlungsart</FieldLabel>
+              <SelectFeld id="bv-zahlungsart" value={form.zahlungsart} className="w-full"
+                onChange={e => set('zahlungsart', e.target.value as FormData['zahlungsart'])}>
+                <option value="Bank">Bank</option>
+                <option value="Bar">Bar</option>
+                <option value="Karte">Karte</option>
+                <option value="PayPal">PayPal</option>
+              </SelectFeld>
+            </Field>
+          )}
+          {(!direkt || kontoWaehlbar) && (
+            <Field>
+              <FieldLabel htmlFor="bv-konto">Konto</FieldLabel>
+              <SelectFeld id="bv-konto" value={form.konto_id ?? ''} className="w-full"
+                onChange={e => set('konto_id', e.target.value ? Number(e.target.value) : null)}>
+                <option value="">– kein Konto –</option>
+                {(direkt ? passendeKonten : konten.filter(k => k.kontoart === 'bank')).map(k =>
+                  <option key={k.id} value={k.id}>{k.bezeichnung ?? ''}</option>)}
+              </SelectFeld>
+            </Field>
+          )}
+        </div>
+        {direkt && form.zahlungsart === 'Bar' && form.art === 'Ausgabe' && (
+          <Hinweis ton="info">
+            Bar-Ausgaben werden aus der Kasse gebucht. Reicht der Kassenbestand nicht, wird die Buchung abgelehnt.
+          </Hinweis>
         )}
-        {(!direkt || kontoWaehlbar) && (
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1" htmlFor="bv-konto">Konto</label>
-            <SelectFeld id="bv-konto" value={form.konto_id ?? ''} onChange={e => set('konto_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
-              <option value="">– kein Konto –</option>
-              {(direkt ? passendeKonten : konten.filter(k => k.kontoart === 'bank')).map(k =>
-                <option key={k.id} value={k.id}>{k.bezeichnung ?? ''}</option>)}
-            </SelectFeld>
-          </div>
-        )}
-      </div>
-      {direkt && form.zahlungsart === 'Bar' && form.art === 'Ausgabe' && (
-        <p className="text-xs text-muted-foreground -mt-2">
-          Bar-Ausgaben werden aus der Kasse gebucht. Reicht der Kassenbestand nicht, wird die Buchung abgelehnt.
-        </p>
-      )}
+      </Abschnitt>
 
-      <div>
-        <label className="block text-sm font-medium text-foreground mb-1">Notizen</label>
-        <textarea value={form.notizen} onChange={e => set('notizen', e.target.value)}
-          rows={2} placeholder="z. B. Vertragsnummer, Kostenstelle…" className={inputCls} />
-      </div>
+      <Abschnitt titel="Sonstiges">
+        <Field>
+          <FieldLabel htmlFor="bv-notizen">Notizen</FieldLabel>
+          <Textarea id="bv-notizen" value={form.notizen} onChange={e => set('notizen', e.target.value)}
+            rows={2} placeholder="z. B. Vertragsnummer, Kostenstelle…" className="min-h-16 resize-y" />
+        </Field>
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-muted/40 has-data-[state=checked]:border-primary/50 has-data-[state=checked]:bg-primary/5">
+          <Checkbox className="mt-0.5" checked={form.aktiv} onCheckedChange={(c) => set('aktiv', c === true)} />
+          <span>
+            <span className="block text-sm font-medium text-foreground">Vorlage aktiv</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">Pausierte Vorlagen werden nicht als fällig gemeldet</span>
+          </span>
+        </label>
+      </Abschnitt>
 
-      <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-        <input type="checkbox" checked={form.aktiv} onChange={e => set('aktiv', e.target.checked)}
-          className="rounded border-border text-blue-600" />
-        Vorlage aktiv
-      </label>
-
-      <div className="flex gap-2 pt-2">
-        <Button size="lg" type="submit"
-          className="flex-1">
-          {initial ? 'Speichern' : 'Vorlage erstellen'}
-        </Button>
-        <Button variant="outline" size="lg" type="button" onClick={onAbbrechen}>
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-5">
+        <Button type="button" variant="ghost" size="lg" onClick={onAbbrechen}>
           Abbrechen
         </Button>
+        <FunSlider
+          className="min-w-56 flex-1"
+          label={initial ? 'Zum Speichern schieben' : 'Zum Anlegen schieben'}
+          hint="Bis zum Ende schieben oder Enter drücken"
+          pendingLabel="Wird gespeichert…"
+          successLabel={initial ? 'Gespeichert' : 'Angelegt'}
+          errorLabel="Nicht gespeichert – bitte Angaben prüfen"
+          onConfirm={speichern}
+        />
       </div>
     </form>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Karte
-// ---------------------------------------------------------------------------
-
-function VorlageKarte({ vorlage, onBuchen, onEingangsrechnung }: {
-  vorlage: Buchungsvorlage
-  onBuchen: () => void
-  onEingangsrechnung: () => void
-}) {
-  const faellig = istFaellig(vorlage.naechstes_datum) && vorlage.aktiv
-  const betragNum = parseFloat(vorlage.betrag)
-
-  return (
-    <div className={`bg-white dark:bg-card rounded-xl border ${
-      vorlage.aktiv ? 'border-border' : 'border-border opacity-60'
-    } p-5 space-y-3`}>
-
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-lg">{INTERVALL_ICON[vorlage.intervall] ?? '📒'}</span>
-          <div className="min-w-0">
-            <h3 className="font-semibold text-foreground truncate">{vorlage.bezeichnung}</h3>
-            <p className="text-xs text-muted-foreground">
-              {INTERVALL_LABEL[vorlage.intervall]} · {vorlage.lieferant_name ?? vorlage.kategorie_name ?? 'Keine Kategorie'}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {!vorlage.aktiv && (
-            <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">Pausiert</span>
-          )}
-          {faellig && (
-            <span className="text-xs bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 px-2 py-0.5 rounded-full font-medium">Fällig</span>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-3 text-sm">
-        <div>
-          <p className="text-xs text-muted-foreground mb-0.5">Nächste Fälligkeit</p>
-          <p className={`font-medium ${faellig ? 'text-orange-600 dark:text-orange-400' : 'text-foreground'}`}>
-            {fmt(vorlage.naechstes_datum)}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground mb-0.5" title={vorlage.ist_brutto ? 'mit MwSt' : 'ohne MwSt'}>Betrag ({vorlage.ist_brutto ? 'brutto' : 'netto'})</p>
-          <p className="font-medium text-foreground">
-            {betragNum === 0
-              ? <span className="text-muted-foreground font-normal italic">variabel</span>
-              : `${betragNum.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground mb-0.5">Erstellt</p>
-          <p className="font-medium text-foreground">
-            {vorlage.erstellte_buchungen}×{vorlage.letzte_buchung ? ` · ${fmt(vorlage.letzte_buchung)}` : ''}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-medium ${
-          vorlage.art === 'Einnahme'
-            ? 'bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700'
-            : 'bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 border-red-200 dark:border-red-700'
-        }`}>
-          {vorlage.art === 'Einnahme' ? '📥 Einnahme' : '📤 Ausgabe'}
-        </span>
-        <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${
-          vorlage.modus === 'direkt'
-            ? 'bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700'
-            : 'bg-muted text-muted-foreground border-border'
-        }`}>
-          {vorlage.modus === 'direkt' ? '⚡ Dauerauftrag/SEPA' : '📄 Warte auf Beleg'}
-        </span>
-        {vorlage.beleg_name && (
-          <span className="inline-flex items-center gap-1 text-xs bg-muted text-muted-foreground border border-border rounded-full px-2 py-0.5">
-            📎 Vertrag hinterlegt
-          </span>
-        )}
-      </div>
-
-      <div className="flex gap-2 pt-1">
-        {vorlage.modus === 'direkt' ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={e => { e.stopPropagation(); onBuchen() }}
-            disabled={betragNum === 0}
-            className="flex-1">
-            📒 Jetzt buchen
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={e => { e.stopPropagation(); onEingangsrechnung() }}
-            className="flex-1">
-            📥 Eingangsrechnung erfassen
-          </Button>
-        )}
-      </div>
-    </div>
   )
 }
 
@@ -491,25 +515,27 @@ function BelegDropzone({ dateien, onChange, vertrag }: {
   dateien: File[]; onChange: (f: File[]) => void; vertrag?: string | null
 }) {
   return (
-    <div className="mt-3 space-y-1.5">
+    <div className="mt-4 space-y-1.5">
       {/* Issue #568 Stufe 2: der Vertrag der Vorlage wird immer zusätzlich angehängt */}
       {vertrag && (
-        <p className="text-xs text-muted-foreground mb-2">
-          📎 Der Vertrag „{vertrag}“ wird {dateien.length ? 'zusätzlich ' : ''}an die Buchung angehängt.
-        </p>
+        <Hinweis ton="neutral" className="mb-2">
+          Der Vertrag „{vertrag}“ wird {dateien.length ? 'zusätzlich ' : ''}an die Buchung angehängt.
+        </Hinweis>
       )}
       {dateien.map((d, i) => (
-        <div key={`${d.name}-${i}`} className="flex items-center justify-between gap-2 bg-muted/50 rounded-lg px-3 py-2.5 border border-border">
-          <span className="text-sm text-muted-foreground truncate">📎 {d.name}</span>
+        <div key={`${d.name}-${i}`} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
+          <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">
+            <HugeiconsIcon icon={Attachment01Icon} size={16} className="shrink-0 text-muted-foreground" />
+            <span className="truncate">{d.name}</span>
+          </span>
           <Button variant="ghost" size="icon-xs" type="button" onClick={() => onChange(dateien.filter((_, j) => j !== i))}
-            className="shrink-0 text-destructive"
-            title="Entfernen" aria-label={`${d.name} entfernen`}>
-            🗑
+            className="shrink-0 text-destructive" title="Entfernen" aria-label={`${d.name} entfernen`}>
+            <HugeiconsIcon icon={Delete02Icon} size={14} />
           </Button>
         </div>
       ))}
-      <label className="flex items-center gap-2 cursor-pointer text-sm text-muted-foreground bg-muted/50 rounded-lg px-3 py-2.5 border border-dashed border-border hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
-        <span>📎</span>
+      <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:border-ring hover:bg-muted">
+        <HugeiconsIcon icon={Attachment01Icon} size={16} className="shrink-0" />
         <span>{dateien.length ? 'Weiteren Beleg anhängen' : 'Beleg anhängen (optional, auch mehrere)'}</span>
         <input
           type="file"
@@ -527,25 +553,45 @@ function BelegDropzone({ dateien, onChange, vertrag }: {
 // Detail-Panel
 // ---------------------------------------------------------------------------
 
+function Zeile({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-right font-medium text-foreground tabular-nums">{children}</span>
+    </div>
+  )
+}
+
 function VorlageDetail({
   vorlage,
   onBearbeiten,
   onLoeschen,
+  loeschtGerade,
   onBuchen,
+  onAktivUmschalten,
+  schaltetGerade,
   onBelegUpload,
   onBelegLoeschen,
+  onClose,
 }: {
   vorlage: Buchungsvorlage
   onBearbeiten: () => void
   onLoeschen: () => void
+  loeschtGerade: boolean
   onBuchen: () => void
+  onAktivUmschalten: () => void
+  schaltetGerade: boolean
   onBelegUpload: (f: File) => void
   onBelegLoeschen: () => void
+  onClose: () => void
 }) {
   const navigate = useNavigate()
   const [ocrLaed, setOcrLaed] = useState(false)
+  const [loeschenBestaetigung, setLoeschenBestaetigung] = useState(false)
   const faellig = istFaellig(vorlage.naechstes_datum) && vorlage.aktiv
   const betragNum = parseFloat(vorlage.betrag)
+  const variabel = !betragNum
+  const loeschbar = vorlage.erstellte_buchungen === 0
 
   async function handleRechnungsUpload(file: File) {
     setOcrLaed(true)
@@ -571,120 +617,159 @@ function VorlageDetail({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-foreground text-base truncate">{vorlage.bezeichnung}</h2>
-        <div className="flex gap-2 shrink-0">
-          <Button variant="outline" size="sm" onClick={onBearbeiten}>
-            ✏️ Bearbeiten
-          </Button>
-          {vorlage.erstellte_buchungen === 0 && (
-            <Button variant="destructive" size="sm" onClick={onLoeschen}>
-              Löschen
-            </Button>
+    <div className="h-full overflow-auto flex flex-col">
+      <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-lg font-medium tracking-tight text-foreground" title={vorlage.bezeichnung}>{vorlage.bezeichnung}</p>
+          <p className="text-xs text-muted-foreground">{vorlage.art} · {INTERVALL_LABEL[vorlage.intervall]} · {MODUS_LABEL[vorlage.modus]}</p>
+        </div>
+        <Button onClick={onClose} variant="ghost-muted" size="icon-sm" aria-label="Schließen" className="text-xl">×</Button>
+      </div>
+
+      <div className="p-5 space-y-5 flex-1">
+        <InstrumentModule
+          variant="table-compact"
+          eyebrow="Betrag"
+          readout={vorlage.ist_brutto ? 'brutto' : 'netto'}
+          bodyClassName="space-y-2 text-sm"
+        >
+          <Zeile label="Betrag">
+            {variabel
+              ? <span className="font-normal italic text-muted-foreground">variabel</span>
+              : <span className={vorlage.art === 'Einnahme' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>{euro(betragNum)}</span>}
+          </Zeile>
+          <Zeile label="USt-Satz">{vorlage.ust_satz} %</Zeile>
+          <Zeile label="Art"><ArtBadge art={vorlage.art} /></Zeile>
+          {vorlage.kategorie_name && <Zeile label="Kategorie">{vorlage.kategorie_name}</Zeile>}
+          {vorlage.lieferant_name && <Zeile label="Lieferant">{vorlage.lieferant_name}</Zeile>}
+          {vorlage.kunde_name && <Zeile label="Kunde">{vorlage.kunde_name}</Zeile>}
+        </InstrumentModule>
+
+        <InstrumentModule variant="table-compact" eyebrow="Rhythmus" bodyClassName="space-y-2 text-sm">
+          <Zeile label="Intervall">{INTERVALL_LABEL[vorlage.intervall]}</Zeile>
+          <Zeile label="Nächste Fälligkeit">
+            <span className="inline-flex items-center gap-1.5">
+              <FaelligBadge vorlage={vorlage} />
+              {fmt(vorlage.naechstes_datum)}
+            </span>
+          </Zeile>
+          <Zeile label="Buchungen erstellt">{vorlage.erstellte_buchungen}×</Zeile>
+          {vorlage.letzte_buchung && <Zeile label="Letzte Buchung">{fmt(vorlage.letzte_buchung)}</Zeile>}
+          <Zeile label="Status">
+            <Badge size="sm" shape="rounded" variant={vorlage.aktiv ? 'success' : 'secondary'}>{vorlage.aktiv ? 'Aktiv' : 'Pausiert'}</Badge>
+          </Zeile>
+        </InstrumentModule>
+
+        <InstrumentModule variant="table-compact" eyebrow="Buchung" bodyClassName="space-y-2 text-sm">
+          <Zeile label="Modus"><ModusBadge modus={vorlage.modus} /></Zeile>
+          {vorlage.modus === 'direkt' && <Zeile label="Zahlungsart">{vorlage.zahlungsart ?? 'Bank'}</Zeile>}
+          {vorlage.konto_name && <Zeile label="Konto">{vorlage.konto_name}</Zeile>}
+        </InstrumentModule>
+
+        {vorlage.notizen && (
+          <InstrumentModule variant="table-compact" eyebrow="Notizen" bodyClassName="text-sm">
+            <p className="whitespace-pre-wrap text-foreground">{vorlage.notizen}</p>
+          </InstrumentModule>
+        )}
+
+        <InstrumentModule variant="table-compact" eyebrow="Vertragsdokument" bodyClassName="text-sm">
+          {vorlage.beleg_id ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-2 text-foreground">
+                <HugeiconsIcon icon={Attachment01Icon} size={16} className="shrink-0 text-muted-foreground" />
+                <span className="truncate">{vorlage.beleg_name}</span>
+              </span>
+              <Button variant="ghost" size="xs" onClick={onBelegLoeschen} className="shrink-0 text-destructive">Entfernen</Button>
+            </div>
+          ) : (
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2.5 text-muted-foreground transition-colors hover:border-ring hover:bg-muted/40">
+              <HugeiconsIcon icon={FileUploadIcon} size={16} className="shrink-0" />
+              <span>Vertrag hochladen (PDF/JPG/PNG)</span>
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden"
+                onChange={e => { if (e.target.files?.[0]) onBelegUpload(e.target.files[0]); e.target.value = '' }} />
+            </label>
           )}
-        </div>
+        </InstrumentModule>
+
+        {/* Warte auf Beleg – Upload + OCR */}
+        {vorlage.modus === 'beleg' && (
+          <InstrumentModule variant="table-compact" eyebrow="Eingangsrechnung erfassen" bodyClassName="space-y-2 text-sm">
+            {faellig && <Hinweis ton="warnung">Fällig – Eingangsrechnung erfassen.</Hinweis>}
+            <label className={cn(
+              'flex w-full flex-col items-center gap-1 rounded-lg border-2 border-dashed px-3 py-4 text-center transition-colors',
+              ocrLaed ? 'cursor-wait border-border bg-muted/40' : 'cursor-pointer border-border hover:border-ring hover:bg-muted/40',
+            )}>
+              {ocrLaed ? (
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <HugeiconsIcon icon={Loading03Icon} size={16} className="animate-spin" />
+                  Analysiere Rechnung…
+                </span>
+              ) : (
+                <>
+                  <span className="flex items-center gap-2 text-sm text-foreground">
+                    <HugeiconsIcon icon={FileUploadIcon} size={16} />
+                    Rechnung hochladen (PDF / Bild)
+                  </span>
+                  <span className="text-xs text-muted-foreground">OCR füllt Belegnummer und Betrag automatisch aus</span>
+                </>
+              )}
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" disabled={ocrLaed}
+                onChange={e => { if (e.target.files?.[0]) handleRechnungsUpload(e.target.files[0]) }} />
+            </label>
+            <Button variant="ghost-muted" size="sm" className="w-full"
+              onClick={() => navigate(`/rechnungen?typ=eingang&vorlage=${vorlage.id}`)}>
+              Ohne Beleg manuell eingeben
+              <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
+            </Button>
+          </InstrumentModule>
+        )}
+
+        {vorlage.modus === 'direkt' && (
+          variabel
+            ? <Hinweis ton="warnung">Betrag ist variabel – bitte zuerst den Betrag in der Vorlage eintragen.</Hinweis>
+            : faellig
+              ? <Hinweis ton="warnung">Fällig – jetzt buchen. Erstellt einen Journal-Eintrag über {euro(betragNum)} und rückt das Datum um ein Intervall vor.</Hinweis>
+              : <Hinweis ton="neutral">Erstellt einen Journal-Eintrag über {euro(betragNum)} und rückt das Datum um ein Intervall vor.</Hinweis>
+        )}
       </div>
 
-      {/* Metadaten */}
-      <div className="grid grid-cols-2 gap-3 text-sm">
-        {[
-          ['Art', vorlage.art === 'Einnahme' ? '📥 Einnahme' : '📤 Ausgabe'],
-          ['Modus', vorlage.modus === 'direkt' ? '⚡ Direkt buchen' : '📄 Warte auf Beleg'],
-          ['Intervall', INTERVALL_LABEL[vorlage.intervall]],
-          ['Nächste Fälligkeit', fmt(vorlage.naechstes_datum)],
-          ['Betrag', betragNum === 0 ? 'variabel' : `${betragNum.toLocaleString('de-DE', { minimumFractionDigits: 2 })} € (${vorlage.ist_brutto ? 'brutto' : 'netto'})`],
-          ['USt-Satz', `${vorlage.ust_satz} %`],
-          ['Buchungen erstellt', `${vorlage.erstellte_buchungen}×`],
-          ...(vorlage.letzte_buchung ? [['Letzte Buchung', fmt(vorlage.letzte_buchung)]] : []),
-          ...(vorlage.lieferant_name ? [['Lieferant', vorlage.lieferant_name]] : []),
-          ...(vorlage.kunde_name ? [['Kunde', vorlage.kunde_name]] : []),
-          ...(vorlage.kategorie_name ? [['Kategorie', vorlage.kategorie_name]] : []),
-          ...(vorlage.modus === 'direkt' ? [['Zahlungsart', vorlage.zahlungsart ?? 'Bank']] : []),
-          ...(vorlage.konto_name ? [['Konto', vorlage.konto_name]] : []),
-        ].map(([label, value]) => (
-          <div key={label}>
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="font-medium text-foreground text-sm">{value}</p>
-          </div>
-        ))}
-      </div>
-
-      {vorlage.notizen && (
-        <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-          {vorlage.notizen}
-        </div>
-      )}
-
-      {/* Direkt buchen */}
-      {vorlage.modus === 'direkt' && (
-        <div className={`p-4 rounded-xl border ${faellig ? 'bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800' : 'bg-muted/50 border-border'}`}>
-          <p className="text-sm font-medium text-foreground mb-2">
-            {faellig ? '⚠️ Fällig – jetzt buchen' : '📒 Journal-Eintrag erstellen'}
-          </p>
-          <p className="text-xs text-muted-foreground mb-3">
-            {betragNum === 0
-              ? 'Betrag ist variabel – bitte zuerst den Betrag in der Vorlage eintragen.'
-              : `Erstellt einen Journal-Eintrag über ${betragNum.toLocaleString('de-DE', { minimumFractionDigits: 2 })} € und rückt das Datum um ein Intervall vor.`}
-          </p>
-          <Button size="lg" onClick={onBuchen} disabled={betragNum === 0}
-            className="w-full">
-            📒 Jetzt buchen
-          </Button>
-        </div>
-      )}
-
-      {/* Warte auf Beleg – Upload + OCR */}
-      {vorlage.modus === 'beleg' && (
-        <div className={`p-4 rounded-xl border ${faellig ? 'bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800' : 'bg-muted/50 border-border'}`}>
-          <p className="text-sm font-medium text-foreground mb-1">
-            {faellig ? '⚠️ Fällig – Eingangsrechnung erfassen' : '📄 Eingangsrechnung erfassen'}
-          </p>
-          <p className="text-xs text-muted-foreground mb-3">
-            PDF hochladen → OCR füllt Belegnummer und Betrag automatisch aus.
-          </p>
-          <label className={`flex flex-col items-center gap-1.5 cursor-pointer w-full px-3 py-4 border-2 border-dashed rounded-lg transition-colors mb-2 ${
-            ocrLaed
-              ? 'border-blue-300 bg-blue-50 dark:bg-blue-950/30 cursor-wait'
-              : 'border-border hover:border-blue-400 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/20'
-          }`}>
-            {ocrLaed ? (
-              <span className="text-sm text-blue-600 dark:text-blue-400">⏳ Analysiere Rechnung…</span>
-            ) : (
-              <>
-                <span className="text-sm text-muted-foreground">📎 Rechnung hochladen (PDF / Bild)</span>
-                <span className="text-xs text-muted-foreground">OCR extrahiert alle Felder automatisch</span>
-              </>
-            )}
-            <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" disabled={ocrLaed}
-              onChange={e => { if (e.target.files?.[0]) handleRechnungsUpload(e.target.files[0]) }} />
-          </label>
-          <Button
-            variant="ghost-muted"
-            size="sm"
-            onClick={() => navigate(`/rechnungen?typ=eingang&vorlage=${vorlage.id}`)}
-            className="w-full"
-          >
-            Ohne Beleg manuell eingeben →
-          </Button>
-        </div>
-      )}
-
-      {/* Vertragsdokument */}
-      <div className="border-t border-border pt-4">
-        <p className="text-xs font-medium text-muted-foreground mb-2">Vertragsdokument</p>
-        {vorlage.beleg_id ? (
-          <div className="flex items-center justify-between p-2 bg-muted/50 rounded-lg">
-            <span className="text-sm text-foreground truncate">📄 {vorlage.beleg_name}</span>
-            <Button variant="ghost" size="xs" onClick={onBelegLoeschen}
-              className="text-destructive ml-2 shrink-0">Entfernen</Button>
-          </div>
+      <div className="p-5 border-t border-border space-y-2">
+        {loeschenBestaetigung ? (
+          <>
+            <p className="text-xs text-destructive">Vorlage „{vorlage.bezeichnung}“ wirklich löschen?</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" size="lg" onClick={() => setLoeschenBestaetigung(false)}>Abbrechen</Button>
+              <Button variant="destructive" size="lg" loading={loeschtGerade} onClick={() => { setLoeschenBestaetigung(false); onLoeschen() }}>
+                <HugeiconsIcon icon={Delete02Icon} size={16} />
+                Ja, löschen
+              </Button>
+            </div>
+          </>
         ) : (
-          <label className="flex items-center gap-2 cursor-pointer p-2 border border-dashed border-border rounded-lg hover:bg-muted/50 transition-colors">
-            <span className="text-sm text-muted-foreground">📎 Vertrag hochladen (PDF/JPG/PNG)</span>
-            <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden"
-              onChange={e => { if (e.target.files?.[0]) onBelegUpload(e.target.files[0]) }} />
-          </label>
+          <>
+            {vorlage.modus === 'direkt' && (
+              <Button size="lg" className="w-full" onClick={onBuchen} disabled={variabel}>
+                <HugeiconsIcon icon={BookOpen01Icon} size={16} />
+                Jetzt buchen
+              </Button>
+            )}
+            <Button variant="ghost-muted" size="lg" className="w-full" onClick={onAktivUmschalten} loading={schaltetGerade}>
+              <HugeiconsIcon icon={vorlage.aktiv ? PauseCircleIcon : CheckmarkCircle02Icon} size={16} />
+              {vorlage.aktiv ? 'Vorlage pausieren' : 'Vorlage aktivieren'}
+            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={onBearbeiten} variant="outline" size="lg">
+                <HugeiconsIcon icon={PencilEdit02Icon} size={16} />
+                Bearbeiten
+              </Button>
+              <Button onClick={() => setLoeschenBestaetigung(true)} variant="destructive" size="lg"
+                disabled={!loeschbar || loeschtGerade}
+                title={loeschbar ? undefined : 'Aus dieser Vorlage wurden bereits Buchungen erstellt – stattdessen pausieren.'}>
+                <HugeiconsIcon icon={Delete02Icon} size={16} />
+                Löschen
+              </Button>
+            </div>
+          </>
         )}
       </div>
     </div>
@@ -695,24 +780,25 @@ function VorlageDetail({
 // Hauptseite
 // ---------------------------------------------------------------------------
 
+type StatusFilter = 'aktiv' | 'faellig' | 'alle' | 'inaktiv'
+
 export default function BuchungsvorlagenPage() {
   const qc = useQueryClient()
   const navigate = useNavigate()
-  const { einstellungen } = useAnsicht()
-  const manuell = einstellungen.splitter === 'manuell'
-  const [splitterBreite, startSplitterDrag] = useSplitterBreite('buchungsvorlagen', 33)
+  const mxAuto = useMxAuto()
   const detailBreite = useDetailBreite('buchungsvorlagen')
+  const formularBreite = useDetailBreite('buchungsvorlagen-formular', 560, 'w-[36rem]')
   const [selId, setSelId] = useState<number | null>(null)
   const [formModus, setFormModus] = useState<'neu' | 'bearbeiten' | null>(null)
   const [suche, setSuche] = useState('')
-  const [aktivFilter, setAktivFilter] = useState<'alle' | 'aktiv' | 'inaktiv'>('aktiv')
-  const [modusFilter, setModusFilter] = useState<'' | 'direkt' | 'beleg'>('')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('aktiv')
+  const [modusFilter, setModusFilter] = useState<'alle' | Modus>('alle')
   const [buchungsBestaetigung, setBuchungsBestaetigung] = useState<{ id: number; warnung: boolean; datum: string; bezeichnung: string; vertrag: string | null } | null>(null)
   const [buchenBelegDateien, setBuchenBelegDateien] = useState<File[]>([])
   const [buchenBelegHochladen, setBuchenBelegHochladen] = useState(false)
   const [buchungsHinweis, setBuchungsHinweis] = useState<string | null>(null)  // Issue #497
 
-  const { data: vorlagen = [] } = useQuery({ queryKey: ['buchungsvorlagen'], queryFn: getBuchungsvorlagen })
+  const { data: vorlagen = [], isLoading } = useQuery({ queryKey: ['buchungsvorlagen'], queryFn: getBuchungsvorlagen })
   const { data: kategorien = [] } = useQuery({ queryKey: ['kategorien'], queryFn: () => getKategorien() })
   const { data: lieferanten = [] } = useQuery({ queryKey: ['lieferanten'], queryFn: getLieferanten })
   const { data: konten = [] } = useQuery({ queryKey: ['konten'], queryFn: getKonten })
@@ -721,19 +807,30 @@ export default function BuchungsvorlagenPage() {
   const kundenAuswahl = kundenListe.map(k => ({
     id: k.id!, name: k.firmenname || [k.vorname, k.nachname].filter(Boolean).join(' ') || `Kunde ${k.id}`,
   }))
+  const lieferantenAuswahl = lieferanten.map(l => ({ id: l.id!, name: l.firmenname }))
 
   const selVorlage = vorlagen.find(v => v.id === selId)
 
   const gefiltert = vorlagen.filter(v => {
-    if (suche && !v.bezeichnung.toLowerCase().includes(suche.toLowerCase()) &&
-      !v.lieferant_name?.toLowerCase().includes(suche.toLowerCase())) return false
-    if (aktivFilter === 'aktiv' && !v.aktiv) return false
-    if (aktivFilter === 'inaktiv' && v.aktiv) return false
-    if (modusFilter && v.modus !== modusFilter) return false
+    const s = suche.toLowerCase()
+    if (s && !v.bezeichnung.toLowerCase().includes(s) &&
+      !v.lieferant_name?.toLowerCase().includes(s) &&
+      !v.kunde_name?.toLowerCase().includes(s) &&
+      !v.kategorie_name?.toLowerCase().includes(s)) return false
+    if (statusFilter === 'aktiv' && !v.aktiv) return false
+    if (statusFilter === 'inaktiv' && v.aktiv) return false
+    if (statusFilter === 'faellig' && !(v.aktiv && istFaellig(v.naechstes_datum))) return false
+    if (modusFilter !== 'alle' && v.modus !== modusFilter) return false
     return true
   })
 
-  const faelligCount = vorlagen.filter(v => v.aktiv && istFaellig(v.naechstes_datum)).length
+  const aktive = vorlagen.filter(v => v.aktiv)
+  const faelligCount = aktive.filter(v => istFaellig(v.naechstes_datum)).length
+  const proMonat = (art: Art) => aktive
+    .filter(v => v.art === art)
+    .reduce((s, v) => s + (parseFloat(v.betrag) || 0) * INTERVALL_PRO_MONAT[v.intervall], 0)
+  const ausgabenProMonat = proMonat('Ausgabe')
+  const einnahmenProMonat = proMonat('Einnahme')
 
   function invalidieren() {
     qc.invalidateQueries({ queryKey: ['buchungsvorlagen'] })
@@ -743,18 +840,23 @@ export default function BuchungsvorlagenPage() {
 
   const createMut = useMutation({
     mutationFn: createBuchungsvorlage,
-    onSuccess: (v) => { invalidieren(); setFormModus(null); toast.success(`Buchungsvorlage „${v.bezeichnung}“ angelegt`) },
-    onError: (e: any) => toast.error('Buchungsvorlage konnte nicht angelegt werden', { description: e?.message }),
+    onSuccess: (v) => { invalidieren(); setFormModus(null); setSelId(v.id); toast.success(`Buchungsvorlage „${v.bezeichnung}“ angelegt`) },
+    onError: (e) => toast.error('Buchungsvorlage konnte nicht angelegt werden', { description: fehlertext(e) }),
   })
   const updateMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<BuchungsvorlageCreate> }) => updateBuchungsvorlage(id, data),
     onSuccess: (v) => { invalidieren(); setFormModus(null); toast.success(`Buchungsvorlage „${v.bezeichnung}“ gespeichert`) },
-    onError: (e: any) => toast.error('Buchungsvorlage konnte nicht gespeichert werden', { description: e?.message }),
+    onError: (e) => toast.error('Buchungsvorlage konnte nicht gespeichert werden', { description: fehlertext(e) }),
+  })
+  const aktivMut = useMutation({
+    mutationFn: ({ id, aktiv }: { id: number; aktiv: boolean }) => updateBuchungsvorlage(id, { aktiv }),
+    onSuccess: (v) => { invalidieren(); toast.success(`Buchungsvorlage „${v.bezeichnung}“ ${v.aktiv ? 'aktiviert' : 'pausiert'}`) },
+    onError: (e) => toast.error('Status konnte nicht geändert werden', { description: fehlertext(e) }),
   })
   const deleteMut = useMutation({
     mutationFn: deleteBuchungsvorlage,
     onSuccess: () => { invalidieren(); setSelId(null); toast.success('Buchungsvorlage gelöscht') },
-    onError: (e: any) => toast.error('Buchungsvorlage konnte nicht gelöscht werden', { description: e?.message }),
+    onError: (e) => toast.error('Buchungsvorlage konnte nicht gelöscht werden', { description: fehlertext(e) }),
   })
   const buchenMut = useMutation({
     mutationFn: ({ id, belegIds }: { id: number; belegIds: number[] }) => buchungAusfuehren(id, belegIds),
@@ -763,7 +865,7 @@ export default function BuchungsvorlagenPage() {
       if (eintrag.hinweis) setBuchungsHinweis(eintrag.hinweis)  // Issue #497: freie ig. Lieferung ab Stichtag
       toast.success(`Buchung ${eintrag.belegnr} aus Vorlage gebucht`)
     },
-    onError: (e: any) => toast.error('Buchung aus Vorlage fehlgeschlagen', { description: e?.message }),
+    onError: (e) => toast.error('Buchung aus Vorlage fehlgeschlagen', { description: fehlertext(e) }),
   })
 
   async function handleBuchenBestaetigen(id: number) {
@@ -788,18 +890,13 @@ export default function BuchungsvorlagenPage() {
   const belegUploadMut = useMutation({
     mutationFn: ({ id, datei }: { id: number; datei: File }) => uploadBuchungsvorlageBeleg(id, datei),
     onSuccess: () => { invalidieren(); toast.success('Beleg hochgeladen') },
-    onError: (e: any) => toast.error('Beleg konnte nicht hochgeladen werden', { description: e?.message }),
+    onError: (e) => toast.error('Beleg konnte nicht hochgeladen werden', { description: fehlertext(e) }),
   })
   const belegLoeschenMut = useMutation({
     mutationFn: deleteBuchungsvorlageBeleg,
     onSuccess: () => { invalidieren(); toast.success('Beleg entfernt') },
-    onError: (e: any) => toast.error('Beleg konnte nicht entfernt werden', { description: e?.message }),
+    onError: (e) => toast.error('Beleg konnte nicht entfernt werden', { description: fehlertext(e) }),
   })
-
-  function handleLoeschen(id: number, name: string) {
-    if (!confirm(`Vorlage „${name}" wirklich löschen?`)) return
-    deleteMut.mutate(id)
-  }
 
   function handleBuchen(id: number) {
     const v = vorlagen.find(v => v.id === id)
@@ -811,125 +908,284 @@ export default function BuchungsvorlagenPage() {
     })
   }
 
-  return (
-    <div className="flex min-h-full">
-      {/* Linke Spalte – Liste */}
-      <div
-        className={`${formModus ? (manuell ? 'shrink-0' : 'w-1/3 min-w-[260px] shrink-0') : 'flex-1'} flex flex-col border-e border-border min-w-0 overflow-hidden`}
-        style={formModus && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
-      >
+  function buchenAbbrechen() {
+    setBuchungsBestaetigung(null)
+    setBuchenBelegDateien([])
+  }
 
-        {/* Kopfzeile */}
-        <div className="px-4 pt-8 pb-4">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-5xl font-normal tracking-tight text-foreground">Buchungsvorlagen</h1>
-              {faelligCount > 0 && (
-                <p className="text-xs text-orange-600 dark:text-orange-400 font-medium mt-0.5">
-                  ⚠️ {faelligCount} Vorlage{faelligCount > 1 ? 'n' : ''} fällig
-                </p>
+  const spalten: TableColumn<Buchungsvorlage>[] = [
+    {
+      key: 'bezeichnung',
+      header: 'Bezeichnung',
+      sortable: true,
+      verticalAlign: 'middle',
+      sortValue: (v) => v.bezeichnung.toLowerCase(),
+      cell: (v) => {
+        const neben = v.lieferant_name ?? v.kunde_name ?? v.kategorie_name
+        return (
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-medium text-foreground">{v.bezeichnung}</span>
+              {v.beleg_name && (
+                <span title="Vertrag hinterlegt" className="text-muted-foreground">
+                  <HugeiconsIcon icon={Attachment01Icon} size={14} />
+                </span>
               )}
             </div>
-            <Button onClick={() => { setFormModus('neu'); setSelId(null) }}
-              className="shrink-0">
+            <span className="text-xs text-muted-foreground">
+              {neben ?? 'Keine Kategorie'}
+              {v.lieferant_name && v.kategorie_name ? ` · ${v.kategorie_name}` : ''}
+            </span>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'art',
+      header: 'Art',
+      width: '8rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      collapsePriority: 2,
+      sortValue: (v) => v.art,
+      cell: (v) => (
+        <div className="flex flex-col items-start gap-1">
+          <ArtBadge art={v.art} />
+          <ModusBadge modus={v.modus} />
+        </div>
+      ),
+    },
+    {
+      key: 'intervall',
+      header: 'Intervall',
+      width: '8rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      collapsePriority: 1,
+      sortValue: (v) => INTERVALL_PRO_MONAT[v.intervall],
+      cell: (v) => <span className="text-muted-foreground">{INTERVALL_LABEL[v.intervall]}</span>,
+    },
+    {
+      key: 'naechstes_datum',
+      header: 'Nächste Fälligkeit',
+      width: '10rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      sortValue: (v) => v.naechstes_datum,
+      cell: (v) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-foreground tabular-nums">{fmt(v.naechstes_datum)}</span>
+          <FaelligBadge vorlage={v} />
+        </div>
+      ),
+    },
+    {
+      key: 'betrag',
+      header: 'Betrag',
+      width: '8rem',
+      align: 'right',
+      sortable: true,
+      verticalAlign: 'middle',
+      sortValue: (v) => parseFloat(v.betrag) || 0,
+      hint: 'brutto bzw. netto je nach Vorlage',
+      cell: (v) => {
+        const n = parseFloat(v.betrag)
+        if (!n) return <span className="italic text-muted-foreground">variabel</span>
+        return (
+          <span className={cn('font-medium tabular-nums', v.art === 'Einnahme' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>
+            {euro(n)}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '6.5rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      collapsePriority: 3,
+      sortValue: (v) => (v.aktiv ? 0 : 1),
+      cell: (v) => (
+        <Badge size="sm" shape="rounded" variant={v.aktiv ? 'success' : 'secondary'}>{v.aktiv ? 'Aktiv' : 'Pausiert'}</Badge>
+      ),
+    },
+    {
+      key: 'aktion',
+      header: '',
+      width: '8.5rem',
+      align: 'right',
+      verticalAlign: 'middle',
+      cell: (v) => v.modus === 'direkt' ? (
+        <Button variant="outline" size="xs" disabled={!parseFloat(v.betrag)}
+          title={parseFloat(v.betrag) ? 'Journal-Eintrag aus dieser Vorlage erstellen' : 'Betrag ist variabel'}
+          onClick={(e) => { e.stopPropagation(); handleBuchen(v.id) }}>
+          <HugeiconsIcon icon={BookOpen01Icon} size={14} />
+          Jetzt buchen
+        </Button>
+      ) : (
+        <Button variant="outline" size="xs" title="Eingangsrechnung erfassen"
+          onClick={(e) => { e.stopPropagation(); navigate(`/rechnungen?typ=eingang&vorlage=${v.id}`) }}>
+          <HugeiconsIcon icon={Invoice01Icon} size={14} />
+          Rechnung erfassen
+        </Button>
+      ),
+    },
+  ]
+
+  return (
+    <div className="flex min-h-full">
+      <div className={cn('flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col', mxAuto)}>
+        <div className="shrink-0 px-6 pt-8 pb-6">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-5xl font-normal tracking-tight text-foreground">Buchungsvorlagen</h1>
+                {faelligCount > 0 && (
+                  <Badge size="md" shape="rounded" variant="warning">
+                    <HugeiconsIcon icon={Alert02Icon} strokeWidth={1.75} />
+                    {faelligCount} Vorlage{faelligCount > 1 ? 'n' : ''} fällig
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">Wiederkehrende Einnahmen und Ausgaben – Daueraufträge, Abos, Mieten</p>
+            </div>
+            <Button size="lg" onClick={() => { setFormModus('neu'); setSelId(null) }}>
               + Neue Vorlage
             </Button>
           </div>
 
-          <input data-search-input value={suche} onChange={e => setSuche(e.target.value)}
-            placeholder="Suche…" className="w-full border border-border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground mb-2" />
-
-          <div className="flex gap-2">
-            <SelectFeld value={aktivFilter} onChange={e => setAktivFilter(e.target.value as 'alle' | 'aktiv' | 'inaktiv')}
-              className="flex-1 border border-border rounded-lg px-2 py-1.5 text-xs focus:outline-none dark:bg-input/30 dark:text-foreground">
-              <option value="aktiv">Nur aktive</option>
-              <option value="alle">Alle</option>
-              <option value="inaktiv">Nur inaktive</option>
-            </SelectFeld>
-            <SelectFeld value={modusFilter} onChange={e => setModusFilter(e.target.value as '' | 'direkt' | 'beleg')}
-              className="flex-1 border border-border rounded-lg px-2 py-1.5 text-xs focus:outline-none dark:bg-input/30 dark:text-foreground">
-              <option value="">Alle Modi</option>
-              <option value="direkt">⚡ Direkt</option>
-              <option value="beleg">📄 Beleg</option>
-            </SelectFeld>
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentTabs<StatusFilter>
+              value={statusFilter}
+              onChange={setStatusFilter}
+              aria-label="Status"
+              tabs={[
+                { value: 'aktiv', label: 'Aktiv', icon: CheckmarkCircle02Icon },
+                { value: 'faellig', label: faelligCount ? `Fällig (${faelligCount})` : 'Fällig', icon: Alert02Icon },
+                { value: 'inaktiv', label: 'Pausiert', icon: PauseCircleIcon },
+                { value: 'alle', label: 'Alle', icon: GridViewIcon },
+              ]}
+            />
+            <SegmentTabs<'alle' | Modus>
+              value={modusFilter}
+              onChange={setModusFilter}
+              aria-label="Modus"
+              tabs={[
+                { value: 'alle', label: 'Alle Modi', icon: GridViewIcon },
+                { value: 'direkt', label: 'Direkt', icon: FlashIcon },
+                { value: 'beleg', label: 'Beleg', icon: Invoice01Icon },
+              ]}
+            />
+            <div className="relative min-w-48 flex-1">
+              <HugeiconsIcon icon={Search01Icon} size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                data-search-input
+                type="search"
+                value={suche}
+                onChange={e => setSuche(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Escape' && suche) { e.stopPropagation(); setSuche('') } }}
+                placeholder="Bezeichnung, Lieferant, Kunde, Kategorie …"
+                aria-label="Buchungsvorlagen durchsuchen"
+                className="h-9 pl-9"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Liste */}
-        <div className={`p-4 grid gap-4 content-start ${formModus ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
-          {gefiltert.length === 0 && (
-            <div className="col-span-full text-center py-12 text-muted-foreground">
-              <p className="text-3xl mb-2">📒</p>
-              <p className="text-sm">{vorlagen.length === 0 ? 'Noch keine Buchungsvorlagen angelegt' : 'Keine Vorlagen gefunden'}</p>
-            </div>
-          )}
-          {gefiltert.map(v => (
-            <div key={v.id}
-              onClick={() => { setSelId(v.id); setFormModus(null) }}
-              className={`cursor-pointer rounded-xl transition-all ${selId === v.id ? 'ring-2 ring-blue-500' : ''}`}>
-              <VorlageKarte
-                vorlage={v}
-                onBuchen={() => handleBuchen(v.id)}
-                onEingangsrechnung={() => navigate(`/rechnungen?typ=eingang&vorlage=${v.id}`)}
-              />
-            </div>
-          ))}
+        <div className="space-y-4 px-6 pb-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <TitleCard heading="Aktive Vorlagen" headingAs="h2" contentClassName="px-4 py-3">
+              <p className="text-2xl leading-none font-semibold tracking-tight tabular-nums">{aktive.length}</p>
+              <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">von {vorlagen.length} insgesamt</p>
+            </TitleCard>
+            <TitleCard heading="Fällig" headingAs="h2" contentClassName="px-4 py-3">
+              <p className={cn('text-2xl leading-none font-semibold tracking-tight tabular-nums', faelligCount > 0 && 'text-amber-600 dark:text-amber-400')}>{faelligCount}</p>
+              <p className="mt-1.5 text-xs text-muted-foreground">heute oder früher fällig</p>
+            </TitleCard>
+            <TitleCard heading="Ausgaben pro Monat" headingAs="h2" contentClassName="px-4 py-3">
+              <p className="text-2xl leading-none font-semibold tracking-tight tabular-nums">{euro(ausgabenProMonat)}</p>
+              <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">Einnahmen {euro(einnahmenProMonat)} · Ø, ohne variable</p>
+            </TitleCard>
+          </div>
+
+          <DataTable<Buchungsvorlage>
+            data={gefiltert}
+            columns={spalten}
+            getRowId={(v) => String(v.id)}
+            rowSizing="content"
+            autoHeight
+            height={320}
+            loading={isLoading}
+            defaultSort={{ key: 'naechstes_datum', direction: 'asc' }}
+            onRowClick={(v) => { setSelId(v.id); setFormModus(null) }}
+            getRowClassName={(v) => cn(
+              selId === v.id && !formModus && 'bg-muted hover:bg-muted',
+              !v.aktiv && 'opacity-60',
+            )}
+            emptyState={
+              vorlagen.length === 0 ? (
+                <div className="p-8 text-center">
+                  <p className="text-sm font-medium text-foreground">Noch keine Buchungsvorlagen angelegt</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Lege Vorlagen für Miete, Abos oder Daueraufträge an und buche sie mit einem Klick.</p>
+                </div>
+              ) : (
+                <p className="p-8 text-center text-sm text-muted-foreground">Keine Vorlagen gefunden.</p>
+              )
+            }
+          />
         </div>
       </div>
 
-      {formModus && manuell && (
-        <div
-          className="w-1 shrink-0 bg-muted hover:bg-indigo-400 dark:hover:bg-indigo-500 cursor-col-resize transition-colors select-none"
-          onMouseDown={startSplitterDrag}
-        />
-      )}
-
-      {/* Rechte Spalte – Formular */}
       {formModus && (
-        <div className="flex-1 border-l border-border overflow-y-auto p-6 sticky top-0 self-start max-h-[calc(100svh-3.5rem)]">
-          {formModus === 'neu' && (
-            <>
-              <h2 className="text-base font-semibold text-foreground mb-5">Neue Vorlage</h2>
-              <VorlageFormular
-                kategorien={kategorien as { id: number; name: string; kontenart: string }[]}
-                lieferanten={lieferanten.map(l => ({ id: l.id!, name: l.firmenname }))}
-                konten={kontenAuswahl}
-                kunden={kundenAuswahl}
-                onSave={d => createMut.mutate(d)}
-                onAbbrechen={() => setFormModus(null)}
-              />
-            </>
-          )}
-          {formModus === 'bearbeiten' && selVorlage && (
-            <>
-              <h2 className="text-base font-semibold text-foreground mb-5">Vorlage bearbeiten</h2>
-              <VorlageFormular
-                initial={selVorlage}
-                kategorien={kategorien as { id: number; name: string; kontenart: string }[]}
-                lieferanten={lieferanten.map(l => ({ id: l.id!, name: l.firmenname }))}
-                konten={kontenAuswahl}
-                kunden={kundenAuswahl}
-                onSave={d => updateMut.mutate({ id: selVorlage.id, data: d })}
-                onAbbrechen={() => setFormModus(null)}
-              />
-            </>
-          )}
-        </div>
+        <SeitenPanel breite={formularBreite}>
+          <div className="min-h-0 flex-1 overflow-auto">
+            <div className="flex items-center justify-between px-6 pt-6 pb-2">
+              <h3 className="text-2xl font-normal tracking-tight text-foreground">
+                {formModus === 'neu' ? 'Neue Vorlage' : 'Vorlage bearbeiten'}
+              </h3>
+              <ShadcnButton onClick={() => setFormModus(null)} variant="ghost" size="icon" aria-label="Schließen">
+                <XIcon />
+              </ShadcnButton>
+            </div>
+            <div className="p-6 pt-4">
+              {(formModus === 'neu' || selVorlage) && (
+                <VorlageFormular
+                  key={formModus === 'bearbeiten' ? selVorlage?.id : 'neu'}
+                  initial={formModus === 'bearbeiten' ? selVorlage : undefined}
+                  kategorien={kategorien as { id: number; name: string; kontenart: string }[]}
+                  lieferanten={lieferantenAuswahl}
+                  konten={kontenAuswahl}
+                  kunden={kundenAuswahl}
+                  onSave={d => formModus === 'bearbeiten' && selVorlage
+                    ? updateMut.mutateAsync({ id: selVorlage.id, data: d })
+                    : createMut.mutateAsync(d)}
+                  onAbbrechen={() => setFormModus(null)}
+                />
+              )}
+            </div>
+          </div>
+        </SeitenPanel>
       )}
 
-      {/* Rechte Spalte – Detail (schmal) */}
-      {formModus === null && selVorlage && <DetailTrennlinie detail={detailBreite} />}
-      {formModus === null && selVorlage && (
-        <div style={detailBreite.style} className={`${detailBreite.breiteKlasse} shrink-0 border-l border-border overflow-y-auto p-6`}>
-          <VorlageDetail
-            vorlage={selVorlage}
-            onBearbeiten={() => setFormModus('bearbeiten')}
-            onLoeschen={() => handleLoeschen(selVorlage.id, selVorlage.bezeichnung)}
-            onBuchen={() => handleBuchen(selVorlage.id)}
-            onBelegUpload={f => belegUploadMut.mutate({ id: selVorlage.id, datei: f })}
-            onBelegLoeschen={() => belegLoeschenMut.mutate(selVorlage.id)}
-          />
-        </div>
+      {!formModus && selVorlage && (
+        <SeitenPanel breite={detailBreite} className="shrink-0">
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <VorlageDetail
+              key={selVorlage.id}
+              vorlage={selVorlage}
+              onBearbeiten={() => setFormModus('bearbeiten')}
+              onLoeschen={() => deleteMut.mutate(selVorlage.id)}
+              loeschtGerade={deleteMut.isPending}
+              onBuchen={() => handleBuchen(selVorlage.id)}
+              onAktivUmschalten={() => aktivMut.mutate({ id: selVorlage.id, aktiv: !selVorlage.aktiv })}
+              schaltetGerade={aktivMut.isPending}
+              onBelegUpload={f => belegUploadMut.mutate({ id: selVorlage.id, datei: f })}
+              onBelegLoeschen={() => belegLoeschenMut.mutate(selVorlage.id)}
+              onClose={() => setSelId(null)}
+            />
+          </div>
+        </SeitenPanel>
       )}
 
       {buchungsHinweis && (
@@ -940,9 +1196,7 @@ export default function BuchungsvorlagenPage() {
       {buchungsBestaetigung && (
         <Dialog
           open
-          onOpenChange={(open) => {
-            if (!open && !buchenBelegHochladen) { setBuchungsBestaetigung(null); setBuchenBelegDateien([]) }
-          }}
+          onOpenChange={(open) => { if (!open && !buchenBelegHochladen) buchenAbbrechen() }}
         >
           <DialogContent
             className="sm:max-w-md p-6 block"
@@ -950,46 +1204,28 @@ export default function BuchungsvorlagenPage() {
             aria-describedby={undefined}
             onInteractOutside={(e) => e.preventDefault()}
           >
+            <DialogTitle className="mb-2">
+              {buchungsBestaetigung.warnung ? 'Vorlage noch nicht fällig' : 'Jetzt buchen?'}
+            </DialogTitle>
             {buchungsBestaetigung.warnung ? (
-              <>
-                <div className="flex items-start gap-3 mb-4">
-                  <span className="text-2xl shrink-0">⚠️</span>
-                  <div>
-                    <DialogTitle className="mb-1">Vorlage noch nicht fällig</DialogTitle>
-                    <p className="text-sm text-muted-foreground">
-                      <span className="font-medium">„{buchungsBestaetigung.bezeichnung}"</span> wurde bereits gebucht und ist erst am{' '}
-                      <span className="font-medium text-orange-600 dark:text-orange-400">{fmt(buchungsBestaetigung.datum)}</span> wieder fällig.
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-2">Trotzdem jetzt buchen?</p>
-                  </div>
-                </div>
-                <BelegDropzone dateien={buchenBelegDateien} onChange={setBuchenBelegDateien} vertrag={buchungsBestaetigung.vertrag} />
-                <div className="flex gap-3 justify-end mt-4">
-                  <Button variant="outline" size="lg" onClick={() => { setBuchungsBestaetigung(null); setBuchenBelegDateien([]) }}>
-                    Abbrechen
-                  </Button>
-                  <Button size="lg" onClick={() => handleBuchenBestaetigen(buchungsBestaetigung.id)} disabled={buchenBelegHochladen}>
-                    {buchenBelegHochladen ? 'Beleg wird hochgeladen…' : 'Trotzdem buchen'}
-                  </Button>
-                </div>
-              </>
+              <Hinweis ton="warnung">
+                <span className="font-medium">„{buchungsBestaetigung.bezeichnung}“</span> wurde bereits gebucht und ist erst am{' '}
+                <span className="font-medium tabular-nums">{fmt(buchungsBestaetigung.datum)}</span> wieder fällig. Trotzdem jetzt buchen?
+              </Hinweis>
             ) : (
-              <>
-                <DialogTitle className="mb-2">Jetzt buchen?</DialogTitle>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Erstellt einen Journal-Eintrag für <span className="font-medium">„{buchungsBestaetigung.bezeichnung}"</span> und rückt das Datum um ein Intervall vor.
-                </p>
-                <BelegDropzone dateien={buchenBelegDateien} onChange={setBuchenBelegDateien} vertrag={buchungsBestaetigung.vertrag} />
-                <div className="flex gap-3 justify-end mt-4">
-                  <Button variant="outline" size="lg" onClick={() => { setBuchungsBestaetigung(null); setBuchenBelegDateien([]) }}>
-                    Abbrechen
-                  </Button>
-                  <Button size="lg" onClick={() => handleBuchenBestaetigen(buchungsBestaetigung.id)} disabled={buchenBelegHochladen}>
-                    {buchenBelegHochladen ? 'Beleg wird hochgeladen…' : 'Jetzt buchen'}
-                  </Button>
-                </div>
-              </>
+              <p className="text-sm text-muted-foreground">
+                Erstellt einen Journal-Eintrag für <span className="font-medium text-foreground">„{buchungsBestaetigung.bezeichnung}“</span> und rückt das Datum um ein Intervall vor.
+              </p>
             )}
+            <BelegDropzone dateien={buchenBelegDateien} onChange={setBuchenBelegDateien} vertrag={buchungsBestaetigung.vertrag} />
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="outline" size="lg" onClick={buchenAbbrechen} disabled={buchenBelegHochladen}>
+                Abbrechen
+              </Button>
+              <Button size="lg" onClick={() => handleBuchenBestaetigen(buchungsBestaetigung.id)} loading={buchenBelegHochladen}>
+                {buchenBelegHochladen ? 'Beleg wird hochgeladen…' : buchungsBestaetigung.warnung ? 'Trotzdem buchen' : 'Jetzt buchen'}
+              </Button>
+            </div>
           </DialogContent>
         </Dialog>
       )}
