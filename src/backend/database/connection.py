@@ -155,6 +155,30 @@ def _ermittle_aktives_profil_verzeichnis(base_dir: Path) -> Path:
 if os.name == "posix":
     os.umask(0o077)
 
+def _lade_dev_env(datei: Path) -> None:
+    """Liest KEY=WERT-Zeilen aus der .env im Repo-Wurzelordner, damit der Dev-Datenordner
+    auch bei `uv run uvicorn …` oder einem händischen Start greift, nicht nur über
+    scripts/dev-start.sh. Schon gesetzte Variablen haben Vorrang; ~ wird aufgelöst."""
+    try:
+        zeilen = datei.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for zeile in zeilen:
+        zeile = zeile.strip()
+        if not zeile or zeile.startswith("#") or "=" not in zeile:
+            continue
+        schluessel, wert = (t.strip() for t in zeile.split("=", 1))
+        if schluessel.startswith("export "):
+            schluessel = schluessel[len("export "):].strip()
+        wert = wert.strip('"').strip("'")
+        if schluessel and not os.environ.get(schluessel):
+            os.environ[schluessel] = os.path.expanduser(wert)
+
+
+# Nur aus dem Quellcode – der ausgelieferte Sidecar (PyInstaller) liest keine .env.
+if not getattr(sys, "frozen", False):
+    _lade_dev_env(Path(__file__).resolve().parents[3] / ".env")
+
 # Plattformübergreifender Basis-Datenpfad (unverändert wie bisher)
 _BASE_DIR_ROH = _resolve_app_data_dir(platform.system(), Path.home())
 _BASE_DIR_ROH.mkdir(parents=True, exist_ok=True)
@@ -162,8 +186,10 @@ if not getattr(sys, "frozen", False) and not os.environ.get("RECHNUNGSFEE_DATA_D
     # Aus dem Quellcode gestartet, aber ohne eigenen Datenordner: das sind die echten Daten
     # der installierten App. Kein Abbruch (Tests/Skripte), aber deutlich sichtbar.
     print(f"[WARNUNG] Backend läuft aus dem Quellcode mit den Daten der installierten App: "
-          f"{_BASE_DIR_ROH} – für die Entwicklung scripts/dev-start.sh nutzen oder "
-          f"RECHNUNGSFEE_DATA_DIR setzen.")
+          f"{_BASE_DIR_ROH} – für die Entwicklung RECHNUNGSFEE_DATA_DIR in der .env im "
+          f"Repo-Wurzelordner setzen.")
+elif not getattr(sys, "frozen", False):
+    print(f"[Dev] Datenordner: {_BASE_DIR_ROH}")
 if os.name == "posix":
     try:
         _BASE_DIR_ROH.chmod(0o700)

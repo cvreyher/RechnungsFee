@@ -54,8 +54,22 @@ else
 fi
 export RECHNUNGSFEE_TOKEN
 
+# Lokale Einstellungen aus .env im Repo (nicht committet). Schon gesetzte Variablen aus der
+# Shell haben Vorrang.
+if [ -f "$REPO_ROOT/.env" ]; then
+    while IFS='=' read -r schluessel wert; do
+        case "$schluessel" in ''|\#*) continue ;; esac
+        schluessel="$(echo "$schluessel" | tr -d '[:space:]')"
+        wert="${wert%\"}"; wert="${wert#\"}"
+        case "$wert" in "~"|"~/"*) wert="$HOME${wert#\~}" ;; esac
+        if [ -z "${!schluessel:-}" ]; then
+            export "$schluessel=$wert"
+        fi
+    done < "$REPO_ROOT/.env"
+fi
+
 # Eigener Datenordner für die Entwicklung – sonst nutzt das Backend die Datenbank der
-# installierten App (database/connection.py). Von außen überschreibbar.
+# installierten App (database/connection.py). Standard ohne .env: .dev-data/ im Repo.
 export RECHNUNGSFEE_DATA_DIR="${RECHNUNGSFEE_DATA_DIR:-$REPO_ROOT/.dev-data}"
 echo "[dev-start] Datenordner: $RECHNUNGSFEE_DATA_DIR"
 
