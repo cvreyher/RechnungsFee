@@ -25,10 +25,10 @@ export function InventurlistePage() {
 
   return (
     <div className={`max-w-3xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-1">
+      <h1 className="text-2xl font-bold text-foreground mb-1">
         Inventurliste
       </h1>
-      <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+      <p className="text-sm text-foreground mb-6">
         Bestand und Wert aller Artikel mit aktiver Lagerführung zum gewählten Stichtag – als Nachweis für die Inventur (§240 HGB).
         Zeigt immer den aktuellen Bestand, keine rückwirkende Bestandshistorie.
       </p>

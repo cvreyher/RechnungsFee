@@ -1,9 +1,7 @@
-import type { FormEventHandler, ReactNode } from 'react'
-import { Button } from '@/components/ui/button'
-
-export const feldKlasse = 'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/50'
-export const labelKlasse = 'block text-sm font-medium text-foreground mb-1'
-export const fehlerKlasse = 'text-red-500 text-xs mt-1'
+import type { ComponentProps, FormEventHandler, ReactNode } from 'react'
+import { Button } from '@/components/button/components/button'
+import { FieldGroup } from '@/components/ui/field'
+import { SelectContent } from '@/components/ui/select'
 
 type Props = {
   onSubmit: FormEventHandler<HTMLFormElement>
@@ -21,19 +19,24 @@ type Props = {
 export function SchrittFormular({ onSubmit, onBack, zurueckText = '← Zurück', weiterText = 'Weiter →', isLoading, children }: Props) {
   return (
     <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
-      <div className="-m-1 min-h-0 flex-1 space-y-5 overflow-y-auto p-1">
+      <FieldGroup className="-m-1 min-h-0 flex-1 overflow-y-auto p-1" style={{ viewTransitionName: 'setup-schritt' }}>
         {children}
-      </div>
+      </FieldGroup>
       <div className="flex shrink-0 items-center justify-between pt-5">
         {onBack ? (
           <Button type="button" variant="ghost" size="lg" onClick={onBack}>
             {zurueckText}
           </Button>
         ) : <span />}
-        <Button type="submit" size="lg" className="px-4" disabled={isLoading}>
+        <Button type="submit" size="lg" className="px-4" loading={isLoading}>
           {weiterText}
         </Button>
       </div>
     </form>
   )
+}
+
+/** Das Dropdown wird in den <body> portiert und verlöre sonst das dunkle Setup-Theme. */
+export function SetupSelectContent(props: ComponentProps<typeof SelectContent>) {
+  return <SelectContent data-theme="dark" position="popper" {...props} />
 }

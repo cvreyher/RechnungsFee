@@ -255,8 +255,8 @@ export function ProfilePage() {
   return (
     <div className={`p-6 max-w-2xl ${mxAuto} space-y-6`}>
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Profile</h1>
-        <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">
+        <h1 className="text-2xl font-bold text-foreground">Profile</h1>
+        <p className="text-foreground mt-1 text-sm">
           Mehrere Firmen oder Tätigkeiten getrennt in derselben Installation führen – jedes Profil hat eine
           eigene Datenbank, eigene Belege und eigene Backups. Es findet keine automatische Zusammenrechnung
           von Umsätzen über Profile hinweg statt (z. B. für die §19-Kleinunternehmergrenze oder die UStVA) –

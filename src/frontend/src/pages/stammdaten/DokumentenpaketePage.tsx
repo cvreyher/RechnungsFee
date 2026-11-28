@@ -354,8 +354,8 @@ export function DokumentenpaketePage() {
   return (
     <div className={`p-6 max-w-3xl ${mxAuto} space-y-6`}>
       <div>
-        <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-1">Dokumentenpakete</h1>
-        <p className="text-slate-500 dark:text-slate-400 text-sm">
+        <h1 className="text-2xl font-bold text-foreground mb-1">Dokumentenpakete</h1>
+        <p className="text-foreground text-sm">
           Gruppen von Anhängen für Angebote, Aufträge, Rechnungen und Proforma-Rechnungen – z.B. Gruppe „B2B" mit AGB, Datenschutzerklärung und Leistungsverzeichnis.
         </p>
       </div>

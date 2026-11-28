@@ -8,7 +8,7 @@ export interface AnsichtEinstellungen {
 }
 
 const STORAGE_KEY = 'ansicht_einstellungen'
-const DEFAULTS: AnsichtEinstellungen = { ausrichtung: 'links', splitter: 'auto', farbschema: 'system', menueFarben: false }
+const DEFAULTS: AnsichtEinstellungen = { ausrichtung: 'zentriert', splitter: 'auto', farbschema: 'system', menueFarben: false }
 
 export function applyTheme(farbschema: 'system' | 'hell' | 'dunkel') {
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches

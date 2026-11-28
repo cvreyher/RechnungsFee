@@ -27,6 +27,7 @@ export default defineConfig([
       'src/components/card/**/*.tsx',
       'src/components/tooltip/**/*.tsx',
       'src/components/shimmer/**/*.tsx',
+      'src/components/button/**/*.tsx',
     ],
     rules: { 'react-refresh/only-export-components': 'off' },
   },

@@ -2,10 +2,11 @@ import { useRef, useState } from 'react'
 import { isTauri, uploadBackupWiederherstellen } from '../api/client'
 import { FileZipIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 import { TitleCard } from '@/components/card/components/title-card'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 
-const inputCls = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
 
 /**
  * ZIP-Backup hochladen und wiederherstellen (.zip oder verschlüsseltes .zip.enc) – volle
@@ -111,30 +112,31 @@ export function BackupZipWiederherstellen() {
           </div>
 
           {istVerschluesselt && (
-            <div className="space-y-1">
-              <label className="block text-sm font-medium text-foreground">
-                Backup-Passwort <span className="text-red-500">*</span>
-              </label>
-              <div className="relative max-w-sm">
-                <input
+            <Field className="max-w-sm">
+              <FieldLabel htmlFor="backup-passwort">
+                Backup-Passwort <span className="text-destructive">*</span>
+              </FieldLabel>
+              <div className="relative">
+                <Input
+                  id="backup-passwort"
                   type={zeigPasswort ? 'text' : 'password'}
                   value={passwort}
                   onChange={e => setPasswort(e.target.value)}
                   placeholder="Passwort das beim Backup gesetzt wurde"
-                  className={`${inputCls} pr-24`}
+                  className="pr-24"
                 />
                 <Button type="button" variant="ghost" size="xs" onClick={() => setZeigPasswort(z => !z)}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground">
+                  className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground">
                   {zeigPasswort ? 'Verbergen' : 'Anzeigen'}
                 </Button>
               </div>
-            </div>
+            </Field>
           )}
 
           {fehler && <p className="text-sm text-red-600 dark:text-red-400">{fehler}</p>}
 
-          <Button type="button" variant="destructive" size="lg" className="px-4" onClick={wiederherstellen} disabled={!kannWiederherstellen || status === 'uploading'}>
-            {status === 'uploading' ? 'Wird verarbeitet…' : 'Backup hochladen und vorbereiten'}
+          <Button type="button" variant="destructive" size="lg" className="px-4" onClick={wiederherstellen} disabled={!kannWiederherstellen} loading={status === 'uploading'}>
+            Backup hochladen und vorbereiten
           </Button>
         </div>
       )}

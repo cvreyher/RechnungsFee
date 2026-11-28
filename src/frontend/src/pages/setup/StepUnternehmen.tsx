@@ -2,7 +2,9 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Unternehmen } from '../../api/client'
-import { SchrittFormular, feldKlasse, fehlerKlasse, labelKlasse } from './SchrittFormular'
+import { SchrittFormular } from './SchrittFormular'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 
 // Erlaubte Zeichen für ZUGFeRD/XRechnung: keine XML-Steuerzeichen (außer Tab, LF, CR)
 const xmlSauber = (label: string) =>
@@ -36,6 +38,8 @@ type Props = {
   defaultValues?: Partial<Unternehmen>
 }
 
+const Pflicht = () => <span className="text-destructive">*</span>
+
 export function StepUnternehmen({ onNext, onBack, defaultValues }: Props) {
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -50,55 +54,53 @@ export function StepUnternehmen({ onNext, onBack, defaultValues }: Props) {
     },
   })
 
-  const pflicht = <span className="text-red-500">*</span>
-
   return (
     <SchrittFormular onSubmit={handleSubmit((data) => onNext(data))} onBack={onBack}>
-      <div>
-        <label className={labelKlasse}>Firmen- oder Tätigkeitsname</label>
-        <input {...register('firmenname')} placeholder="z.B. Maria Muster Webdesign" className={feldKlasse} />
+      <Field data-invalid={!!errors.firmenname}>
+        <FieldLabel htmlFor="setup-firmenname">Firmen- oder Tätigkeitsname</FieldLabel>
+        <Input id="setup-firmenname" {...register('firmenname')} placeholder="z.B. Maria Muster Webdesign" aria-invalid={!!errors.firmenname} />
         {errors.firmenname
-          ? <p className={fehlerKlasse}>{errors.firmenname.message}</p>
-          : <p className="text-xs text-muted-foreground mt-1">Firmenname <span className="font-medium">oder</span> Vor- und Nachname ist erforderlich – beides zusammen möglich.</p>}
-      </div>
+          ? <FieldError errors={[errors.firmenname]} />
+          : <FieldDescription>Firmenname <span className="font-medium">oder</span> Vor- und Nachname ist erforderlich – beides zusammen möglich.</FieldDescription>}
+      </Field>
 
       <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className={labelKlasse}>Vorname</label>
-          <input {...register('vorname')} placeholder="Maria" className={feldKlasse} />
-          {errors.vorname && <p className={fehlerKlasse}>{errors.vorname.message}</p>}
-        </div>
-        <div>
-          <label className={labelKlasse}>Nachname</label>
-          <input {...register('nachname')} placeholder="Muster" className={feldKlasse} />
-          {errors.nachname && <p className={fehlerKlasse}>{errors.nachname.message}</p>}
-        </div>
+        <Field data-invalid={!!errors.vorname}>
+          <FieldLabel htmlFor="setup-vorname">Vorname</FieldLabel>
+          <Input id="setup-vorname" {...register('vorname')} placeholder="Maria" aria-invalid={!!errors.vorname} />
+          <FieldError errors={[errors.vorname]} />
+        </Field>
+        <Field data-invalid={!!errors.nachname}>
+          <FieldLabel htmlFor="setup-nachname">Nachname</FieldLabel>
+          <Input id="setup-nachname" {...register('nachname')} placeholder="Muster" aria-invalid={!!errors.nachname} />
+          <FieldError errors={[errors.nachname]} />
+        </Field>
       </div>
 
       <div className="grid grid-cols-4 gap-4">
-        <div className="col-span-3">
-          <label className={labelKlasse}>Straße {pflicht}</label>
-          <input {...register('strasse')} placeholder="Musterstraße" className={feldKlasse} />
-          {errors.strasse && <p className={fehlerKlasse}>{errors.strasse.message}</p>}
-        </div>
-        <div>
-          <label className={labelKlasse}>Nr. {pflicht}</label>
-          <input {...register('hausnummer')} placeholder="1a" className={feldKlasse} />
-          {errors.hausnummer && <p className={fehlerKlasse}>{errors.hausnummer.message}</p>}
-        </div>
+        <Field className="col-span-3" data-invalid={!!errors.strasse}>
+          <FieldLabel htmlFor="setup-strasse">Straße <Pflicht /></FieldLabel>
+          <Input id="setup-strasse" {...register('strasse')} placeholder="Musterstraße" aria-invalid={!!errors.strasse} />
+          <FieldError errors={[errors.strasse]} />
+        </Field>
+        <Field data-invalid={!!errors.hausnummer}>
+          <FieldLabel htmlFor="setup-hausnummer">Nr. <Pflicht /></FieldLabel>
+          <Input id="setup-hausnummer" {...register('hausnummer')} placeholder="1a" aria-invalid={!!errors.hausnummer} />
+          <FieldError errors={[errors.hausnummer]} />
+        </Field>
       </div>
 
       <div className="grid grid-cols-4 gap-4">
-        <div>
-          <label className={labelKlasse}>PLZ {pflicht}</label>
-          <input {...register('plz')} placeholder="12345" className={feldKlasse} />
-          {errors.plz && <p className={fehlerKlasse}>{errors.plz.message}</p>}
-        </div>
-        <div className="col-span-3">
-          <label className={labelKlasse}>Ort {pflicht}</label>
-          <input {...register('ort')} placeholder="Berlin" className={feldKlasse} />
-          {errors.ort && <p className={fehlerKlasse}>{errors.ort.message}</p>}
-        </div>
+        <Field data-invalid={!!errors.plz}>
+          <FieldLabel htmlFor="setup-plz">PLZ <Pflicht /></FieldLabel>
+          <Input id="setup-plz" {...register('plz')} placeholder="12345" aria-invalid={!!errors.plz} />
+          <FieldError errors={[errors.plz]} />
+        </Field>
+        <Field className="col-span-3" data-invalid={!!errors.ort}>
+          <FieldLabel htmlFor="setup-ort">Ort <Pflicht /></FieldLabel>
+          <Input id="setup-ort" {...register('ort')} placeholder="Berlin" aria-invalid={!!errors.ort} />
+          <FieldError errors={[errors.ort]} />
+        </Field>
       </div>
     </SchrittFormular>
   )

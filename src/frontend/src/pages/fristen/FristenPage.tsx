@@ -60,9 +60,9 @@ export function FristenPage() {
     <div className={`p-6 max-w-3xl ${mxAuto}`}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Steuer-Fristenliste</h1>
+          <h1 className="text-2xl font-bold text-foreground">Steuer-Fristenliste</h1>
           {data?.bundesland_name && (
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-sm text-foreground mt-0.5">
               Bundesland: {data.bundesland_name}
               {data.dauerfristverlaengerung && ' · Dauerfristverlängerung aktiv'}
             </p>

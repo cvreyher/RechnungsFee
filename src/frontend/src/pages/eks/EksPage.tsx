@@ -368,8 +368,8 @@ export function EksPage() {
     <div className={`p-6 max-w-6xl ${mxAuto} space-y-6`}>
       {/* Kopfzeile */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Anlage EKS</h1>
-        <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">
+        <h1 className="text-2xl font-bold text-foreground">Anlage EKS</h1>
+        <p className="text-foreground mt-1 text-sm">
           Einkommenserklärung für Selbstständige · Jobcenter / Grundsicherung (früher Bürgergeld) · Formular 04/2025
         </p>
       </div>

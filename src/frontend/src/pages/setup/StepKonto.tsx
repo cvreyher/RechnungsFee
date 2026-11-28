@@ -5,8 +5,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { InfoTooltip } from '../../components/InfoTooltip'
 import { validiereIban, ladeOpenIbanDaten, OPEN_IBAN_BANK_FALLBACK, OPEN_IBAN_BIC_FALLBACK, openIbanBankdatenFehlgeschlagen, OPEN_IBAN_LAND_TOOLTIP } from '../../utils/iban'
 import type { Konto } from '../../api/client'
-import { Button } from '@/components/ui/button'
-import { SchrittFormular, feldKlasse, fehlerKlasse, labelKlasse } from './SchrittFormular'
+import { Button } from '@/components/button/components/button'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { SchrittFormular } from './SchrittFormular'
 
 const schema = z.object({
   anbieter: z.string().min(1, 'Bank ist erforderlich'),
@@ -29,7 +31,7 @@ type Props = {
   defaultValues?: Partial<Konto>
 }
 
-const hinweisKlasse = 'mt-1 inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground'
+const hinweisKlasse = 'inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground'
 
 export function StepKonto({ onNext, onBack, defaultValues }: Props) {
   const { register, handleSubmit, setValue, getValues, trigger, clearErrors, formState: { errors } } = useForm<FormData>({
@@ -43,6 +45,7 @@ export function StepKonto({ onNext, onBack, defaultValues }: Props) {
 
   const [bankFehler, setBankFehler] = useState<string | null>(null)
   const [bicFehler, setBicFehler] = useState<string | null>(null)
+  const [suche, setSuche] = useState(false)
 
   async function handleBankLookup() {
     const iban = getValues('iban')?.replace(/\s/g, '').toUpperCase()
@@ -50,6 +53,7 @@ export function StepKonto({ onNext, onBack, defaultValues }: Props) {
 
     setBankFehler(null)
     setBicFehler(null)
+    setSuche(true)
 
     try {
       const data = await ladeOpenIbanDaten(iban)
@@ -67,6 +71,8 @@ export function StepKonto({ onNext, onBack, defaultValues }: Props) {
       }
     } catch {
       // bewusst still: die lokale Validierung bleibt maßgeblich
+    } finally {
+      setSuche(false)
     }
 
     setBankFehler(OPEN_IBAN_BANK_FALLBACK)
@@ -79,12 +85,11 @@ export function StepKonto({ onNext, onBack, defaultValues }: Props) {
         Gib dein Geschäftskonto an. Du kannst später weitere Konten hinzufügen.
       </p>
 
-      <div>
-        <label className={labelKlasse}>
-          IBAN <span className="text-red-500">*</span>
-        </label>
+      <Field data-invalid={!!errors.iban}>
+        <FieldLabel htmlFor="setup-iban">IBAN <span className="text-destructive">*</span></FieldLabel>
         <div className="flex gap-2">
-          <input
+          <Input
+            id="setup-iban"
             {...register('iban', {
               onChange: (e) => {
                 const el = e.target
@@ -110,31 +115,30 @@ export function StepKonto({ onNext, onBack, defaultValues }: Props) {
               },
             })}
             placeholder="DE89 3704 0044 0532 0130 00"
-            className={`${feldKlasse} font-mono`}
+            className="font-mono"
+            aria-invalid={!!errors.iban}
           />
-          <Button type="button" variant="outline" size="lg" className="shrink-0" onClick={handleBankLookup}>
+          <Button type="button" variant="outline" className="shrink-0" loading={suche} onClick={handleBankLookup}>
             ↗ Bank & BIC abrufen
           </Button>
         </div>
         {errors.iban
-          ? <p className={hinweisKlasse}>{errors.iban.message}</p>
-          : <p className="text-xs text-muted-foreground mt-1">„Bank & BIC abrufen" sendet deine IBAN an openiban.com (Fremdanbieter).</p>}
-      </div>
+          ? <FieldError errors={[errors.iban]} />
+          : <FieldDescription>„Bank & BIC abrufen" sendet deine IBAN an openiban.com (Fremdanbieter).</FieldDescription>}
+      </Field>
 
       <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className={labelKlasse}>
-            Bank <span className="text-red-500">*</span>
-          </label>
-          <input {...register('anbieter')} placeholder="z.B. Sparkasse Berlin" className={feldKlasse} />
-          {errors.anbieter && <p className={fehlerKlasse}>{errors.anbieter.message}</p>}
+        <Field data-invalid={!!errors.anbieter}>
+          <FieldLabel htmlFor="setup-bank">Bank <span className="text-destructive">*</span></FieldLabel>
+          <Input id="setup-bank" {...register('anbieter')} placeholder="z.B. Sparkasse Berlin" aria-invalid={!!errors.anbieter} />
+          <FieldError errors={[errors.anbieter]} />
           {bankFehler && <p className={hinweisKlasse}>{bankFehler}{bankFehler.startsWith('Für IBANs') && <InfoTooltip text={OPEN_IBAN_LAND_TOOLTIP} />}</p>}
-        </div>
-        <div>
-          <label className={labelKlasse}>BIC / SWIFT</label>
-          <input {...register('bic')} placeholder="COBADEFFXXX" className={`${feldKlasse} font-mono`} />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="setup-bic">BIC / SWIFT</FieldLabel>
+          <Input id="setup-bic" {...register('bic')} placeholder="COBADEFFXXX" className="font-mono" />
           {bicFehler && <p className={hinweisKlasse}>{bicFehler}{bicFehler.startsWith('Für IBANs') && <InfoTooltip text={OPEN_IBAN_LAND_TOOLTIP} />}</p>}
-        </div>
+        </Field>
       </div>
     </SchrittFormular>
   )

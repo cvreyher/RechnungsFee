@@ -11,8 +11,8 @@ export function SpendenPage() {
   return (
     <div className={`max-w-2xl ${mxAuto} px-6 py-10 space-y-8`}>
       <div>
-        <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-2">RechnungsFee unterstützen</h1>
-        <p className="text-slate-500 dark:text-slate-400 text-sm">
+        <h1 className="text-2xl font-bold text-foreground mb-2">RechnungsFee unterstützen</h1>
+        <p className="text-foreground text-sm">
           RechnungsFee ist kostenlos, Open Source (AGPLv3) und wird in der Freizeit entwickelt.
           Jede Unterstützung hilft dabei, das Projekt weiterzuführen und neue Features umzusetzen.
         </p>

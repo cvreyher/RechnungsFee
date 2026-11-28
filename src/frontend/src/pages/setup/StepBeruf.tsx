@@ -1,7 +1,9 @@
 import { useForm } from 'react-hook-form'
 import type { Unternehmen } from '../../api/client'
 import { findeBerufsgruppe } from './berufsgruppen'
-import { SchrittFormular, feldKlasse, labelKlasse } from './SchrittFormular'
+import { SchrittFormular } from './SchrittFormular'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 
 type FormData = {
   berufsbezeichnung: string
@@ -28,43 +30,37 @@ export function StepBeruf({ onNext, onBack, defaultValues, berufsgruppe }: Props
 
   return (
     <SchrittFormular onSubmit={handleSubmit((data) => onNext(data))} onBack={onBack}>
-      <div>
-        <label className={labelKlasse}>
-          Berufsbezeichnung <span className="text-muted-foreground font-normal">(erscheint auf Rechnungen)</span>
-        </label>
-        <input
+      <Field>
+        <FieldLabel htmlFor="setup-berufsbezeichnung">Berufsbezeichnung</FieldLabel>
+        <Input
+          id="setup-berufsbezeichnung"
           {...register('berufsbezeichnung')}
           placeholder="z.B. Rechtsanwältin, IT-Berater, Grafikdesignerin"
-          className={feldKlasse}
         />
-      </div>
+        <FieldDescription>Erscheint auf deinen Rechnungen. Optional – kannst du später unter Einstellungen ergänzen.</FieldDescription>
+      </Field>
       {beruf?.label === 'Handwerk / Gewerbe' && (
-        <div>
-          <label className={labelKlasse}>
-            Bezeichnung des Gewerbes <span className="text-muted-foreground font-normal">(Anlage G Z. 4)</span>
-          </label>
-          <input
+        <Field>
+          <FieldLabel htmlFor="setup-gewerbe">Bezeichnung des Gewerbes</FieldLabel>
+          <Input
+            id="setup-gewerbe"
             {...register('bezeichnung_des_gewerbes')}
             placeholder="z.B. Tischlerei, IT-Dienstleistungen, Buchhandlung"
-            className={feldKlasse}
           />
-        </div>
+          <FieldDescription>Für die Anlage G, Zeile 4.</FieldDescription>
+        </Field>
       )}
       {beruf?.kammer && (
-        <div>
-          <label className={labelKlasse}>
-            Kammermitgliedschaft <span className="text-muted-foreground font-normal">(optional, erscheint im Rechnungs-Footer)</span>
-          </label>
-          <input
+        <Field>
+          <FieldLabel htmlFor="setup-kammer">Kammermitgliedschaft</FieldLabel>
+          <Input
+            id="setup-kammer"
             {...register('kammer_mitgliedschaft')}
             placeholder={`${beruf.kammer} [Stadt], Mitgl.-Nr. …`}
-            className={feldKlasse}
           />
-        </div>
+          <FieldDescription>Optional, erscheint im Rechnungs-Footer.</FieldDescription>
+        </Field>
       )}
-      <p className="text-xs text-muted-foreground">
-        Optional – du kannst das Feld auch leer lassen und später unter Einstellungen ergänzen.
-      </p>
     </SchrittFormular>
   )
 }

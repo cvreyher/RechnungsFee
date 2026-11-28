@@ -81,6 +81,8 @@ export type FeeBackgroundProps = {
   sternschnuppen?: boolean
   /** Mittlerer Abstand zwischen zwei Sternschnuppen in Sekunden. */
   schnuppenAbstand?: number
+  /** Warp-Flug: die Sterne beschleunigen radial aus der Mitte, als rase man durchs All. */
+  warp?: boolean
   className?: string
 }
 
@@ -96,9 +98,15 @@ export function FeeBackground({
   drift = 6,
   sternschnuppen = true,
   schnuppenAbstand = 6,
+  warp = false,
   className,
 }: FeeBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // Über eine Ref, damit das Umschalten den Himmel nicht neu erzeugt
+  const warpRef = useRef(warp)
+  useEffect(() => {
+    warpRef.current = warp
+  }, [warp])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -113,6 +121,27 @@ export function FeeBackground({
     let frame = 0
     let letzteZeit = 0
     let naechsteSchnuppe = 1.5 + Math.random() * schnuppenAbstand
+    let warpAnteil = 0 // 0..1, steigt linear an und wird quadratisch zur Geschwindigkeit
+
+    const zeichneWarp = (w: number) => {
+      const cx = breite / 2
+      const cy = hoehe / 2
+      const nah = Math.min(breite, hoehe) * 0.12
+      ctx.lineCap = 'round'
+      for (const s of sterne) {
+        const dx = s.x - cx
+        const dy = s.y - cy
+        // Schweif zeigt zur Mitte; nahe der Mitte schwach, außen hell (Perspektive)
+        const schweif = Math.min(0.6, w * 0.45 * (0.4 + s.tiefe))
+        const sichtbar = Math.min(1, Math.hypot(dx, dy) / nah)
+        ctx.strokeStyle = `rgba(${s.farbe}, ${Math.min(1, s.hell * (0.7 + 0.6 * w)) * sichtbar})`
+        ctx.lineWidth = s.r * (1.2 + w)
+        ctx.beginPath()
+        ctx.moveTo(s.x, s.y)
+        ctx.lineTo(cx + dx * (1 - schweif), cy + dy * (1 - schweif))
+        ctx.stroke()
+      }
+    }
 
     const zeichneSterne = (zeit: number) => {
       for (const s of sterne) {
@@ -170,12 +199,33 @@ export function FeeBackground({
       const dt = letzteZeit ? Math.min((zeit - letzteZeit) / 1000, 0.05) : 0
       letzteZeit = zeit
 
-      // Drift nach links oben, mit Umlauf an den Rändern
-      for (const s of sterne) {
-        s.x -= drift * s.tiefe * dt
-        s.y -= drift * 0.35 * s.tiefe * dt
-        if (s.x < -2) s.x += breite + 4
-        if (s.y < -2) s.y += hoehe + 4
+      warpAnteil = warpRef.current ? Math.min(1, warpAnteil + dt / 1.8) : Math.max(0, warpAnteil - dt / 0.6)
+      const w = warpAnteil * warpAnteil
+
+      if (w > 0) {
+        // Warp: radial nach außen, je weiter draußen desto schneller; draußen angekommen neu nahe der Mitte
+        const cx = breite / 2
+        const cy = hoehe / 2
+        const start = Math.min(breite, hoehe) * 0.08
+        for (const s of sterne) {
+          const k = 1 + w * 2.8 * (0.4 + s.tiefe) * dt
+          s.x = cx + (s.x - cx) * k
+          s.y = cy + (s.y - cy) * k
+          if (s.x < -20 || s.x > breite + 20 || s.y < -20 || s.y > hoehe + 20) {
+            const winkel = Math.random() * Math.PI * 2
+            const r = 4 + Math.random() * start
+            s.x = cx + Math.cos(winkel) * r
+            s.y = cy + Math.sin(winkel) * r
+          }
+        }
+      } else {
+        // Drift nach links oben, mit Umlauf an den Rändern
+        for (const s of sterne) {
+          s.x -= drift * s.tiefe * dt
+          s.y -= drift * 0.35 * s.tiefe * dt
+          if (s.x < -2) s.x += breite + 4
+          if (s.y < -2) s.y += hoehe + 4
+        }
       }
 
       if (sternschnuppen) {
@@ -193,7 +243,8 @@ export function FeeBackground({
       }
 
       ctx.clearRect(0, 0, breite, hoehe)
-      zeichneSterne(zeit)
+      if (w > 0.02) zeichneWarp(w)
+      else zeichneSterne(zeit)
       zeichneSchnuppen()
       frame = requestAnimationFrame(schleife)
     }

@@ -353,8 +353,8 @@ export function UStVAPage() {
   const hatManuelleUeberschreibung = Object.values(manuell).some(v => v !== undefined && v !== '')
   return (
     <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-1">UStVA – Anzeigehilfe</h1>
-      <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+      <h1 className="text-2xl font-bold text-foreground mb-1">UStVA – Anzeigehilfe</h1>
+      <p className="text-sm text-foreground mb-6">
         Berechnet Kennziffern aus deinen Journalbuchungen (Ist-Versteuerung).
         Trage die Beträge in{' '}
         <button type="button" onClick={() => openUrl('https://www.elster.de')}

@@ -74,10 +74,10 @@ export function VerbindlichkeitenPage() {
 
   return (
     <div className={`max-w-4xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-1">
+      <h1 className="text-2xl font-bold text-foreground mb-1">
         Offene Verbindlichkeiten
       </h1>
-      <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+      <p className="text-sm text-foreground mb-6">
         Alle unbezahlten Eingangsrechnungen mit Fälligkeit und Skonto-Frist – als Zahlungsvorschlag für die nächsten Tage.
       </p>
 

@@ -61,7 +61,7 @@ export function InfoPage() {
       <div className="flex items-center gap-4">
         <img src="/logo.svg" alt="RechnungsFee" className="w-12 h-12 shrink-0" />
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">RechnungsFee</h1>
+          <h1 className="text-2xl font-bold text-foreground">RechnungsFee</h1>
           <div className="flex items-center gap-2 mt-0.5">
             <span className="text-sm text-slate-500 dark:text-slate-400">Version {__APP_VERSION__}</span>
             <span className="text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300 px-2 py-0.5 rounded-full">Beta</span>

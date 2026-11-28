@@ -1563,8 +1563,8 @@ export function BankImportPage() {
     <div className={`max-w-5xl ${mxAuto} px-6 py-8`}>
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-1">Bank CSV-Import</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Kontoauszüge importieren und als Journal-Buchungen übernehmen.</p>
+          <h1 className="text-2xl font-bold text-foreground mb-1">Bank CSV-Import</h1>
+          <p className="text-sm text-foreground">Kontoauszüge importieren und als Journal-Buchungen übernehmen.</p>
         </div>
         <button
           onClick={() => setDialogOffen(true)}

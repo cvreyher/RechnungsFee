@@ -589,8 +589,8 @@ export function DatensmigrationsPage() {
   return (
     <div className={`min-w-0 p-6 max-sm:p-3 space-y-6 ${mxAuto}`}>
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Datenübernahme</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+        <h1 className="text-2xl font-bold text-foreground">Datenübernahme</h1>
+        <p className="text-sm text-foreground mt-1">
           Kunden, Lieferanten und Artikel per CSV aus anderen Programmen importieren.
           Nach der Übernahme unter Einstellungen → Unternehmen → Artikel deaktivieren.
         </p>

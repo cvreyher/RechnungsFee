@@ -1,9 +1,11 @@
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Konto } from '../../api/client'
-import { cn } from 'cn'
-import { SchrittFormular, feldKlasse, fehlerKlasse, labelKlasse } from './SchrittFormular'
+import { SchrittFormular } from './SchrittFormular'
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldSet, FieldLegend, FieldTitle } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 const KONTOTYPEN = [
   { value: 'geschaeftlich', label: 'Rein geschäftlich', desc: 'Alle Buchungen sind Betriebseinnahmen/-ausgaben.' },
@@ -24,45 +26,44 @@ type Props = {
 }
 
 export function StepKontotyp({ onNext, onBack, defaultValues }: Props) {
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<FormData>({
+  const { register, control, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: defaultValues?.name ?? 'Geschäftskonto',
       kontotyp: defaultValues?.kontotyp === 'mischkonto' ? 'mischkonto' : 'geschaeftlich',
     },
   })
-  const gewaehlt = watch('kontotyp')
 
   return (
     <SchrittFormular onSubmit={handleSubmit(onNext)} onBack={onBack}>
-      <div>
-        <label className={labelKlasse}>
-          Kontobezeichnung <span className="text-red-500">*</span>
-        </label>
-        <input {...register('name')} placeholder="z.B. Geschäftskonto" className={feldKlasse} />
-        {errors.name && <p className={fehlerKlasse}>{errors.name.message}</p>}
-      </div>
+      <Field data-invalid={!!errors.name}>
+        <FieldLabel htmlFor="setup-kontoname">Kontobezeichnung <span className="text-destructive">*</span></FieldLabel>
+        <Input id="setup-kontoname" {...register('name')} placeholder="z.B. Geschäftskonto" aria-invalid={!!errors.name} />
+        <FieldError errors={[errors.name]} />
+      </Field>
 
-      <div>
-        <span className={labelKlasse}>Kontotyp</span>
-        <div className="grid grid-cols-2 gap-3">
-          {KONTOTYPEN.map(({ value, label, desc }) => (
-            <label
-              key={value}
-              className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition-colors',
-                gewaehlt === value ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50',
-              )}
-            >
-              <input type="radio" {...register('kontotyp')} value={value} className="mt-0.5 h-4 w-4" />
-              <div>
-                <span className="text-sm font-medium text-foreground">{label}</span>
-                <p className="text-xs text-muted-foreground">{desc}</p>
-              </div>
-            </label>
-          ))}
-        </div>
-      </div>
+      <FieldSet>
+        <FieldLegend variant="label">Kontotyp</FieldLegend>
+        <Controller
+          control={control}
+          name="kontotyp"
+          render={({ field }) => (
+            <RadioGroup value={field.value} onValueChange={field.onChange} className="grid-cols-2">
+              {KONTOTYPEN.map(({ value, label, desc }) => (
+                <FieldLabel key={value} htmlFor={`setup-${value}`}>
+                  <Field orientation="horizontal">
+                    <RadioGroupItem id={`setup-${value}`} value={value} />
+                    <FieldContent>
+                      <FieldTitle>{label}</FieldTitle>
+                      <FieldDescription>{desc}</FieldDescription>
+                    </FieldContent>
+                  </Field>
+                </FieldLabel>
+              ))}
+            </RadioGroup>
+          )}
+        />
+      </FieldSet>
     </SchrittFormular>
   )
 }

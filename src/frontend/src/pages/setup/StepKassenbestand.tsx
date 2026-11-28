@@ -1,4 +1,6 @@
-import { SchrittFormular, feldKlasse, labelKlasse } from './SchrittFormular'
+import { SchrittFormular } from './SchrittFormular'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 
 type Props = {
   onNext: (betrag: string) => void
@@ -16,7 +18,7 @@ export function StepKassenbestand({ onNext, onBack, isLoading }: Props) {
       }}
       onBack={onBack}
       isLoading={isLoading}
-      weiterText={isLoading ? 'Speichern…' : 'Einrichtung abschließen ✓'}
+      weiterText="Einrichtung abschließen ✓"
     >
       <p className="text-sm text-foreground">
         Falls du bereits Bargeld in deiner Kasse hast, trag hier den aktuellen Bestand ein.
@@ -26,18 +28,17 @@ export function StepKassenbestand({ onNext, onBack, isLoading }: Props) {
         <strong>Kein Bargeld?</strong> Kein Problem – einfach 0 lassen und abschließen.
       </div>
 
-      <div>
-        <label htmlFor="kassenbestand" className={labelKlasse}>Bargeld-Anfangsbestand (€)</label>
-        <input
+      <Field>
+        <FieldLabel htmlFor="kassenbestand">Bargeld-Anfangsbestand (€)</FieldLabel>
+        <Input
           id="kassenbestand"
           name="kassenbestand"
           type="number"
           min="0"
           step="0.01"
           defaultValue="0"
-          className={feldKlasse}
         />
-      </div>
+      </Field>
     </SchrittFormular>
   )
 }

@@ -228,7 +228,7 @@ export function ExportPage() {
 
   return (
     <div className={`p-6 max-w-4xl ${mxAuto} space-y-4`}>
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Exporte</h1>
+      <h1 className="text-2xl font-bold text-foreground">Exporte</h1>
 
       {/* Tab-Leiste */}
       <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">

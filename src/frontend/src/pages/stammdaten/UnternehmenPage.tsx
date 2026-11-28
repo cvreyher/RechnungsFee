@@ -2494,8 +2494,8 @@ export function UnternehmenPage() {
   return (
     <div className={`p-6 max-w-4xl ${mxAuto} space-y-0`}>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-1">Unternehmen</h1>
-        <p className="text-slate-500 dark:text-slate-400 text-sm">Stammdaten, Steuer, Rechnungseinstellungen und Kommunikation</p>
+        <h1 className="text-2xl font-bold text-foreground mb-1">Unternehmen</h1>
+        <p className="text-foreground text-sm">Stammdaten, Steuer, Rechnungseinstellungen und Kommunikation</p>
       </div>
 
       <div className="karte bg-card text-card-foreground rounded-2xl border border-border shadow-sm overflow-hidden">

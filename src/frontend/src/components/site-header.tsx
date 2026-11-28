@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom'
 
 import { NavIcon } from '@/components/nav-main'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { openUrl } from '@/api/client'

@@ -52,10 +52,10 @@ export function KontenuebersichtPage() {
 
   return (
     <div className={`max-w-3xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-1">
+      <h1 className="text-2xl font-bold text-foreground mb-1">
         Kontenübersicht
       </h1>
-      <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+      <p className="text-sm text-foreground mb-6">
         Alle im Zeitraum gebuchten Kategorien mit {ergebnis?.kontenrahmen ?? 'SKR'}-Kontonummer, Anzahl Buchungen und Summe.
         Für das Kontenblatt zu einem einzelnen Konto nutze den Journal-Filter.
       </p>
