@@ -31,6 +31,13 @@ import { BuchungForm } from '../journal/BuchungForm'
 import { betragPasst, jahresAuswahl } from '../../utils/betragssuche'
 import { BuchungsHinweisDialog } from '../../components/BuchungsHinweisDialog'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { Stepper } from '@/components/stepper/components/stepper'
+
+const IMPORT_SCHRITTE = [
+  { id: 'datei', title: 'Datei' },
+  { id: 'vorschau', title: 'Vorschau' },
+  { id: 'ergebnis', title: 'Ergebnis' },
+]
 
 // Bei sehr großen Import-Dateien werden nur die ersten N Zeilen gerendert – ungebremstes
 // Rendern mehrerer Tausend Tabellenzeilen macht die App auf schwacher Hardware unbenutzbar.
@@ -281,17 +288,14 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">CSV-Import</h2>
-            <div className="flex gap-1">
-              {([1, 2, 3] as Schritt[]).map(s => (
-                <div key={s} className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-colors ${
-                  schritt > s ? 'bg-green-500 border-green-500 text-white' :
-                  schritt === s ? 'border-blue-500 text-blue-600 dark:text-blue-400' :
-                  'border-slate-200 dark:border-slate-600 text-slate-400'
-                }`}>{schritt > s ? '✓' : s}</div>
-              ))}
-            </div>
+          <div className="flex flex-1 min-w-0 items-center gap-6 me-4">
+            <h2 className="shrink-0 text-lg font-semibold text-slate-800 dark:text-slate-100">CSV-Import</h2>
+            <Stepper
+              aria-label="Fortschritt"
+              steps={IMPORT_SCHRITTE}
+              value={schritt === 3 ? IMPORT_SCHRITTE.length : schritt - 1}
+              loading={importMut.isPending}
+            />
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none">×</button>
         </div>

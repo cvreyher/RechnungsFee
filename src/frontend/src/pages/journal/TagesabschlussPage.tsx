@@ -481,7 +481,7 @@ export function TagesabschlussPage() {
           <p className="text-sm">Noch kein Tagesabschluss durchgeführt.</p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden divide-y divide-slate-100 dark:divide-slate-700">
+        <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden divide-y divide-slate-100 dark:divide-slate-700">
           {abschluesse.map((a) => {
             const differenz = parseFloat(a.differenz)
             const hatDifferenz = Math.abs(differenz) > 0.005

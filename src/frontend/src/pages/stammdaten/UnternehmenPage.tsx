@@ -2041,7 +2041,7 @@ function SignaturSektion({ data }: { data: Unternehmen }) {
 
         <div className="space-y-2">
           <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Vorschau (HTML-Mail)</p>
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 min-h-32 text-xs text-slate-700 dark:text-slate-300">
+          <div className="rounded-xl karte bg-card text-card-foreground border border-border p-4 min-h-32 text-xs text-slate-700 dark:text-slate-300">
             {signatur
               ? <div dangerouslySetInnerHTML={{ __html: mdToHtml(signatur) }} />
               : <span className="text-slate-300 dark:text-slate-600 italic">Noch kein Text eingegeben</span>
@@ -2498,7 +2498,7 @@ export function UnternehmenPage() {
         <p className="text-slate-500 dark:text-slate-400 text-sm">Stammdaten, Steuer, Rechnungseinstellungen und Kommunikation</p>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+      <div className="karte bg-card text-card-foreground rounded-2xl border border-border shadow-sm overflow-hidden">
         <TabNav active={activeTab} onChange={setActiveTab} />
 
         <div className="p-6">

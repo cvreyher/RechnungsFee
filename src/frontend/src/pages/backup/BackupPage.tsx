@@ -136,7 +136,7 @@ function ExterneBackupEinstellungen() {
   }
 
   return (
-    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+    <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
       <div className="bg-blue-600 px-6 py-4">
         <h2 className="text-white font-bold text-lg">Automatisches Backup beim Beenden</h2>
         <p className="text-blue-100 text-sm mt-0.5">
@@ -325,7 +325,7 @@ function BackupTab() {
   return (
     <div className="space-y-6">
       {/* Manuelles Backup */}
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
         <div className="bg-green-600 px-6 py-4">
           <h2 className="text-white font-bold text-lg">Manuelles Backup</h2>
           <p className="text-green-100 text-sm mt-0.5">ZIP-Archiv (Datenbank + Belege) herunterladen</p>
@@ -372,7 +372,7 @@ function BackupTab() {
       <ExterneBackupEinstellungen />
 
       {/* Automatische Backups – Info */}
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm p-6 space-y-3">
+      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm p-6 space-y-3">
         <h2 className="font-semibold text-slate-800 dark:text-slate-100">Lokale automatische Backups</h2>
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Beim Beenden der App und vor Datenbankmigrationen wird automatisch ein lokales DB-Backup erstellt (max. 5 Kopien).
@@ -528,7 +528,7 @@ function WiederherstellungTab() {
     <div className="space-y-6">
 
       {/* Lokale Backups */}
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
         <div className="bg-orange-600 px-6 py-4">
           <h2 className="text-white font-bold text-lg">Lokales Backup wiederherstellen</h2>
           <p className="text-orange-100 text-sm mt-0.5">
@@ -571,7 +571,7 @@ function WiederherstellungTab() {
       <BackupZipWiederherstellen />
 
       {/* Manuelle Anleitung als Fallback */}
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm p-6 space-y-3">
+      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm p-6 space-y-3">
         <h2 className="font-semibold text-slate-800 dark:text-slate-100">Manuelle Wiederherstellung</h2>
         <p className="text-sm text-slate-600 dark:text-slate-300">Alternativ kannst du ein Backup manuell einspielen:</p>
         <ol className="text-sm text-slate-600 dark:text-slate-300 space-y-2 list-none">

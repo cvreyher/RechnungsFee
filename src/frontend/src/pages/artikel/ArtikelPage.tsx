@@ -1303,7 +1303,7 @@ export function ArtikelPage() {
 
         {/* Liste */}
         <div className="flex-1 overflow-y-auto min-h-0 px-6 pb-6">
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden divide-y divide-slate-100 dark:divide-slate-700">
+          <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden divide-y divide-slate-100 dark:divide-slate-700">
           {isLoading ? (
             <div className="p-8 text-center text-slate-400 dark:text-slate-500 text-sm">Lädt…</div>
           ) : gefiltert.length === 0 ? (

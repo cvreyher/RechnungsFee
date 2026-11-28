@@ -133,7 +133,7 @@ export function JahresUStPage() {
       </p>
 
       {/* Jahresauswahl + PDF */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 mb-6">
+      <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6">
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Wirtschaftsjahr</label>

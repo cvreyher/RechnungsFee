@@ -139,7 +139,7 @@ export function NummernkreisePage() {
             const gesperrtInaktiv = istWiederkehrend && !nk.aktiv
             const kannDeaktivieren = nk.naechste_nr <= 1
             return (
-            <div key={nk.id} className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
+            <div key={nk.id} className="karte bg-card text-card-foreground rounded-xl border border-border p-5">
               {istWiederkehrend && (
                 <div className="flex items-center justify-between mb-4 pb-4 border-b border-slate-100 dark:border-slate-700">
                   <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">

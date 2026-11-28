@@ -67,7 +67,7 @@ function KpiCard({
   prefix?: string
 }) {
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+    <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4">
       <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 mb-2">
         {label}
         <InfoTooltip text={tooltip} />
@@ -234,7 +234,7 @@ export function CockpitPage() {
           </div>
 
           {/* Monatsbalken – Jahresverlauf */}
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
+          <div className="karte bg-card text-card-foreground rounded-xl border border-border p-5">
             <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-4">
               Einnahmen & Ausgaben – Jahresverlauf {zr.jahr}
             </h2>
@@ -282,7 +282,7 @@ export function CockpitPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             {/* Gewinnverlauf */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
+            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-5">
               <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-4">
                 Gewinnverlauf {zr.jahr}
               </h2>
@@ -317,7 +317,7 @@ export function CockpitPage() {
             </div>
 
             {/* Ausgaben nach Kategorie */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
+            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-5">
               <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-4">
                 Ausgaben nach Kategorie
               </h2>
@@ -372,7 +372,7 @@ export function CockpitPage() {
 
           {/* Einnahmen nach USt-Satz */}
           {data.einnahmen_nach_ust.length > 0 && (
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
+            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-5">
               <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-4">
                 Einnahmen nach Umsatzsteuersatz
                 <InfoTooltip text="Zeigt welcher Anteil deiner Einnahmen mit welchem USt-Satz versteuert wird. Relevant für die UStVA." />
@@ -421,7 +421,7 @@ function KategorienTabelle({
   const gewinn = einnahmen - ausgaben_gesamt
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+    <div className="karte bg-card text-card-foreground rounded-xl border border-border">
       <button
         onClick={() => setOffen(v => !v)}
         className="w-full flex items-center justify-between px-5 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors rounded-xl"

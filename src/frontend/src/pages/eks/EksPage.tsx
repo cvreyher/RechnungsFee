@@ -78,7 +78,7 @@ function MatrixTabelle({
     : 'Tabelle B – Betriebsausgaben'
 
   return (
-    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+    <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
       <div className={`${titelFarbe} px-5 py-3`}>
         <h2 className="text-white font-bold text-base">{titel}</h2>
       </div>
@@ -256,7 +256,7 @@ function MatrixTabelle({
 function TabelleC({ felder, res }: { felder: EksFeld[]; res: EksHalbjahr }) {
   const gesamtC = felder.reduce((s, f) => s + zeilenSumme(res, f.code), 0)
   return (
-    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+    <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
       <div className="bg-violet-600 px-5 py-3">
         <h2 className="text-white font-bold text-base">Tabelle C – Absetzungen vom Einkommen</h2>
         <p className="text-violet-200 text-xs mt-0.5">
@@ -375,7 +375,7 @@ export function EksPage() {
       </div>
 
       {/* Einstellungen */}
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm p-5">
+      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm p-5">
         <h2 className="font-semibold text-slate-800 dark:text-slate-100 mb-4">Bewilligungszeitraum</h2>
 
         <div className="flex flex-wrap gap-4 items-end">
@@ -452,7 +452,7 @@ export function EksPage() {
           />
 
           {/* Gewinn-Box */}
-          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+          <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
             <div className="bg-slate-700 px-5 py-3">
               <h2 className="text-white font-bold text-base">Gewinn (A − B)</h2>
             </div>
@@ -488,7 +488,7 @@ export function EksPage() {
           <TabelleC felder={felderC} res={ergebnis} />
 
           {/* Ergebnis */}
-          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+          <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
             <div className="bg-blue-600 px-5 py-3">
               <h2 className="text-white font-bold text-base">Zu berücksichtigendes Einkommen</h2>
             </div>

@@ -190,7 +190,7 @@ export function EUERPage() {
       </p>
 
       {/* Jahresauswahl + PDF */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 mb-6 flex items-center gap-4">
+      <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6 flex items-center gap-4">
         <div>
           <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Wirtschaftsjahr</label>
           <select value={jahr} onChange={e => setJahr(Number(e.target.value))}
@@ -249,7 +249,7 @@ export function EUERPage() {
           ))}
 
           {abschnitte.map(([abschnitt, zeilen]) => (
-            <div key={abschnitt} className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div key={abschnitt} className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
               <div className="bg-slate-100 dark:bg-slate-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
                 {ABSCHNITT_LABEL[abschnitt] ?? abschnitt}
               </div>
@@ -299,7 +299,7 @@ export function EUERPage() {
 
           {/* Issue #567: Gewinnermittlung – steuerfreie Einnahmen § 3 Nr. 26/26a wieder abziehen */}
           {parseFloat(ergebnis.abzug_steuerfrei) > 0 && (
-            <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+            <div className="karte bg-card text-card-foreground border border-border rounded-xl overflow-hidden">
               <div className="px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/40">
                 Ermittlung des Gewinns
               </div>

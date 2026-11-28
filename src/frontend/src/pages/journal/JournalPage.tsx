@@ -554,7 +554,7 @@ export function JournalPage() {
 
       {/* Tabelle – scrollbar */}
       <div className="flex-1 overflow-y-auto min-h-0 px-6 pb-6">
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
         {isLoading ? (
           <p className="text-slate-400 dark:text-slate-500 text-sm p-5">Lade…</p>
         ) : !eintraegeSichtbar?.length ? (

@@ -1340,17 +1340,17 @@ export function ProformaPage() {
         {/* Kennzahlen – bleibt beim Scrollen stehen */}
         {(proformas?.length ?? 0) > 0 && (
           <div className="px-6 py-3 grid grid-cols-3 gap-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Proformas</p>
               <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{proformas!.length}</p>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Offen</p>
               <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
                 {proformas!.filter(p => !p.ist_entwurf && !p.rechnung_zu_proforma_id).length}
               </p>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Abgerechnet</p>
               <p className="text-lg font-bold text-green-600 dark:text-green-400">
                 {proformas!.filter(p => !!p.rechnung_zu_proforma_id).length}
@@ -1360,7 +1360,7 @@ export function ProformaPage() {
         )}
 
         <div ref={listContainerRef} tabIndex={0} className="flex-1 overflow-y-auto min-h-0 px-6 pb-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-500 focus-visible:ring-offset-2 rounded-sm">
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
           {isLoading ? (
             <div className="p-6 animate-pulse space-y-2">
               {[1, 2, 3].map(i => <div key={i} className="h-12 bg-slate-100 dark:bg-slate-800 rounded" />)}

@@ -362,7 +362,7 @@ export function DokumentenpaketePage() {
 
       {/* Neue Gruppe anlegen */}
       {zeigeNeuForm ? (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-blue-200 dark:border-blue-800 shadow-sm p-5 space-y-4">
+        <div className="karte bg-card text-card-foreground rounded-2xl border border-blue-200 dark:border-blue-800 shadow-sm p-5 space-y-4">
           <h2 className="font-semibold text-slate-800 dark:text-slate-100">Neue Gruppe anlegen</h2>
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Gruppenname *</label>
@@ -417,7 +417,7 @@ export function DokumentenpaketePage() {
           {[1, 2].map(i => <div key={i} className="h-32 bg-slate-100 dark:bg-slate-800 rounded-2xl" />)}
         </div>
       ) : pakete?.length === 0 ? (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-10 text-center space-y-2">
+        <div className="karte bg-card text-card-foreground rounded-2xl border border-border p-10 text-center space-y-2">
           <p className="text-slate-600 dark:text-slate-300 font-medium">Noch keine Gruppen angelegt</p>
           <p className="text-slate-400 dark:text-slate-500 text-sm">
             Lege z.B. eine Gruppe „B2B" an und füge AGB, Datenschutzerklärung und Leistungsverzeichnis hinzu.

@@ -45,11 +45,11 @@ export function KontokorrentUebersichtPage() {
       </p>
 
       <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
+        <div className="karte bg-card text-card-foreground border border-border rounded-xl p-4">
           <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide">Offene Salden gesamt</p>
           <p className="text-xl font-bold text-slate-800 dark:text-slate-100 mt-1">{formatEuro(summeOffen)}</p>
         </div>
-        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
+        <div className="karte bg-card text-card-foreground border border-border rounded-xl p-4">
           <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide">Guthaben gesamt</p>
           <p className="text-xl font-bold text-green-600 dark:text-green-400 mt-1">{formatEuro(summeGuthaben)}</p>
         </div>
@@ -87,7 +87,7 @@ export function KontokorrentUebersichtPage() {
         ))}
       </div>
 
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+      <div className="karte bg-card text-card-foreground border border-border rounded-xl overflow-hidden">
         {isLoading && <p className="p-4 text-sm text-slate-400">Lade…</p>}
         {!isLoading && gefiltert.length === 0 && (
           <p className="p-4 text-sm text-slate-400 italic">Keine Partner mit offenem Saldo.</p>

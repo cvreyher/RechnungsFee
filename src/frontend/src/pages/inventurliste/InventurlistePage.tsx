@@ -33,7 +33,7 @@ export function InventurlistePage() {
         Zeigt immer den aktuellen Bestand, keine rückwirkende Bestandshistorie.
       </p>
 
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 mb-6">
+      <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6">
         <div className="flex flex-wrap gap-3 items-center">
           <label className="text-sm text-slate-600 dark:text-slate-300">Stichtag</label>
           <DateInput
@@ -59,7 +59,7 @@ export function InventurlistePage() {
       )}
 
       {ergebnis && (
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">

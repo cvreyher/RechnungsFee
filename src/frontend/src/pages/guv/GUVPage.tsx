@@ -37,7 +37,7 @@ export function GUVPage() {
       </p>
 
       {/* Jahresauswahl */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 mb-6 flex items-center gap-4">
+      <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6 flex items-center gap-4">
         <div>
           <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Wirtschaftsjahr</label>
           <select
@@ -72,7 +72,7 @@ export function GUVPage() {
 
       {ergebnis && (
         <>
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden mb-4">
+          <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden mb-4">
 
             {/* ── Erträge ─────────────────────────────────────────────── */}
             <div className="px-4 py-2 bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">

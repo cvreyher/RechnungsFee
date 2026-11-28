@@ -363,7 +363,7 @@ export function UStVAPage() {
       </p>
 
       {/* Zeitraum-Auswahl */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 mb-6">
+      <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6">
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Typ</label>
@@ -470,7 +470,7 @@ export function UStVAPage() {
                 <summary className="cursor-pointer text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 mb-2 select-none">
                   Manuelle Felder (Umsätze 0 %) ▸
                 </summary>
-                <div className="mt-2 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700">
+                <div className="mt-2 karte bg-card text-card-foreground rounded-xl border border-border divide-y divide-slate-100 dark:divide-slate-700">
                   {KZ_META.filter(([,,, , auto]) => !auto).map(([, nr, bezeichnung]) => (
                     <div key={nr} className="flex items-center gap-3 px-4 py-2">
                       <span className="shrink-0 inline-flex items-center justify-center w-9 h-6 rounded text-xs font-bold text-white bg-slate-500 dark:bg-slate-600">
@@ -529,7 +529,7 @@ export function UStVAPage() {
           <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide mb-3">
             Gespeicherte Voranmeldungen
           </h2>
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden">
+          <div className="karte bg-card text-card-foreground rounded-xl border border-border divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden">
             {historie.map(e => (
               <div key={e.zeitraum} className="flex items-center justify-between px-4 py-3">
                 <div>

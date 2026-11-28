@@ -268,7 +268,7 @@ export function ProfilePage() {
 
       {!neustartFuer && (
         <>
-          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+          <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
             <div className="divide-y divide-slate-100 dark:divide-slate-700">
               {isLoading && <p className="p-4 text-sm text-slate-400">Lade Profile…</p>}
               {data?.profile.map((p) => (
@@ -443,7 +443,7 @@ export function ProfilePage() {
             </p>
           )}
 
-          <label className="flex items-start gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm px-4 py-3 cursor-pointer">
+          <label className="flex items-start gap-3 karte bg-card text-card-foreground border border-border rounded-xl shadow-sm px-4 py-3 cursor-pointer">
             <input
               type="checkbox"
               checked={!!data?.auswahl_beim_start}
@@ -466,7 +466,7 @@ export function ProfilePage() {
             </p>
           )}
 
-          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm p-6 space-y-3">
+          <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm p-6 space-y-3">
             <h2 className="font-bold text-slate-900 dark:text-slate-100">Neues Profil anlegen</h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">
               Startet mit einer komplett leeren Datenbank – nach dem Neustart führt dich der
@@ -514,7 +514,7 @@ export function ProfilePage() {
           </div>
 
           {!!data?.archiviert.length && (
-            <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+            <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
                 <h2 className="font-bold text-slate-900 dark:text-slate-100">Archivierte Profile</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

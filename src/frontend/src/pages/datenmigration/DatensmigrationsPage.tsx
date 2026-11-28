@@ -22,6 +22,14 @@ import {
   type ImportZeileAktion,
 } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { Stepper } from '@/components/stepper/components/stepper'
+
+const IMPORT_SCHRITTE = [
+  { id: 'datei', title: 'Datei' },
+  { id: 'feldzuordnung', title: 'Feldzuordnung' },
+  { id: 'vorschau', title: 'Vorschau' },
+  { id: 'ergebnis', title: 'Ergebnis' },
+]
 
 type ImportTyp = 'kunden' | 'lieferanten' | 'artikel' | 'gemischt'
 type Schritt = 1 | 2 | 3 | 4
@@ -220,15 +228,11 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
   return (
     <div className="space-y-6">
       {/* Fortschrittsanzeige */}
-      <div className="flex items-center gap-2 text-sm">
-        {(['Datei', 'Feldzuordnung', 'Vorschau', 'Ergebnis'] as const).map((label, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${schritt === i + 1 ? 'bg-blue-600 text-white' : schritt > i + 1 ? 'bg-green-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'}`}>{i + 1}</span>
-            <span className={schritt === i + 1 ? 'font-medium text-slate-900 dark:text-slate-100' : 'text-slate-400 dark:text-slate-500'}>{label}</span>
-            {i < 3 && <span className="text-slate-300 dark:text-slate-600">›</span>}
-          </div>
-        ))}
-      </div>
+      <Stepper
+        aria-label="Fortschritt"
+        steps={IMPORT_SCHRITTE}
+        value={schritt === 4 ? IMPORT_SCHRITTE.length : schritt - 1}
+      />
 
       {fehler && (
         <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-sm">{fehler}</div>
@@ -611,7 +615,7 @@ export function DatensmigrationsPage() {
         </nav>
       </div>
 
-      <div className="min-w-0 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-6 max-sm:p-3">
+      <div className="min-w-0 karte bg-card text-card-foreground rounded-xl border border-border p-6 max-sm:p-3">
         {aktuellerTab === 'rechnungen_belege' ? (
           <RechnungenBelegeImportFlow key={aktuellerTab} />
         ) : (

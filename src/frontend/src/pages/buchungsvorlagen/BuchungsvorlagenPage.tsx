@@ -923,7 +923,7 @@ export default function BuchungsvorlagenPage() {
       {/* Buchungs-Bestätigungsdialog (ersetzt window.confirm – funktioniert in Tauri) */}
       {buchungsBestaetigung && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-md mx-4 p-6">
+          <div className="karte bg-card text-card-foreground rounded-xl shadow-xl border border-border w-full max-w-md mx-4 p-6">
             {buchungsBestaetigung.warnung ? (
               <>
                 <div className="flex items-start gap-3 mb-4">

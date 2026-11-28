@@ -772,15 +772,15 @@ export function MahnwesenPage() {
         {/* Kennzahlen */}
         {kunden.length > 0 && (
           <div className="px-6 pb-3 grid grid-cols-3 gap-3">
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Fällig</p>
               <p className="text-lg font-bold text-red-600 dark:text-red-400">{anzahl.faellig}</p>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Entwürfe</p>
               <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{anzahl.entwurf}</p>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Versendet</p>
               <p className="text-lg font-bold text-green-600 dark:text-green-400">{anzahl.versendet}</p>
             </div>
@@ -809,7 +809,7 @@ export function MahnwesenPage() {
 
         {/* Tabelle */}
         <div className="flex-1 overflow-y-auto min-h-0 px-6 pb-6">
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
             {isLoading ? (
               <p className="p-5 text-slate-400 dark:text-slate-500 text-sm">Lade…</p>
             ) : gefiltert.length === 0 ? (

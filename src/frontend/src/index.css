@@ -11,13 +11,11 @@
 /* Basis-Schrift */
 body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background-color: #f8fafc;
-  color: #1e293b;
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 html[data-theme="dark"] body {
-  background-color: #0f172a;
-  color: #f1f5f9;
   color-scheme: dark;
 }
 
@@ -42,15 +40,32 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
 html[data-theme="dark"] select,
 html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 html[data-theme="dark"] textarea {
-  background-color: #334155;
-  color: #f1f5f9;
-  border-color: #475569;
+  background-color: var(--input);
+  color: var(--foreground);
+  border-color: var(--border);
   color-scheme: dark;
 }
 
 html[data-theme="dark"] select option {
-  background-color: #1e293b;
-  color: #f1f5f9;
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+}
+
+/* Karten auf den Seiten: Container in shadcn-Theme-Farben (bg-card, text-card-foreground,
+   border-border). Die Inhalte nutzen noch fest eingetragene Slate-Klassen (text-slate-500 …);
+   innerhalb einer .karte zeigen diese auf die neutralen shadcn-Grautöne statt Slate. */
+@utility karte {
+  --color-slate-50: oklch(0.985 0 0);
+  --color-slate-100: oklch(0.97 0 0);
+  --color-slate-200: oklch(0.922 0 0);
+  --color-slate-300: oklch(0.87 0 0);
+  --color-slate-400: oklch(0.708 0 0);
+  --color-slate-500: oklch(0.556 0 0);
+  --color-slate-600: oklch(0.439 0 0);
+  --color-slate-700: oklch(0.371 0 0);
+  --color-slate-800: oklch(0.269 0 0);
+  --color-slate-900: oklch(0.205 0 0);
+  --color-slate-950: oklch(0.145 0 0);
 }
 
 @theme inline {
@@ -94,9 +109,6 @@ html[data-theme="dark"] select option {
   --color-table-card-border: var(--table-card-border);
   --color-table-row-border: var(--table-row-border);
   --shadow-table-card: var(--table-card-shadow);
-  --table-card-shadow: var(--table-card-shadow);
-  --shell-border: var(--shell-border);
-  --shell: var(--shell);
   @keyframes shimmer {
   from {
     background-position: 100% 0;
@@ -108,14 +120,14 @@ html[data-theme="dark"] select option {
 }
 
 :root {
-  /* Sidebar in den Slate-Tönen der App (statt shadcn-Neutral) */
+  /* shadcn-Standardfarben (neutral), nur Primary in der Markenfarbe #4F45E5 */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: #4f45e5;
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -133,34 +145,36 @@ html[data-theme="dark"] select option {
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: #f1f5f9;
-  --sidebar-foreground: #475569;
-  --sidebar-primary: #4f46e5;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e2e8f0;
-  --sidebar-accent-foreground: #0f172a;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #6366f1;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  /* Notra-Card (Shell + Body) in shadcn-Neutral */
   --shell: var(--table-shell);
   --shell-border: var(--table-shell-border);
-  --table-shell: #f2f2f2;
-  --table-shell-border: #e4e4e4;
-  --table-card: #ffffff;
-  --table-card-border: #e3e3e3;
-  --table-row-border: #eeeeee;
-  --table-card-shadow: 0 1px 2px hsl(0 0% 10% / 0.06), 0 2px 8px -2px hsl(0 0% 10% / 0.06);
+  --table-shell: oklch(0.97 0 0);
+  --table-shell-border: oklch(0.922 0 0);
+  --table-card: oklch(1 0 0);
+  --table-card-border: oklch(0.922 0 0);
+  --table-row-border: oklch(0.97 0 0);
+  --table-card-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px -2px rgb(0 0 0 / 0.06);
 }
 
-/* shadcn-Darkmode an das data-theme-Attribut der App gekoppelt (statt .dark-Klasse) */
-html[data-theme="dark"] {
+/* shadcn-Darkmode an das data-theme-Attribut der App gekoppelt (statt .dark-Klasse).
+   Ohne html-Präfix, damit auch ein einzelner Bereich dunkel sein kann (z. B. Setup mit FeeBackground). */
+[data-theme="dark"] {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: #4f45e5;
+  --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -176,23 +190,21 @@ html[data-theme="dark"] {
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: #020617;
-  --sidebar-foreground: #cbd5e1;
-  --sidebar-primary: #818cf8;
-  --sidebar-primary-foreground: #0f172a;
-  --sidebar-accent: #1e293b;
-  --sidebar-accent-foreground: #f1f5f9;
-  --sidebar-border: #1e293b;
-  --sidebar-ring: #6366f1;
-}
-
-.dark {
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+  /* Notra-Card (Shell + Body) in shadcn-Neutral */
   --shell: var(--table-shell);
   --shell-border: var(--table-shell-border);
-  --table-shell: #161616;
-  --table-shell-border: #232323;
-  --table-card: #1f1f1f;
-  --table-card-border: #333333;
-  --table-row-border: #292929;
-  --table-card-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.05), inset 0 0 0 1px hsl(0 0% 100% / 0.015), inset 0 12px 18px -16px hsl(0 0% 100% / 0.035);
+  --table-shell: oklch(0.145 0 0);
+  --table-shell-border: oklch(0.269 0 0);
+  --table-card: oklch(0.205 0 0);
+  --table-card-border: oklch(1 0 0 / 10%);
+  --table-row-border: oklch(0.269 0 0);
+  --table-card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(255 255 255 / 0.015), inset 0 12px 18px -16px rgb(255 255 255 / 0.035);
 }

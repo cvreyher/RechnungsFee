@@ -21,8 +21,13 @@ export default defineConfig([
     },
   },
   {
-    // shadcn/ui-Komponenten exportieren Varianten (z. B. buttonVariants) neben der Komponente
-    files: ['src/components/ui/**/*.tsx'],
+    // shadcn/ui- und Notra-Registry-Komponenten exportieren Varianten/Hooks neben der Komponente
+    files: [
+      'src/components/ui/**/*.tsx',
+      'src/components/card/**/*.tsx',
+      'src/components/tooltip/**/*.tsx',
+      'src/components/shimmer/**/*.tsx',
+    ],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
 ])

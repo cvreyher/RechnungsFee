@@ -106,7 +106,7 @@ export function InfoPage() {
       )}
 
       {/* Über RechnungsFee */}
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 space-y-2">
+      <div className="karte bg-card text-card-foreground border border-border rounded-xl p-5 space-y-2">
         <h2 className="font-bold text-slate-800 dark:text-slate-100">Über RechnungsFee</h2>
         <p className="text-sm text-slate-600 dark:text-slate-300">
           RechnungsFee ist eine <strong>Open-Source-Buchhaltungssoftware</strong> für
@@ -120,7 +120,7 @@ export function InfoPage() {
       </div>
 
       {/* Links */}
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 space-y-3">
+      <div className="karte bg-card text-card-foreground border border-border rounded-xl p-5 space-y-3">
         <h2 className="font-bold text-slate-800 dark:text-slate-100">Links</h2>
         <div className="space-y-2">
           <a

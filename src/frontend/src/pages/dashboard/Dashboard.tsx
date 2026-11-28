@@ -783,7 +783,7 @@ function FaelligeKachel({ rechnungen }: { rechnungen: Rechnung[] }) {
 
   const gesamt = rechnungen.length
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl border border-amber-200 dark:border-amber-800 mb-6">
+    <div className="karte bg-card text-card-foreground rounded-xl border border-amber-200 dark:border-amber-800 mb-6">
       <div className="px-5 py-3 border-b border-amber-100 dark:border-amber-800 flex items-center gap-2">
         <span className="text-amber-500">⚠️</span>
         <h3 className="font-semibold text-slate-700 dark:text-slate-200">Fällige Rechnungen</h3>
@@ -1262,7 +1262,7 @@ function CockpitWidget() {
   ]
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+    <div className="karte bg-card text-card-foreground rounded-xl border border-border">
       <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
         <div>
           <h3 className="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
@@ -1436,7 +1436,7 @@ export function Dashboard() {
     return { von: `${aktivesJahr}-01-01`, bis: `${aktivesJahr}-12-31` }
   }
   const [zeigUeberleitung, setZeigUeberleitung] = useState(false)
-  const kachelKlasse ='text-left w-full bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-sm transition-colors cursor-pointer'
+  const kachelKlasse ='text-left w-full karte bg-card text-card-foreground rounded-xl border border-border p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-sm transition-colors cursor-pointer'
   const kachelTitel = 'Buchungen im Journal anzeigen (dort stehen zusätzlich Privatbuchungen und durchlaufende Posten, die hier nicht mitzählen)'
   const letzteEintraege = alle
 
@@ -1574,7 +1574,7 @@ export function Dashboard() {
       case 'letzte_buchungen':
         if (!(vis.letzte_buchungen ?? true)) return null
         return (
-          <div key="letzte_buchungen" className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+          <div key="letzte_buchungen" className="karte bg-card text-card-foreground rounded-xl border border-border">
             <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
               <h3 className="font-semibold text-slate-700 dark:text-slate-200">Letzte Buchungen</h3>
               {letzteEintraege.length > 0 && (

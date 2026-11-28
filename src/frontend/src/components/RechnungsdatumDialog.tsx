@@ -21,7 +21,7 @@ export function RechnungsdatumDialog({ frage, onAntwort }: { frage: Frage; onAnt
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
       role="dialog" aria-modal="true" aria-labelledby="rechnungsdatum-titel"
       onKeyDown={(e) => { if (e.key === 'Escape') onAntwort(null) }}>
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-md mx-4 p-6">
+      <div className="karte bg-card text-card-foreground rounded-xl shadow-xl border border-border w-full max-w-md mx-4 p-6">
         <p id="rechnungsdatum-titel" className="font-semibold text-slate-800 dark:text-slate-100 mb-2">
           Rechnungsdatum beim Finalisieren
         </p>

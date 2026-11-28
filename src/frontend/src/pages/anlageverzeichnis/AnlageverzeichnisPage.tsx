@@ -244,7 +244,7 @@ function AfaPlanModal({ gut, onClose }: { gut: Anlagegut; onClose: () => void })
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-xl mx-4 flex flex-col max-h-[85vh]">
+      <div className="karte bg-card text-card-foreground rounded-xl shadow-xl border border-border w-full max-w-xl mx-4 flex flex-col max-h-[85vh]">
         <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-700">
           <div>
             <h3 className="font-semibold text-slate-800 dark:text-slate-100">{gut.bezeichnung}</h3>

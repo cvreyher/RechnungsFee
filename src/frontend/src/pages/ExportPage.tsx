@@ -231,7 +231,7 @@ export function ExportPage() {
       <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Exporte</h1>
 
       {/* Tab-Leiste */}
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
         <div className="flex border-b border-slate-200 dark:border-slate-700">
           {TABS.map((t) => (
             <button

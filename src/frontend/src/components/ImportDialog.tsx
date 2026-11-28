@@ -13,6 +13,14 @@ import {
   type ImportMappingVorlage,
   type ImportZeileAktion,
 } from '../api/client'
+import { Stepper } from './stepper/components/stepper'
+
+const IMPORT_SCHRITTE = [
+  { id: 'datei', title: 'Datei' },
+  { id: 'feldzuordnung', title: 'Feldzuordnung' },
+  { id: 'vorschau', title: 'Vorschau' },
+  { id: 'ergebnis', title: 'Ergebnis' },
+]
 
 type ImportTyp = 'kunden' | 'lieferanten' | 'artikel'
 type Schritt = 1 | 2 | 3 | 4
@@ -168,24 +176,19 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
     await speichereBlob(await getMusterCsv(typ), `muster_${typ}.csv`)
   }
 
-  const schrittLabels = ['Datei', 'Feldzuordnung', 'Vorschau', 'Ergebnis']
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
-          <div>
+          <div className="flex-1 min-w-0 me-4">
             <h2 className="font-semibold text-slate-900 dark:text-slate-100">CSV importieren</h2>
-            <div className="flex items-center gap-2 mt-1">
-              {schrittLabels.map((label, i) => (
-                <div key={i} className="flex items-center gap-1.5 text-xs">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center font-bold ${schritt === i + 1 ? 'bg-blue-600 text-white' : schritt > i + 1 ? 'bg-green-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-400'}`}>{i + 1}</span>
-                  <span className={schritt === i + 1 ? 'text-slate-700 dark:text-slate-200' : 'text-slate-400 dark:text-slate-500'}>{label}</span>
-                  {i < 3 && <span className="text-slate-300 dark:text-slate-600">›</span>}
-                </div>
-              ))}
-            </div>
+            <Stepper
+              className="mt-2"
+              aria-label="Fortschritt"
+              steps={IMPORT_SCHRITTE}
+              value={schritt === 4 ? IMPORT_SCHRITTE.length : schritt - 1}
+            />
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-2xl leading-none">×</button>
         </div>

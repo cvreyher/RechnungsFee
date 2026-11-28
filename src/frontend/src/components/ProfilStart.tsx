@@ -37,7 +37,7 @@ export function ProfilStart({ start, onFertig }: { start: ProfilStartDaten; onFe
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 px-4">
       <form
         onSubmit={(e) => { e.preventDefault(); void oeffnen() }}
-        className="w-full max-w-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-6 space-y-4"
+        className="w-full max-w-sm karte bg-card text-card-foreground border border-border rounded-2xl shadow-sm p-6 space-y-4"
       >
         <div className="text-center space-y-1">
           <div className="text-4xl" aria-hidden="true">🧾</div>

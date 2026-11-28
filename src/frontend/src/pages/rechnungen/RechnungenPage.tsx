@@ -6148,17 +6148,17 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
           <div className="px-6 pb-3 grid grid-cols-3 gap-3">
             {lieferscheinModus ? (
               <>
-                <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Lieferscheine</p>
                   <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{liste.length}</p>
                 </div>
-                <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Nicht abgerechnet</p>
                   <p className="text-lg font-bold text-amber-600 dark:text-amber-400">
                     {liste.filter(r => !r.lieferschein_zu_rechnung_id).length}
                   </p>
                 </div>
-                <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Abgerechnet</p>
                   <p className="text-lg font-bold text-green-600 dark:text-green-400">
                     {liste.filter(r => r.lieferschein_zu_rechnung_id != null && !r.lieferschein_rechnung_ist_entwurf).length}
@@ -6167,15 +6167,15 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
               </>
             ) : (
               <>
-                <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Rechnungen</p>
                   <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{liste.length}</p>
                 </div>
-                <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Gesamt</p>
                   <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{formatEuro(gesamt.brutto)}</p>
                 </div>
-                <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Offen</p>
                   <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{formatEuro(gesamt.offen)}</p>
                 </div>
@@ -6232,7 +6232,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
               </button>
             </div>
           )}
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
             {isLoading ? (
               <p className="p-5 text-slate-400 dark:text-slate-500 text-sm">Lade Rechnungen…</p>
             ) : listeSortiert.length === 0 ? (
