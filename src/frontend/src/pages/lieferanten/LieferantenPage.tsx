@@ -9,6 +9,9 @@ import { DetailTrennlinie } from '../../components/DetailTrennlinie'
 import { UstIdnrPruefung } from '../../components/UstIdnrPruefung'
 import { LandCombobox } from '../../components/LandCombobox'
 import { DsgvoMailButton } from '../../components/DsgvoMailButton'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { Button } from '@/components/button/components/button'
+import { InformationCircleIcon, BookOpen01Icon, MoneyRemove01Icon, Clock01Icon } from '@hugeicons/core-free-icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { kontokorrentMailOhneSmtp } from '../../utils/mailOhneSmtp'
 import { useForm, useWatch } from 'react-hook-form'
@@ -21,6 +24,7 @@ import {
   getNaechsteKreditorNr, getLieferantenguthaben, forderungVerrechnen, getRechnungen, getJournal, getUnternehmen,
   type Lieferant, type AnonymisierungResult, type KontokorrentBewegung,
 } from '../../api/client'
+import { SelectFeld } from '@/components/SelectFeld'
 
 const schema = z.object({
   firmenname: z.string().min(1, 'Firmenname erforderlich'),
@@ -178,24 +182,19 @@ function LieferantDetail({ lieferant, initialTab }: { lieferant: Lieferant; init
           <p className="text-xs text-slate-400 dark:text-slate-500 font-mono mt-0.5">{lieferant.lieferantennummer}</p>
         )}
         {/* Tabs */}
-        <div className="flex gap-1 mt-3">
-          <button onClick={() => setTab('details')}
-            className={`flex-1 text-xs py-1 rounded border transition-colors ${tab === 'details' ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
-            Details
-          </button>
-          <button onClick={() => setTab('kontokorrent')}
-            className={`flex-1 text-xs py-1 rounded border transition-colors ${tab === 'kontokorrent' ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
-            Kontokorrent
-          </button>
-          <button onClick={() => setTab('ausgaben')}
-            className={`flex-1 text-xs py-1 rounded border transition-colors ${tab === 'ausgaben' ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
-            Ausgaben
-          </button>
-          <button onClick={() => setTab('verlauf')}
-            className={`flex-1 text-xs py-1 rounded border transition-colors ${tab === 'verlauf' ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
-            Verlauf
-          </button>
-        </div>
+        <SegmentTabs
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: 'details', label: 'Details', icon: InformationCircleIcon },
+            { value: 'kontokorrent', label: 'Kontokorrent', icon: BookOpen01Icon },
+            { value: 'ausgaben', label: 'Ausgaben', icon: MoneyRemove01Icon },
+            { value: 'verlauf', label: 'Verlauf', icon: Clock01Icon },
+          ]}
+          aria-label="Lieferanten-Ansicht"
+          breit
+          className="mt-3"
+        />
       </div>
 
       {/* Scrollbarer Content */}
@@ -256,34 +255,36 @@ function LieferantDetail({ lieferant, initialTab }: { lieferant: Lieferant; init
                       autoFocus
                     />
                     {!kreditorNr && naechsteNr?.naechste_nr && (
-                      <button onClick={() => setKreditorNr(naechsteNr.naechste_nr!)}
-                        className="text-xs text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-200 underline underline-offset-2">
+                      <Button variant="link" size="xs" onClick={() => setKreditorNr(naechsteNr.naechste_nr!)}>
                         {naechsteNr.naechste_nr} übernehmen
-                      </button>
+                      </Button>
                     )}
-                    <button
+                    <Button
+                      size="sm"
                       onClick={() => saveMut.mutate(kreditorNr)}
-                      disabled={saveMut.isPending}
-                      className="text-xs px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
+                      disabled={saveMut.isPending}>
                       Speichern
-                    </button>
-                    <button
-                      onClick={() => { setKreditorNr(lieferant.kreditor_nr ?? ''); setKreditorEdit(false) }}
-                      className="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700">
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => { setKreditorNr(lieferant.kreditor_nr ?? ''); setKreditorEdit(false) }}>
                       Abbrechen
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <>
                     <span className="text-sm font-mono text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
                       {kreditorNr || <span className="text-slate-400 italic">nicht vergeben</span>}
                     </span>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       onClick={() => setKreditorEdit(true)}
                       title="Kreditorennummer bearbeiten"
-                      className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors text-base leading-none">
+                      aria-label="Kreditorennummer bearbeiten">
                       🔒
-                    </button>
+                    </Button>
                     {!kreditorNr && naechsteNr?.naechste_nr && (
                       <span className="text-[10px] text-slate-400 dark:text-slate-500">Nächste freie: {naechsteNr.naechste_nr}</span>
                     )}
@@ -307,17 +308,19 @@ function LieferantDetail({ lieferant, initialTab }: { lieferant: Lieferant; init
                 <input type="date" value={bis} onChange={e => setBis(e.target.value)}
                   className="text-xs border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200" />
               </div>
-              <button
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => downloadKontokorrentPdfLieferant(lieferant.id!, von, bis,
-                  lieferant.firmenname || [lieferant.vorname, lieferant.nachname].filter(Boolean).join(' ') || undefined)}
-                className="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+                  lieferant.firmenname || [lieferant.vorname, lieferant.nachname].filter(Boolean).join(' ') || undefined)}>
                 ↓ PDF
-              </button>
-              <button
-                onClick={() => setShowMail(true)}
-                className="text-xs px-2 py-1 rounded border border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950">
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowMail(true)}>
                 ✉ Mail
-              </button>
+              </Button>
             </div>
 
             {/* Mail-Dialog */}
@@ -347,14 +350,12 @@ function LieferantDetail({ lieferant, initialTab }: { lieferant: Lieferant; init
                     className="w-full text-xs border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 resize-none" />
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => mailMut.mutate()} disabled={mailMut.isPending || !mailAn}
-                    className="text-xs px-3 py-1 rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
+                  <Button size="sm" onClick={() => mailMut.mutate()} disabled={mailMut.isPending || !mailAn}>
                     {mailSent ? '✓ Gesendet' : mailMut.isPending ? 'Sende…' : 'Senden'}
-                  </button>
-                  <button onClick={() => setShowMail(false)}
-                    className="text-xs px-3 py-1 rounded border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700">
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setShowMail(false)}>
                     Abbrechen
-                  </button>
+                  </Button>
                 </div>
                 {mailMut.isError && <p className="text-xs text-red-500">Fehler beim Senden.</p>}
               </div>
@@ -367,7 +368,7 @@ function LieferantDetail({ lieferant, initialTab }: { lieferant: Lieferant; init
                   Guthaben verfügbar: {formatEuro(f.betrag)}
                 </p>
                 <div className="flex items-center gap-2">
-                  <select
+                  <SelectFeld
                     value={zielRechnungJeGuthaben[f.id] ?? ''}
                     onChange={(e) => setZielRechnungJeGuthaben((prev) => ({ ...prev, [f.id]: e.target.value }))}
                     className="text-xs border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex-1"
@@ -378,14 +379,14 @@ function LieferantDetail({ lieferant, initialTab }: { lieferant: Lieferant; init
                         {r.rechnungsnummer ?? r.externe_belegnr} · Rest {formatEuro(parseFloat(r.brutto_gesamt) - parseFloat(r.bezahlt_betrag))}
                       </option>
                     ))}
-                  </select>
-                  <button
+                  </SelectFeld>
+                  <Button
+                    size="sm"
                     onClick={() => verrechnenMut.mutate({ forderungId: f.id, rechnungId: parseInt(zielRechnungJeGuthaben[f.id], 10) })}
                     disabled={!zielRechnungJeGuthaben[f.id] || verrechnenMut.isPending}
-                    className="text-xs px-3 py-1 rounded bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
                   >
                     Verrechnen
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -651,18 +652,20 @@ export function LieferantenPage() {
         {/* Header */}
         <div className="p-6 pb-4 shrink-0">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Lieferanten</h2>
+            <h2 className="text-3xl font-medium tracking-tight text-foreground">Lieferanten</h2>
             <div className="flex items-center gap-2">
-              <button
+              <Button
+                variant="ghost-muted"
+                size="icon-lg"
                 onClick={() => setImportOffen(true)}
                 title="CSV importieren"
-                className="p-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"
+                aria-label="CSV importieren"
               >
                 <span className="material-symbols-outlined text-xl">upload_file</span>
-              </button>
-              <button onClick={openCreate} className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-xl hover:bg-blue-700">
+              </Button>
+              <Button size="lg" onClick={openCreate}>
                 + Neu
-              </button>
+              </Button>
             </div>
           </div>
           <input
@@ -699,7 +702,7 @@ export function LieferantenPage() {
                     key={l.id}
                     onClick={() => setSelected(selected?.id === l.id ? null : l)}
                     className={`border-b border-slate-100 dark:border-slate-700 last:border-0 cursor-pointer transition-colors ${
-                      selected?.id === l.id ? 'bg-blue-50 dark:bg-blue-950' : 'hover:bg-slate-50 dark:hover:bg-slate-700'
+                      selected?.id === l.id ? 'bg-muted' : 'hover:bg-slate-50 dark:hover:bg-slate-700'
                     }`}
                   >
                     <td className={`px-4 py-2.5 font-medium truncate max-w-[120px] ${selected?.id === l.id ? 'text-blue-700 dark:text-blue-300' : 'text-slate-800 dark:text-slate-100'}`}>
@@ -712,8 +715,8 @@ export function LieferantenPage() {
                     <td className="px-4 py-2.5 text-slate-400 dark:text-slate-500 font-mono text-xs">{l.lieferantennummer || '—'}</td>
                     <td className="px-4 py-2.5">
                       <div className="flex gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                        <button onClick={() => openEdit(l)} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">Bearbeiten</button>
-                        <button onClick={() => handleDelete(l)} className="text-xs text-red-500 dark:text-red-400 hover:underline">Löschen</button>
+                        <Button variant="ghost" size="xs" onClick={() => openEdit(l)}>Bearbeiten</Button>
+                        <Button variant="ghost" size="xs" onClick={() => handleDelete(l)} className="text-destructive">Löschen</Button>
                       </div>
                     </td>
                   </tr>
@@ -729,7 +732,7 @@ export function LieferantenPage() {
           <div className="shrink-0 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">{selected.firmenname}</span>
-              <button onClick={() => setSelected(null)} className="text-slate-400 hover:text-slate-600 text-sm leading-none">×</button>
+              <Button variant="ghost" size="icon-xs" onClick={() => setSelected(null)} aria-label="Auswahl aufheben">×</Button>
             </div>
             <div className="grid grid-cols-4 gap-2 text-xs">
               {selected.telefon && (
@@ -780,7 +783,7 @@ export function LieferantenPage() {
             <h3 className="font-semibold text-slate-800 dark:text-slate-100">
               {editLieferant ? 'Lieferant bearbeiten' : 'Neuer Lieferant'}
             </h3>
-            <button onClick={closeForm} className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl leading-none">×</button>
+            <Button variant="ghost" size="icon-sm" onClick={closeForm} aria-label="Schließen" className="text-xl">×</Button>
           </div>
           <div className="p-6 max-w-lg">
             {deleteFehlgeschlagen && (
@@ -860,12 +863,12 @@ export function LieferantenPage() {
               )}
 
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={closeForm} className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700">
+                <Button type="button" variant="outline" size="lg" onClick={closeForm} className="flex-1">
                   Abbrechen
-                </button>
-                <button type="submit" disabled={isPending} className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
-                  {isPending ? 'Speichert…' : 'Speichern'}
-                </button>
+                </Button>
+                <Button type="submit" size="lg" loading={isPending} className="flex-1">
+                  Speichern
+                </Button>
               </div>
 
               {/* DSGVO-Aktionen (nur im Bearbeitungs-Modus) */}
@@ -874,31 +877,37 @@ export function LieferantenPage() {
                   <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Datenschutz (DSGVO)</p>
                   {!showDsgvoBestaetigung ? (
                     <div className="flex flex-wrap gap-2">
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => dsgvoExportLieferantPdf(editLieferant.id!,
                           editLieferant.firmenname || [editLieferant.vorname, editLieferant.nachname].filter(Boolean).join(' ') || undefined)}
-                        className="flex-1 text-xs border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700"
+                        className="flex-1"
                       >
                         📄 Datenauskunft (PDF)
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => dsgvoExportLieferant(editLieferant.id!)}
-                        className="flex-1 text-xs border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700"
+                        className="flex-1"
                       >
                         📥 Datenauskunft (JSON)
-                      </button>
+                      </Button>
                       <DsgvoMailButton art="lieferant" id={editLieferant.id!}
                         name={editLieferant.firmenname || [editLieferant.vorname, editLieferant.nachname].filter(Boolean).join(' ')}
                         email={editLieferant.email} />
-                      <button
+                      <Button
                         type="button"
+                        variant="destructive"
+                        size="sm"
                         onClick={() => setShowDsgvoBestaetigung(true)}
-                        className="flex-1 text-xs border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg py-1.5 hover:bg-red-50 dark:hover:bg-red-950"
+                        className="flex-1"
                       >
                         🗑 Anonymisieren (Art. 17)
-                      </button>
+                      </Button>
                     </div>
                   ) : (
                     <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-lg p-3 space-y-2">
@@ -912,21 +921,25 @@ export function LieferantenPage() {
                         <p className="text-xs text-red-600 dark:text-red-400">{(anonymisierungMutation.error as Error).message}</p>
                       )}
                       <div className="flex gap-2 pt-1">
-                        <button
+                        <Button
                           type="button"
+                          variant="destructive"
+                          size="sm"
                           onClick={() => anonymisierungMutation.mutate(editLieferant.id!)}
-                          disabled={anonymisierungMutation.isPending}
-                          className="flex-1 bg-red-600 text-white rounded-lg py-1.5 text-xs font-medium hover:bg-red-700 disabled:opacity-50"
+                          loading={anonymisierungMutation.isPending}
+                          className="flex-1"
                         >
-                          {anonymisierungMutation.isPending ? '…' : 'Jetzt anonymisieren'}
-                        </button>
-                        <button
+                          Jetzt anonymisieren
+                        </Button>
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
                           onClick={() => setShowDsgvoBestaetigung(false)}
-                          className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-1.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-700"
+                          className="flex-1"
                         >
                           Abbrechen
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -942,13 +955,15 @@ export function LieferantenPage() {
                       {anonymisierungResult.anonymisierte_rechnungen} Rechnung(en) anonymisiert.
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="lg"
                     onClick={closeForm}
-                    className="w-full mt-2 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+                    className="w-full mt-2"
                   >
                     Schließen
-                  </button>
+                  </Button>
                 </div>
               )}
             </form>

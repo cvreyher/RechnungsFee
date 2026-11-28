@@ -8,6 +8,8 @@ import { AppSidebar } from '@/components/app-sidebar'
 import { SiteHeader } from '@/components/site-header'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { Button } from '@/components/button/components/button'
+import { SeitenPanelKontext } from '@/components/seiten-panel-kontext'
 
 // Issue #451: Postfach-Abruf beim Start nur einmal pro App-Sitzung
 let postfachStartAbrufErledigt = false
@@ -39,6 +41,8 @@ export function AppLayout() {
   }, [location.pathname])
 
   const qc = useQueryClient()
+  // Platz rechts neben dem Seitenbereich für Formular-/Detail-Panels (components/seiten-panel.tsx)
+  const [panelPlatz, setPanelPlatz] = useState<HTMLDivElement | null>(null)
   const [bannerDismissed, setBannerDismissed] = useState(false)
 
   // Ctrl+Shift+D (Strg+Shift+D) → Dashboard
@@ -190,6 +194,7 @@ export function AppLayout() {
 
   return (
     <TooltipProvider delayDuration={0}>
+      <SeitenPanelKontext.Provider value={panelPlatz}>
       <SidebarProvider
         className="h-svh overflow-hidden"
         style={
@@ -243,26 +248,27 @@ export function AppLayout() {
                     />
                   </div>
                 ) : (
-                  <button
+                  <Button
+                    variant={updateError ? 'destructive' : 'default'}
+                    size="sm"
                     onClick={installUpdate}
-                    className={`text-sm font-medium rounded-md px-3 py-1 transition-colors shrink-0 border ${
-                      updateError
-                        ? 'text-red-700 bg-red-100 hover:bg-red-200 border-red-300 dark:text-red-300 dark:bg-red-900 dark:hover:bg-red-800 dark:border-red-700'
-                        : 'text-green-700 bg-green-100 hover:bg-green-200 border-green-300 dark:text-green-300 dark:bg-green-900 dark:hover:bg-green-800 dark:border-green-700'
-                    }`}
+                    className="shrink-0"
                   >
                     {updateError ? 'Erneut versuchen' : 'Jetzt installieren'}
-                  </button>
+                  </Button>
                 )
               )}
               {!readyToRestart && (
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => setUpdateDismissed(true)}
-                  className={`text-lg leading-none px-1 shrink-0 ${updateError ? 'text-red-400 hover:text-red-600 dark:text-red-500 dark:hover:text-red-300' : 'text-green-500 hover:text-green-700 dark:text-green-400 dark:hover:text-green-200'}`}
+                  className="shrink-0 text-lg"
                   title="Schließen"
+                  aria-label="Schließen"
                 >
                   ×
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -280,19 +286,24 @@ export function AppLayout() {
                   <span className="ml-2 text-amber-700 dark:text-amber-400 font-medium">⚠ Preisänderungen erkannt – Vorlagen prüfen.</span>
                 )}
               </p>
-              <button
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => navigate('/wiederkehrend')}
-                className="text-sm font-medium text-blue-700 bg-blue-100 hover:bg-blue-200 border border-blue-300 rounded-md px-3 py-1 transition-colors shrink-0 dark:text-blue-300 dark:bg-blue-900 dark:hover:bg-blue-800 dark:border-blue-700"
+                className="shrink-0"
               >
                 Vorlagen
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setWiederErgebnisse([])}
-                className="text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-200 text-lg leading-none px-1 shrink-0"
+                className="shrink-0 text-lg"
                 title="Schließen"
+                aria-label="Schließen"
               >
                 ×
-              </button>
+              </Button>
             </div>
           )}
 
@@ -304,19 +315,24 @@ export function AppLayout() {
                 Kein Tagesabschluss für{' '}
                 <span className="font-semibold">{formatDatum(fehltGestern.datum)}</span> vorhanden.
               </p>
-              <button
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setAbschlussDialog(fehltGestern.datum)}
-                className="text-sm font-medium text-amber-700 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md px-3 py-1 transition-colors shrink-0 dark:text-amber-300 dark:bg-amber-900 dark:hover:bg-amber-800 dark:border-amber-700"
+                className="shrink-0"
               >
                 Jetzt durchführen
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setBannerDismissed(true)}
-                className="text-amber-500 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-200 text-lg leading-none px-1 shrink-0"
+                className="shrink-0 text-lg"
                 title="Schließen"
+                aria-label="Schließen"
               >
                 ×
-              </button>
+              </Button>
             </div>
           )}
 
@@ -324,6 +340,9 @@ export function AppLayout() {
             <Outlet />
           </div>
         </SidebarInset>
+
+        {/* display: contents - das portierte Panel ist direkt Flex-Kind neben dem Seitenbereich */}
+        <div ref={setPanelPlatz} className="contents" />
 
         {/* Tagesabschluss-Dialog */}
         {abschlussDialog && (
@@ -338,6 +357,7 @@ export function AppLayout() {
           />
         )}
       </SidebarProvider>
+      </SeitenPanelKontext.Provider>
     </TooltipProvider>
   )
 }

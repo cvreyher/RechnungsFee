@@ -5,6 +5,9 @@ import { useMxAuto } from '../../hooks/useAnsicht'
 import { DateInput } from '../../components/DateInput'
 import { ExportButtons } from '../../components/ExportButtons'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { Calendar03Icon, Calendar04Icon, CalendarAdd01Icon } from '@hugeicons/core-free-icons'
+import { SelectFeld } from '@/components/SelectFeld'
 
 function euroFmt(v: string): string {
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(parseFloat(v))
@@ -52,7 +55,7 @@ export function KontenuebersichtPage() {
 
   return (
     <div className={`max-w-3xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-foreground mb-1">
+      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">
         Kontenübersicht
       </h1>
       <p className="text-sm text-foreground mb-6">
@@ -62,30 +65,25 @@ export function KontenuebersichtPage() {
 
       <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6">
         <div className="flex flex-wrap gap-3 items-center">
-          <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden text-sm">
-            {(['jahr', 'monat', 'zeitraum'] as FilterModus[]).map(m => (
-              <button
-                key={m}
-                onClick={() => setFilterModus(m)}
-                className={`px-3 py-1.5 capitalize transition-colors ${
-                  filterModus === m
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                }`}
-              >
-                {m === 'jahr' ? 'Jahr' : m === 'monat' ? 'Monat' : 'Zeitraum'}
-              </button>
-            ))}
-          </div>
+          <SegmentTabs<FilterModus>
+            value={filterModus}
+            onChange={setFilterModus}
+            aria-label="Zeitfilter"
+            tabs={[
+              { value: 'jahr', label: 'Jahr', icon: Calendar04Icon },
+              { value: 'monat', label: 'Monat', icon: Calendar03Icon },
+              { value: 'zeitraum', label: 'Zeitraum', icon: CalendarAdd01Icon },
+            ]}
+          />
 
           {filterModus === 'jahr' && (
-            <select
+            <SelectFeld
               value={jahr}
               onChange={e => setJahr(Number(e.target.value))}
               className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
             >
               {jahre.map(j => <option key={j} value={j}>{j}</option>)}
-            </select>
+            </SelectFeld>
           )}
           {filterModus === 'monat' && (
             <input

@@ -96,11 +96,6 @@ export const AKZENT_FARBEN = {
   einstellungen: 'border-slate-400 dark:border-slate-500',
 } as const
 
-/** Aktiver Menüpunkt in Indigo (wie bisher), auch beim Darüberfahren. */
-export const AKTIV_KLASSEN =
-  'data-active:bg-indigo-50 data-active:text-indigo-600 data-active:hover:bg-indigo-50 data-active:hover:text-indigo-600 ' +
-  'dark:data-active:bg-indigo-950 dark:data-active:text-indigo-300 dark:data-active:hover:bg-indigo-950 dark:data-active:hover:text-indigo-300'
-
 /** Ist der Menüpunkt für diesen Pfad aktiv? „/“ nur exakt, sonst auch Unterseiten. */
 export function istAktiv(to: string, pathname: string): boolean {
   if (to === '/') return pathname === '/'

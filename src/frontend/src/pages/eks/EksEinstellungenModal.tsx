@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getEksEinstellungen, saveEksEinstellungen, type EksEinstellungen } from '../../api/client'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
+import { Button } from '@/components/button/components/button'
 
 const LEER: EksEinstellungen = {
   taetigkeitsart_text: '',
@@ -114,28 +116,23 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 overflow-y-auto py-8 px-4">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        className="sm:max-w-2xl p-0 gap-0 flex flex-col max-h-[90vh] overflow-hidden"
+        onInteractOutside={(e) => e.preventDefault()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">EKS-Einstellungen</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Felder für Abschnitt D, F und Seite 9 des Formulars
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none p-1"
-          >
-            ✕
-          </button>
-        </div>
+        <DialogHeader className="px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700">
+          <DialogTitle>EKS-Einstellungen</DialogTitle>
+          <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Felder für Abschnitt D, F und Seite 9 des Formulars
+          </DialogDescription>
+        </DialogHeader>
 
         {laedt ? (
           <div className="p-8 text-center text-slate-400">Lade Einstellungen…</div>
         ) : (
-          <div className="px-6 py-5 space-y-6 max-h-[70vh] overflow-y-auto">
+          <div className="px-6 py-5 space-y-6 flex-1 min-h-0 overflow-y-auto">
 
             {/* ── Abschnitt D ─────────────────────────────────────────── */}
             <Abschnitt titel="D – Tätigkeit">
@@ -285,22 +282,24 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
           )}
           {!fehler && !gespeichert && <span />}
           <div className="flex gap-3 ml-auto">
-            <button
+            <Button
+              variant="ghost"
+              size="lg"
               onClick={onClose}
-              className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
             >
               Schließen
-            </button>
-            <button
+            </Button>
+            <Button
+              size="lg"
               onClick={handleSpeichern}
-              disabled={speichert || laedt}
-              className="px-5 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg transition-colors"
+              disabled={laedt}
+              loading={speichert}
             >
-              {speichert ? 'Speichert…' : 'Speichern'}
-            </button>
+              Speichern
+            </Button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

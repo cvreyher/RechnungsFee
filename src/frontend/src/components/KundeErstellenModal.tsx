@@ -6,6 +6,8 @@ import { z } from 'zod'
 import { createKunde, type Kunde } from '../api/client'
 import { istEuLand } from '../utils/laender'
 import { LandCombobox } from './LandCombobox'
+import { Dialog, DialogContent, DialogTitle } from '@/components/dialog/components/dialog'
+import { Button } from '@/components/button/components/button'
 
 const schema = z.object({
   firmenname: z.string().optional(),
@@ -94,12 +96,9 @@ export function KundeErstellenModal({ onSave, onClose }: Props) {
   })
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50" onClick={onClose}>
-      <div
-        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto"
-        onClick={e => e.stopPropagation()}
-      >
-        <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4">Neuer Kunde</h3>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-lg p-6 gap-0 block max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
+        <DialogTitle className="mb-4 pr-8">Neuer Kunde</DialogTitle>
 
         <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation() }} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
@@ -219,24 +218,27 @@ export function KundeErstellenModal({ onSave, onClose }: Props) {
           {mut.isError && <p className="text-red-600 text-xs">{(mut.error as Error).message}</p>}
 
           <div className="flex gap-3 pt-2">
-            <button
+            <Button
+              variant="outline"
+              size="lg"
               type="button"
               onClick={onClose}
-              className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+              className="flex-1"
             >
               Abbrechen
-            </button>
-            <button
+            </Button>
+            <Button
+              size="lg"
               type="button"
-              disabled={mut.isPending}
+              loading={mut.isPending}
               onClick={() => handleSubmit(v => mut.mutate(v))()}
-              className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+              className="flex-1"
             >
-              {mut.isPending ? 'Wird angelegt…' : 'Anlegen'}
-            </button>
+              Anlegen
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

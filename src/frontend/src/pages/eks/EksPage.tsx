@@ -3,6 +3,8 @@ import { eksHalbjahr, eksHalbjahresPdf, type EksHalbjahr, type EksFeld } from '.
 import { EksEinstellungenModal } from './EksEinstellungenModal'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -368,7 +370,7 @@ export function EksPage() {
     <div className={`p-6 max-w-6xl ${mxAuto} space-y-6`}>
       {/* Kopfzeile */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Anlage EKS</h1>
+        <h1 className="text-3xl font-medium tracking-tight text-foreground">Anlage EKS</h1>
         <p className="text-foreground mt-1 text-sm">
           Einkommenserklärung für Selbstständige · Jobcenter / Grundsicherung (früher Bürgergeld) · Formular 04/2025
         </p>
@@ -394,24 +396,24 @@ export function EksPage() {
 
           <div className="space-y-1">
             <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Erklärungsart</label>
-            <select
+            <SelectFeld
               value={art}
               onChange={e => setArt(e.target.value as 'abschliessend' | 'vorlaeufig')}
               className="border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="abschliessend">Abschließend (aus Journaldaten)</option>
               <option value="vorlaeufig">Vorläufig (Prognose aus Vorjahr)</option>
-            </select>
+            </SelectFeld>
           </div>
 
-          <button
+          <Button
+            size="lg"
             onClick={handleBerechnen}
             disabled={laedt}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors"
           >
             {laedt ? <span className="animate-spin inline-block">⏳</span> : <span>🔄</span>}
             Berechnen
-          </button>
+          </Button>
         </div>
 
         {fehler && (
@@ -521,12 +523,13 @@ export function EksPage() {
 
           {/* Aktionen */}
           <div className="flex flex-wrap gap-3 items-center">
-            <button
+            <Button
+              variant="outline"
+              size="lg"
               onClick={() => setShowEinstellungen(true)}
-              className="flex items-center gap-2 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-medium px-4 py-2 rounded-lg transition-colors"
             >
               ⚙️ Einstellungen
-            </button>
+            </Button>
             <ExportButtons formats={['pdf']} onExport={handlePdf} />
             {exportiert && (
               <span className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">

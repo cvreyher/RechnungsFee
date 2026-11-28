@@ -133,15 +133,12 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild size="lg" className="hover:bg-transparent active:bg-transparent">
+            <SidebarMenuButton asChild size="lg">
               <NavLink to="/" end>
-                <img src="/logo.svg" alt="" className="size-8 shrink-0" />
-                <div className="grid flex-1 text-left leading-tight">
-                  <span className="text-base font-bold">
-                    <span className="text-slate-800 dark:text-white">Rechnungs</span>
-                    <span className="text-[#4F46E5] dark:text-indigo-400">Fee</span>
-                  </span>
-                  <span className="truncate text-xs text-sidebar-foreground/60">v{__APP_VERSION__}</span>
+                <img src="/logo.svg" alt="" className="size-8" />
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-medium">RechnungsFee</span>
+                  <span className="truncate text-xs">v{__APP_VERSION__}</span>
                 </div>
               </NavLink>
             </SidebarMenuButton>

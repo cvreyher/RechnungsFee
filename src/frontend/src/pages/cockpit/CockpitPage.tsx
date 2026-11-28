@@ -8,6 +8,7 @@ import {
 import { getCockpit, type CockpitDaten } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { SelectFeld } from '@/components/SelectFeld'
 
 // ── Hilfsfunktionen ────────────────────────────────────────────────────────────
 
@@ -139,10 +140,10 @@ export function CockpitPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">
+          <h1 className="text-3xl font-medium tracking-tight text-foreground">
             Unternehmer-Cockpit
           </h1>
-          <div className="flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <div className="flex items-center gap-1 text-sm text-foreground mt-0.5">
             Alle Beträge netto (ohne Umsatzsteuer)
             <InfoTooltip text="Netto bedeutet: ohne Umsatzsteuer. Die USt, die du auf Rechnungen ausweist, gehört dem Finanzamt – sie ist kein Gewinn. Hier siehst du deinen tatsächlichen Umsatz und Gewinn." />
           </div>
@@ -150,7 +151,7 @@ export function CockpitPage() {
 
         {/* Zeitraum-Wahl */}
         <div className="flex items-center gap-2 flex-wrap">
-          <select
+          <SelectFeld
             value={zr.art}
             onChange={e => zr.setArt(e.target.value as Zeitraum)}
             className="text-sm border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
@@ -158,10 +159,10 @@ export function CockpitPage() {
             <option value="monat">Monat</option>
             <option value="quartal">Quartal</option>
             <option value="jahr">Jahr</option>
-          </select>
+          </SelectFeld>
 
           {zr.art === 'monat' && (
-            <select
+            <SelectFeld
               value={zr.monat}
               onChange={e => zr.setMonat(Number(e.target.value))}
               className="text-sm border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
@@ -169,11 +170,11 @@ export function CockpitPage() {
               {MONATE_DE.map((m, i) => (
                 <option key={i + 1} value={i + 1}>{m}</option>
               ))}
-            </select>
+            </SelectFeld>
           )}
 
           {zr.art === 'quartal' && (
-            <select
+            <SelectFeld
               value={zr.quartal}
               onChange={e => zr.setQuartal(Number(e.target.value))}
               className="text-sm border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
@@ -182,16 +183,16 @@ export function CockpitPage() {
               <option value={2}>Q2 (Apr–Jun)</option>
               <option value={3}>Q3 (Jul–Sep)</option>
               <option value={4}>Q4 (Okt–Dez)</option>
-            </select>
+            </SelectFeld>
           )}
 
-          <select
+          <SelectFeld
             value={zr.jahr}
             onChange={e => zr.setJahr(Number(e.target.value))}
             className="text-sm border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
           >
             {zr.jahre.map(j => <option key={j} value={j}>{j}</option>)}
-          </select>
+          </SelectFeld>
         </div>
       </div>
 

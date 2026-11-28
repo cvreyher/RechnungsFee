@@ -5,6 +5,9 @@ import {
   createKategorie, getUnternehmen,
   type Kategorie, type KategorieCreate,
 } from '../api/client'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Dialog, DialogContent, DialogTitle } from '@/components/dialog/components/dialog'
+import { Button } from '@/components/button/components/button'
 
 const LEER: KategorieCreate = {
   name: '', kontenart: 'Aufwand', konto_skr03: '', konto_skr04: '',
@@ -57,12 +60,9 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
   )
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50" onClick={onClose}>
-      <div
-        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-lg p-6 space-y-4"
-        onClick={e => e.stopPropagation()}
-      >
-        <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Neue Kategorie anlegen</h3>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-lg p-6 gap-0 block space-y-4 max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
+        <DialogTitle className="pr-8">Neue Kategorie anlegen</DialogTitle>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
@@ -78,7 +78,7 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
 
           <div>
             {label('Kontenart', true)}
-            <select
+            <SelectFeld
               className={`${inputCls} border border-slate-300 dark:border-slate-600`}
               value={form.kontenart}
               onChange={e => set('kontenart', e.target.value)}
@@ -88,12 +88,12 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
               <option>Anlage</option>
               <option>Privat</option>
               <option value="Neutral">Neutral (durchlaufend)</option>
-            </select>
+            </SelectFeld>
           </div>
 
           <div>
             {label('USt-Satz Standard', false)}
-            <select
+            <SelectFeld
               className={`${inputCls} border border-slate-300 dark:border-slate-600`}
               value={form.ust_satz_standard}
               onChange={e => set('ust_satz_standard', Number(e.target.value))}
@@ -101,7 +101,7 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
               <option value={0}>0 % (§19 / steuerfrei)</option>
               <option value={7}>7 %</option>
               <option value={19}>19 %</option>
-            </select>
+            </SelectFeld>
           </div>
 
           <div>
@@ -173,23 +173,25 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
         {err && <p className="text-xs text-red-500">{err}</p>}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button
+          <Button
+            variant="outline"
+            size="lg"
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
           >
             Abbrechen
-          </button>
-          <button
+          </Button>
+          <Button
+            size="lg"
             type="button"
-            disabled={!kannSpeichern || mut.isPending}
+            disabled={!kannSpeichern}
+            loading={mut.isPending}
             onClick={(e) => { e.stopPropagation(); mut.mutate(form) }}
-            className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {mut.isPending ? 'Wird angelegt…' : 'Anlegen'}
-          </button>
+            Anlegen
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

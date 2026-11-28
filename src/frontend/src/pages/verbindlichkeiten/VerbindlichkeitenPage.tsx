@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { getRechnungen, type Rechnung } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { Alert02Icon, Clock01Icon, LeftToRightListBulletIcon, PercentCircleIcon } from '@hugeicons/core-free-icons'
 
 function formatEuro(val: number): string {
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(val)
@@ -74,7 +76,7 @@ export function VerbindlichkeitenPage() {
 
   return (
     <div className={`max-w-4xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-foreground mb-1">
+      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">
         Offene Verbindlichkeiten
       </h1>
       <p className="text-sm text-foreground mb-6">
@@ -94,27 +96,18 @@ export function VerbindlichkeitenPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-3">
-        {([
-          ['alle', 'Alle'],
-          ['ueberfaellig', 'Überfällig'],
-          ['diese_woche', 'Diese Woche fällig'],
-          ['skonto', 'Skonto noch möglich'],
-        ] as [Filter, string][]).map(([f, label]) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => setFilter(f)}
-            className={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${
-              filter === f
-                ? 'bg-blue-600 border-blue-600 text-white'
-                : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentTabs<Filter>
+        value={filter}
+        onChange={setFilter}
+        aria-label="Filter"
+        className="mb-3"
+        tabs={[
+          { value: 'alle', label: 'Alle', icon: LeftToRightListBulletIcon },
+          { value: 'ueberfaellig', label: 'Überfällig', icon: Alert02Icon },
+          { value: 'diese_woche', label: 'Diese Woche fällig', icon: Clock01Icon },
+          { value: 'skonto', label: 'Skonto noch möglich', icon: PercentCircleIcon },
+        ]}
+      />
 
       <div className="karte bg-card text-card-foreground border border-border rounded-xl overflow-hidden">
         {isLoading && <p className="p-4 text-sm text-slate-400">Lade…</p>}

@@ -10,6 +10,10 @@ import {
   updateUnternehmen,
 } from '../api/client'
 import { useBuchungsjahre } from '../hooks/useBuchungsjahre'
+import { Analytics01Icon, Archive02Icon, Csv01Icon } from '@hugeicons/core-free-icons'
+import { SegmentTabs, type SegmentTab } from '@/components/SegmentTabs'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 const AKTUELLES_JAHR = new Date().getFullYear()
 
@@ -47,13 +51,13 @@ function ZeitraumAuswahl({
     <div className="flex flex-wrap items-end gap-3">
       <div className="space-y-1">
         <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Jahr</label>
-        <select value={jahr} onChange={(e) => setJahr(Number(e.target.value))} className={sel}>
+        <SelectFeld value={jahr} onChange={(e) => setJahr(Number(e.target.value))} className={sel}>
           {jahre.map((j) => <option key={j} value={j}>{j}</option>)}
-        </select>
+        </SelectFeld>
       </div>
       <div className="space-y-1">
         <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Zeitraum</label>
-        <select value={zeitraum} onChange={(e) => setZeitraum(e.target.value as Zeitraum)} className={sel}>
+        <SelectFeld value={zeitraum} onChange={(e) => setZeitraum(e.target.value as Zeitraum)} className={sel}>
           <option value="q1">Q1 (Jan–Mär)</option>
           <option value="q2">Q2 (Apr–Jun)</option>
           <option value="q3">Q3 (Jul–Sep)</option>
@@ -62,7 +66,7 @@ function ZeitraumAuswahl({
           <option value="h2">Halbjahr 2 (Jul–Dez)</option>
           <option value="jahr">Ganzes Jahr</option>
           <option value="custom">Benutzerdefiniert</option>
-        </select>
+        </SelectFeld>
       </div>
       {zeitraum === 'custom' && (
         <>
@@ -210,43 +214,20 @@ export function ExportPage() {
   const inputCls = 'w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500'
   const labelCls = 'block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1'
 
-  const TABS: { id: Tab; label: string; icon: string; color: string }[] = [
-    { id: 'gobd',  label: 'GoBD-Export',    icon: '📦', color: 'blue'   },
-    { id: 'datev', label: 'DATEV-Export',    icon: '📊', color: 'emerald'},
-    { id: 'csv',   label: 'Buchhalter-CSV',  icon: '📋', color: 'violet' },
+  const TABS: SegmentTab<Tab>[] = [
+    { value: 'gobd',  label: 'GoBD-Export',    icon: Archive02Icon },
+    { value: 'datev', label: 'DATEV-Export',   icon: Analytics01Icon },
+    { value: 'csv',   label: 'Buchhalter-CSV', icon: Csv01Icon },
   ]
-
-  const tabActive = (color: string) =>
-    color === 'blue'    ? 'border-blue-600 text-blue-600 dark:text-blue-400' :
-    color === 'emerald' ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400' :
-                          'border-violet-600 text-violet-600 dark:text-violet-400'
-
-  const btnColor = (color: string) =>
-    color === 'blue'    ? 'bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300' :
-    color === 'emerald' ? 'bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300' :
-                          'bg-violet-600 hover:bg-violet-700 disabled:bg-violet-300'
 
   return (
     <div className={`p-6 max-w-4xl ${mxAuto} space-y-4`}>
-      <h1 className="text-2xl font-bold text-foreground">Exporte</h1>
+      <h1 className="text-3xl font-medium tracking-tight text-foreground">Exporte</h1>
 
       {/* Tab-Leiste */}
       <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
-        <div className="flex border-b border-slate-200 dark:border-slate-700">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setAktTab(t.id)}
-              className={`flex items-center gap-2 px-5 py-3.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                aktTab === t.id
-                  ? tabActive(t.color)
-                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
-            >
-              <span>{t.icon}</span>
-              {t.label}
-            </button>
-          ))}
+        <div className="px-6 pt-5">
+          <SegmentTabs value={aktTab} onChange={setAktTab} tabs={TABS} aria-label="Exportart" />
         </div>
 
         {/* ── GoBD ──────────────────────────────────────────────────────── */}
@@ -259,15 +240,14 @@ export function ExportPage() {
             <div className="flex items-end gap-4">
               <div className="space-y-1">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Wirtschaftsjahr</label>
-                <select value={gobdJahr} onChange={(e) => setGobdJahr(Number(e.target.value))}
+                <SelectFeld value={gobdJahr} onChange={(e) => setGobdJahr(Number(e.target.value))}
                   className="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100">
                   {jahre.map((j) => <option key={j} value={j}>{j}</option>)}
-                </select>
+                </SelectFeld>
               </div>
-              <button onClick={handleGobd} disabled={gobdLaedt}
-                className={`flex items-center gap-2 ${btnColor('blue')} text-white font-medium text-sm px-5 py-2 rounded-lg transition-colors`}>
+              <Button size="lg" onClick={handleGobd} disabled={gobdLaedt}>
                 {gobdLaedt ? <><span className="animate-spin">⏳</span>Wird erstellt…</> : <><span>📦</span>Export erstellen</>}
-              </button>
+              </Button>
             </div>
 
             {gobdErfolg && <Erfolg><p className="font-medium">Export erstellt</p><p className="mt-0.5 font-mono text-xs">{gobdErfolg}</p></Erfolg>}
@@ -333,10 +313,9 @@ export function ExportPage() {
               Belege mitexportieren (ZIP mit Belege/-Ordner, benannt nach Belegnummer)
             </label>
 
-            <button onClick={handleDatev} disabled={datevLaedt}
-              className={`flex items-center gap-2 ${btnColor('emerald')} text-white font-medium text-sm px-5 py-2 rounded-lg transition-colors`}>
+            <Button size="lg" onClick={handleDatev} disabled={datevLaedt}>
               {datevLaedt ? <><span className="animate-spin">⏳</span>Wird erstellt…</> : <><span>📊</span>DATEV exportieren</>}
-            </button>
+            </Button>
 
             {datevErgebnis && (
               <Erfolg>
@@ -374,13 +353,15 @@ export function ExportPage() {
 
             {/* Konfiguration */}
             <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
-              <button
+              <Button
+                variant="ghost"
+                size="lg"
                 onClick={() => konfigOffen ? setKonfigOffen(false) : oeffneKonfig()}
-                className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                className="w-full justify-between rounded-none px-4"
               >
                 <span>⚙ DATEV-Konfiguration (Berater- / Kontonummern)</span>
                 <span className="text-slate-400">{konfigOffen ? '▲' : '▼'}</span>
-              </button>
+              </Button>
               {konfigOffen && (
                 <div className="border-t border-slate-200 dark:border-slate-700 p-4 space-y-4 bg-slate-50 dark:bg-slate-900">
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -404,10 +385,9 @@ export function ExportPage() {
                       <input type="text" value={kontoPaypal} onChange={(e) => setKontoPaypal(e.target.value)} placeholder={skr === 'SKR03' ? '1361' : '1460'} className={inputCls} /></div>
                   </div>
                   <div className="flex items-center gap-3 pt-1">
-                    <button onClick={() => speicherMut.mutate()} disabled={speicherMut.isPending}
-                      className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-medium text-sm px-4 py-2 rounded-lg transition-colors">
-                      {speicherMut.isPending ? 'Speichert…' : 'Speichern'}
-                    </button>
+                    <Button size="lg" onClick={() => speicherMut.mutate()} loading={speicherMut.isPending}>
+                      Speichern
+                    </Button>
                     {konfigGespeichert && <span className="text-sm text-emerald-600 dark:text-emerald-400">✓ Gespeichert</span>}
                   </div>
                 </div>
@@ -447,10 +427,9 @@ export function ExportPage() {
               accent="focus:ring-violet-500"
             />
 
-            <button onClick={handleCsv} disabled={csvLaedt}
-              className={`flex items-center gap-2 ${btnColor('violet')} text-white font-medium text-sm px-5 py-2 rounded-lg transition-colors`}>
+            <Button size="lg" onClick={handleCsv} disabled={csvLaedt}>
               {csvLaedt ? <><span className="animate-spin">⏳</span>Wird erstellt…</> : <><span>📋</span>CSV exportieren</>}
-            </button>
+            </Button>
 
             {csvErgebnis && (
               <Erfolg>

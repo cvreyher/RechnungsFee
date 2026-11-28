@@ -6,6 +6,8 @@ import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
 import { formatWirtschaftsjahrLabel } from '../../utils/wirtschaftsjahr'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 const ABSCHNITT_LABEL: Record<string, string> = {
   A: 'A – Betriebseinnahmen',
@@ -182,7 +184,7 @@ export function EUERPage() {
 
   return (
     <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-foreground mb-1">
+      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">
         EÜR – Einnahmen-Überschuss-Rechnung
       </h1>
       <p className="text-sm text-foreground mb-6">
@@ -193,23 +195,20 @@ export function EUERPage() {
       <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6 flex items-center gap-4">
         <div>
           <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Wirtschaftsjahr</label>
-          <select value={jahr} onChange={e => setJahr(Number(e.target.value))}
+          <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))}
             className="border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
             {jahre.map(j => <option key={j} value={j}>{formatWirtschaftsjahrLabel(j, unternehmen?.geschaeftsjahr_beginn)}</option>)}
-          </select>
+          </SelectFeld>
         </div>
         {isLoading && <span className="text-sm text-slate-500 dark:text-slate-400">Berechne…</span>}
         {ergebnis && (
           <div className="flex items-center gap-2 ml-auto">
-            <button
-              onClick={() => setDetailansicht(v => !v)}
-              className={`px-3 py-1.5 text-xs font-medium border rounded-lg transition-colors ${
-                detailansicht
-                  ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700'
-                  : 'border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-              }`}>
+            <Button
+              variant={detailansicht ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setDetailansicht(v => !v)}>
               🔍 Aufschlüsselung
-            </button>
+            </Button>
             {detailansicht && (
               <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
                 <input

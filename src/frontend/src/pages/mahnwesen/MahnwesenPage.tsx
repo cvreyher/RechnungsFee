@@ -15,6 +15,8 @@ import { sendeUeberThunderbird, ThunderbirdNichtGefundenError } from '../../util
 import { DateInput } from '../../components/DateInput'
 import { useDetailBreite, type DetailBreite } from '../../hooks/useDetailBreite'
 import { DetailTrennlinie } from '../../components/DetailTrennlinie'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 function formatEuro(v: string | number): string {
   const n = typeof v === 'string' ? parseFloat(v) : v
@@ -302,7 +304,7 @@ function KundeDetail({
               : `${kunde.anzahl_offene_rechnungen} offene Rechnung${kunde.anzahl_offene_rechnungen !== 1 ? 'en' : ''} · ${formatEuro(kunde.offener_betrag_gesamt)}`}
           </p>
         </div>
-        <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl">×</button>
+        <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Schließen">×</Button>
       </div>
 
       <div className="p-5 space-y-5">
@@ -314,14 +316,16 @@ function KundeDetail({
                 <p className="text-sm font-medium text-blue-800 dark:text-blue-200">⏸ Mahnwesen pausiert bis {formatDatum(kunde.mahnsperre_bis)}</p>
                 {kunde.mahnsperre_grund && <p className="text-xs text-blue-600 dark:text-blue-400 mt-0.5">{kunde.mahnsperre_grund}</p>}
               </div>
-              <button
+              <Button
+                variant="link"
+                size="xs"
                 type="button"
                 onClick={() => sperreAufhebenMut.mutate()}
                 disabled={sperreAufhebenMut.isPending}
-                className="shrink-0 text-xs text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
+                className="shrink-0"
               >
                 Aufheben
-              </button>
+              </Button>
             </div>
             <p className="text-[11px] text-blue-500 dark:text-blue-500 mt-1">Fälligkeiten laufen unverändert weiter – danach geht es normal weiter.</p>
           </div>
@@ -337,31 +341,34 @@ function KundeDetail({
               className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-xs dark:bg-slate-700 dark:text-slate-100"
             />
             <div className="flex gap-2">
-              <button
+              <Button
+                size="sm"
                 type="button"
                 onClick={() => sperreSetzenMut.mutate()}
                 disabled={!sperreBis || sperreSetzenMut.isPending}
-                className="px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50"
               >
                 {sperreSetzenMut.isPending ? 'Speichere…' : 'Sperre setzen'}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 type="button"
                 onClick={() => { setZeigSperreForm(false); setSperreBis(''); setSperreGrund('') }}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-xs rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
               >
                 Abbrechen
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
-          <button
+          <Button
+            variant="outline"
+            size="lg"
             type="button"
             onClick={() => setZeigSperreForm(true)}
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 text-sm font-medium rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950"
+            className="w-full"
           >
             ⏸ Mahnsperre setzen
-          </button>
+          </Button>
         )}
 
         {/* Nur noch offene Mahngebühr/Zinsen, keine Rechnung mehr offen (Kontokorrent-Konsistenz) */}
@@ -371,13 +378,14 @@ function KundeDetail({
               Keine Rechnung mehr offen – noch {formatEuro(kunde.offener_betrag_gesamt)} Mahngebühr/Verzugszinsen offen
             </p>
             {!zeigGebuehrZahlung ? (
-              <button
+              <Button
+                size="sm"
                 type="button"
                 onClick={() => { setGebuehrBetrag(kunde.offener_betrag_gesamt.replace('.', ',')); setZeigGebuehrZahlung(true) }}
-                className="w-full px-3 py-1.5 bg-amber-600 text-white text-xs font-medium rounded-lg hover:bg-amber-700"
+                className="w-full"
               >
                 Restgebühr bezahlen
-              </button>
+              </Button>
             ) : (
               <div className="space-y-1.5">
                 <div className="flex gap-1.5">
@@ -388,7 +396,7 @@ function KundeDetail({
                     className="w-24 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100"
                   />
                   <DateInput value={gebuehrDatum} onChange={setGebuehrDatum} className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100" />
-                  <select
+                  <SelectFeld
                     value={gebuehrZahlungsart}
                     onChange={(e) => setGebuehrZahlungsart(e.target.value as typeof gebuehrZahlungsart)}
                     className="border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100"
@@ -397,24 +405,26 @@ function KundeDetail({
                     <option value="Bar">Bar</option>
                     <option value="Karte">Karte</option>
                     <option value="PayPal">PayPal</option>
-                  </select>
+                  </SelectFeld>
                 </div>
                 <div className="flex gap-1.5">
-                  <button
+                  <Button
+                    size="sm"
                     type="button"
                     onClick={() => gebuehrZahlungMut.mutate()}
                     disabled={gebuehrZahlungMut.isPending}
-                    className="flex-1 px-3 py-1.5 bg-amber-600 text-white text-xs font-medium rounded-lg hover:bg-amber-700 disabled:opacity-50"
+                    className="flex-1"
                   >
                     {gebuehrZahlungMut.isPending ? 'Buche…' : 'Buchen'}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     type="button"
                     onClick={() => setZeigGebuehrZahlung(false)}
-                    className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-xs rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
                   >
                     Abbrechen
-                  </button>
+                  </Button>
                 </div>
                 {gebuehrZahlungMut.isError && (
                   <p className="text-xs text-red-600 dark:text-red-400">{(gebuehrZahlungMut.error as Error).message}</p>
@@ -457,14 +467,15 @@ function KundeDetail({
                             <span>Gesamt</span><span>{formatEuro(zeVorschau.gesamtforderung)}</span>
                           </div>
                         </div>
-                        <button
+                        <Button
+                          size="sm"
                           type="button"
                           onClick={() => erstellenMut.mutate({ rechnungId: rm.rechnung_id, stufe: 1 })}
                           disabled={erstellenMut.isPending}
-                          className="w-full px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                          className="w-full"
                         >
                           {erstellenMut.isPending ? 'Lege an…' : `${zeVorschau.bezeichnung} als Entwurf anlegen`}
-                        </button>
+                        </Button>
                       </>
                     )}
                   </div>
@@ -481,13 +492,14 @@ function KundeDetail({
               {kunde.naechste_stufe_bezeichnung} fällig
             </p>
             {!vorschau && !vorschauMut.isPending && (
-              <button
+              <Button
+                variant="outline"
                 type="button"
                 onClick={() => vorschauMut.mutate()}
-                className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-sm rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
+                className="w-full"
               >
                 {kunde.nur_offene_gebuehr ? 'Vorschau berechnen' : `Vorschau berechnen (${kunde.anzahl_offene_rechnungen} Rechnungen zusammen)`}
-              </button>
+              </Button>
             )}
             {vorschauMut.isPending && <p className="text-xs text-slate-400">Berechne…</p>}
             {vorschau && (
@@ -506,16 +518,17 @@ function KundeDetail({
                     <span>Gesamtforderung</span><span>{formatEuro(vorschau.gesamtforderung)}</span>
                   </div>
                 </div>
-                <button
+                <Button
+                  size="lg"
                   type="button"
                   onClick={() => erstellenMut.mutate(kunde.nur_offene_gebuehr
                     ? { stufe: kunde.naechste_stufe ?? undefined }
                     : { rechnungId: kunde.rechnungen[0].rechnung_id, stufe: kunde.naechste_stufe ?? undefined })}
                   disabled={erstellenMut.isPending}
-                  className="w-full px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                  className="w-full"
                 >
                   {erstellenMut.isPending ? 'Lege an…' : `${vorschau.bezeichnung} als Entwurf anlegen`}
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -526,14 +539,15 @@ function KundeDetail({
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Mahnungen</p>
             {mahnungen.some((m) => m.status === 'versendet') && (
-              <button
+              <Button
+                variant="outline"
+                size="xs"
                 type="button"
                 onClick={() => downloadInkassoPaket(kunde.kunde_id).catch((e: Error) => alert(e.message))}
                 title="ZIP mit Deckblatt, Kontokorrent, offenen Rechnungs-PDFs und allen versendeten Mahnungs-PDFs"
-                className="text-[11px] px-2 py-1 border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
               >
                 📦 Inkasso-Paket
-              </button>
+              </Button>
             )}
           </div>
           {mahnungen.length === 0 ? (
@@ -571,15 +585,15 @@ function KundeDetail({
                     )
                   })()}
                   <div className="flex flex-wrap gap-1.5">
-                    <button type="button" onClick={async () => { const url = await getMahnungPdfUrl(m.id, true, m.mahnnummer); await openUrl(url) }}
-                      className="text-[11px] px-2 py-1 border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+                    <Button variant="outline" size="xs" type="button" onClick={async () => { const url = await getMahnungPdfUrl(m.id, true, m.mahnnummer); await openUrl(url) }}>
                       👁 Ansehen
-                    </button>
-                    <button type="button" onClick={() => mahnungDrucken(m, qc)}
-                      className="text-[11px] px-2 py-1 border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+                    </Button>
+                    <Button variant="outline" size="xs" type="button" onClick={() => mahnungDrucken(m, qc)}>
                       🖨️ Drucken
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="xs"
                       type="button"
                       onClick={() => unternehmen?.thunderbird_aktiv
                         ? mahnungThunderbird(m, qc, kunde.kunde_id, unternehmen, einst?.mahnstufen)
@@ -587,22 +601,24 @@ function KundeDetail({
                       title={unternehmen?.thunderbird_aktiv
                         ? 'Öffnet eine neue Mail in Thunderbird mit der Mahnung und den Anhängen der Stufe'
                         : unternehmen?.smtp_aktiv ? undefined : 'Kein SMTP eingerichtet – öffnet dein E-Mail-Programm, die PDFs werden heruntergeladen'}
-                      className="text-[11px] px-2 py-1 border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
                     >
                       ✉️ Mail{!unternehmen?.smtp_aktiv ? ' …' : ''}
-                    </button>
+                    </Button>
                     {m.status === 'entwurf' && (
-                      <button
+                      <Button
+                        variant="destructive"
+                        size="xs"
                         type="button"
                         onClick={() => { if (window.confirm(`Mahnungs-Entwurf ${m.mahnnummer ?? ''} löschen?`)) loeschenMut.mutate(m.id) }}
                         disabled={loeschenMut.isPending}
-                        className="text-[11px] px-2 py-1 border border-red-300 dark:border-red-700 rounded hover:bg-red-50 dark:hover:bg-red-950 text-red-600 dark:text-red-400 disabled:opacity-50"
                       >
                         🗑️ Löschen
-                      </button>
+                      </Button>
                     )}
                     {m.status === 'versendet' && !m.uebertragen_in_mahnung_id && m.rechnung_ids.length > 1 && (
-                      <button
+                      <Button
+                        variant="outline"
+                        size="xs"
                         type="button"
                         onClick={() => {
                           if (zahlungFuerMahnungId === m.id) { setZahlungFuerMahnungId(null); return }
@@ -612,10 +628,9 @@ function KundeDetail({
                           setZahlungFuerMahnungId(m.id)
                         }}
                         title="Verteilt einen Zahlungseingang automatisch auf die zugehörigen Rechnungen (älteste zuerst), Rest gegen offene Mahngebühr/Verzugszinsen"
-                        className="text-[11px] px-2 py-1 border border-green-300 dark:border-green-700 rounded hover:bg-green-50 dark:hover:bg-green-950 text-green-700 dark:text-green-400"
                       >
                         💶 Zahlung erfassen
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -633,7 +648,7 @@ function KundeDetail({
                           className="w-24 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100"
                         />
                         <DateInput value={zahlungDatum} onChange={setZahlungDatum} className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100" />
-                        <select
+                        <SelectFeld
                           value={zahlungZahlungsart}
                           onChange={(e) => setZahlungZahlungsart(e.target.value as typeof zahlungZahlungsart)}
                           className="border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100"
@@ -642,24 +657,26 @@ function KundeDetail({
                           <option value="Bar">Bar</option>
                           <option value="Karte">Karte</option>
                           <option value="PayPal">PayPal</option>
-                        </select>
+                        </SelectFeld>
                       </div>
                       <div className="flex gap-1.5">
-                        <button
+                        <Button
+                          size="sm"
                           type="button"
                           onClick={() => zahlungMut.mutate(m.id)}
                           disabled={!zahlungBetrag || zahlungMut.isPending}
-                          className="flex-1 px-3 py-1.5 bg-green-600 text-white text-xs font-medium rounded-lg hover:bg-green-700 disabled:opacity-50"
+                          className="flex-1"
                         >
                           {zahlungMut.isPending ? 'Verteile…' : 'Verteilen & buchen'}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() => setZahlungFuerMahnungId(null)}
-                          className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-xs rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
                         >
                           Abbrechen
-                        </button>
+                        </Button>
                       </div>
                       {zahlungMut.isError && (
                         <p className="text-xs text-red-600 dark:text-red-400">{(zahlungMut.error as Error).message}</p>
@@ -748,23 +765,20 @@ export function MahnwesenPage() {
       <div className="flex-1 flex flex-col border-e border-slate-200 dark:border-slate-700 min-w-0 min-h-0">
         <div className="p-6 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Mahnwesen</h2>
+            <h2 className="text-3xl font-medium tracking-tight text-foreground">Mahnwesen</h2>
           </div>
 
-          <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden text-sm w-fit">
+          <div className="flex flex-wrap gap-1.5 w-fit">
             {ALLE_STATUS.map((s) => (
-              <button
+              <Button
                 key={s}
+                variant={statusFilter.has(s) ? 'default' : 'outline'}
+                size="sm"
                 onClick={() => toggleStatusFilter(s)}
                 title={`„${STATUS_LABEL[s]}" ein-/ausblenden`}
-                className={`px-3 py-1.5 transition-colors ${
-                  statusFilter.has(s)
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-                }`}
               >
                 {STATUS_LABEL[s]}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -791,17 +805,18 @@ export function MahnwesenPage() {
           <div className="mx-6 mb-3 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-xl px-4 py-2.5 text-xs text-green-800 dark:text-green-300">
             <div className="flex items-start justify-between gap-2">
               <span>✓ {letzteErgebnisse.length === 1 ? '1 Mahnung' : `${letzteErgebnisse.length} Mahnungen`} als Entwurf angelegt.</span>
-              <button onClick={() => setLetzteErgebnisse(null)} className="text-green-600 dark:text-green-400 hover:text-green-800 dark:hover:text-green-200 leading-none">×</button>
+              <Button variant="ghost" size="icon-xs" onClick={() => setLetzteErgebnisse(null)} aria-label="Schließen">×</Button>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
               {letzteErgebnisse.flatMap(({ ergebnis, nrMap }) => ergebnis.rechnung_ids.map((rid) => (
-                <button
+                <Button
                   key={`${ergebnis.id}-${rid}`}
+                  variant="link"
+                  size="xs"
                   onClick={() => navigate(`/rechnungen?open=${rid}`)}
-                  className="underline hover:text-green-900 dark:hover:text-green-100"
                 >
                   → {nrMap.get(rid) ?? `Rechnung #${rid}`} ansehen
-                </button>
+                </Button>
               )))}
             </div>
           </div>
@@ -833,7 +848,7 @@ export function MahnwesenPage() {
                       key={k.kunde_id}
                       onClick={() => setAusgewaehltKundeId(k.kunde_id)}
                       className={`border-b border-slate-50 dark:border-slate-700 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors ${
-                        ausgewaehlt?.kunde_id === k.kunde_id ? 'bg-blue-100 dark:bg-slate-600 border-l-2 border-l-blue-500' : ''
+                        ausgewaehlt?.kunde_id === k.kunde_id ? 'bg-muted hover:bg-muted!' : ''
                       }`}
                     >
                       <td className="px-5 py-3 text-slate-700 dark:text-slate-200">{k.kunde_name}</td>

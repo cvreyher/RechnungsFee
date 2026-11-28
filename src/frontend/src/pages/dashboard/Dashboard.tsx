@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { getJournal, getUnternehmen, updateUnternehmen, getKleinunternehmerUmsatz, getFaelligeRechnungen, pruefZM, getLagerwarnungListe, getFristen, getGUVSchwellenwert, getUeberzahlungen, ueberzahlungAnerkennen, getOffeneForderungen, forderungAusbuchen, getKategorien, getCockpit, getMahnwesenEinstellungen, getMahnungenFaellig, getPostfachEingang, type Rechnung, type Forderung, type CockpitDaten } from '../../api/client'
@@ -7,6 +7,29 @@ import { InfoTooltip } from '../../components/InfoTooltip'
 import { UeberleitungDialog } from '../../components/UeberleitungDialog'
 import { dashboardFilter, journalFilter } from '../../store/filterStore'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import {
+  Alert02Icon, Calendar01Icon, Calendar03Icon, Calendar04Icon, CalendarAdd01Icon, ChartLineData01Icon, Clock01Icon,
+  Coins01Icon, DashboardSpeed01Icon, Exchange01Icon, InboxIcon, Invoice03Icon, LegalHammerIcon, Link01Icon,
+  Notification01Icon, PackageIcon, Wallet01Icon,
+} from '@hugeicons/core-free-icons'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
+import { cn } from 'cn'
+import { Button } from '@/components/button/components/button'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
+import { Table, TableBody, TableCell, TableRow } from '@/components/table/components/table'
+import { StatusBadge } from '@/components/status-badge/components/status-badge'
+import {
+  MetricPanel,
+  MetricPanelContent,
+  MetricPanelDelta,
+  MetricPanelGrid,
+  MetricPanelItem,
+  MetricPanelLabel,
+  MetricPanelValue,
+} from '@/components/metric-panel/components/metric-panel'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Input } from '@/components/ui/input'
 
 function formatEuro(val: string | number): string {
   const n = typeof val === 'string' ? parseFloat(val) : val
@@ -79,6 +102,94 @@ function getAbrechnungszeitraum(startMonat: string): { von: string; bis: string;
 
 type ZuflussAnsicht = 'monat' | 'zeitraum'
 
+// ---------------------------------------------------------------------------
+// Einheitlicher Widget-Rahmen (Notra): grauer Rahmen mit Kopfzeile, Inhalt auf erhabener Karte
+// ---------------------------------------------------------------------------
+
+type Ton = 'neutral' | 'info' | 'ok' | 'warn' | 'kritisch'
+
+const TON_TEXT: Record<Ton, string> = {
+  neutral: 'text-muted-foreground',
+  info: 'text-blue-600 dark:text-blue-400',
+  ok: 'text-emerald-600 dark:text-emerald-400',
+  warn: 'text-amber-600 dark:text-amber-400',
+  kritisch: 'text-red-600 dark:text-red-400',
+}
+const TON_BADGE: Record<Ton, string> = {
+  neutral: 'bg-muted text-muted-foreground',
+  info: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+  ok: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  warn: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  kritisch: 'bg-red-500/10 text-red-600 dark:text-red-400',
+}
+const TON_BALKEN: Record<Ton, string> = {
+  neutral: 'bg-muted-foreground',
+  info: 'bg-blue-500',
+  ok: 'bg-emerald-500',
+  warn: 'bg-amber-500',
+  kritisch: 'bg-red-500',
+}
+
+/** Kopfzeile im grauen Rahmen eines Widgets */
+function PanelKopf({ titel, untertitel, aktion, icon, ton = 'neutral' }: {
+  titel: ReactNode
+  untertitel?: ReactNode
+  aktion?: ReactNode
+  icon?: IconSvgElement
+  ton?: Ton
+}) {
+  return (
+    <div className="flex min-h-12 items-center justify-between gap-4 px-3.5 py-2">
+      <div className="flex min-w-0 items-center gap-2.5">
+        {icon && <HugeiconsIcon icon={icon} className={cn('size-5 shrink-0', TON_TEXT[ton])} />}
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-1.5 text-base font-medium text-foreground">{titel}</h3>
+          {untertitel && <p className="text-xs text-muted-foreground">{untertitel}</p>}
+        </div>
+      </div>
+      {aktion && <div className="flex shrink-0 items-center gap-2">{aktion}</div>}
+    </div>
+  )
+}
+
+function Widget({ titel, untertitel, aktion, icon, ton, children, className, inhaltClassName, rolle }: {
+  titel: ReactNode
+  untertitel?: ReactNode
+  aktion?: ReactNode
+  icon?: IconSvgElement
+  ton?: Ton
+  children: ReactNode
+  className?: string
+  inhaltClassName?: string
+  rolle?: 'alert'
+}) {
+  return (
+    <MetricPanel className={className} role={rolle}>
+      <PanelKopf titel={titel} untertitel={untertitel} aktion={aktion} icon={icon} ton={ton} />
+      <div className={cn('border-table-card-border bg-table-card shadow-table-card overflow-hidden rounded-[14px] border', inhaltClassName ?? 'p-4')}>
+        {children}
+      </div>
+    </MetricPanel>
+  )
+}
+
+function Status({ ton, children }: { ton: Ton; children: ReactNode }) {
+  return <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', TON_BADGE[ton])}>{children}</span>
+}
+
+function Fortschritt({ prozent, ton, className }: { prozent: number; ton: Ton; className?: string }) {
+  return (
+    <div className={cn('h-1.5 overflow-hidden rounded-full bg-muted', className)}>
+      <div className={cn('h-full rounded-full transition-[width] duration-500 ease-out', TON_BALKEN[ton])} style={{ width: `${prozent}%` }} />
+    </div>
+  )
+}
+
+/** Zeile einer Widget-Liste */
+const ZEILE = 'flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm'
+const ZEILE_KLICK = cn(ZEILE, 'cursor-pointer transition-colors hover:bg-muted/50')
+const LISTE = 'divide-y divide-border/60'
+
 function ZuflussMonitor({
   zufluss,
   zeitraumLabel,
@@ -102,112 +213,93 @@ function ZuflussMonitor({
   else if (zufluss < OBERE_GRENZE) stufe = 'warn'
   else stufe = 'kritisch'
 
-  const farben = {
-    ok:       { balken: 'bg-green-500', text: 'text-green-700 dark:text-green-300', bg: 'bg-green-50 dark:bg-green-950', border: 'border-green-200 dark:border-green-800' },
-    warn:     { balken: 'bg-amber-400', text: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950', border: 'border-amber-200 dark:border-amber-800' },
-    kritisch: { balken: 'bg-red-500',   text: 'text-red-700 dark:text-red-300',    bg: 'bg-red-50 dark:bg-red-950',    border: 'border-red-200 dark:border-red-800'   },
-  }[stufe]
+  const ton: Ton = stufe === 'ok' ? 'ok' : stufe === 'warn' ? 'warn' : 'kritisch'
 
   const pct100  = (GRUNDFREIBETRAG / OBERE_GRENZE) * 100
   const pct1000 = (GRENZE_20 / OBERE_GRENZE) * 100
 
-  return (
-    <div className={`rounded-xl border ${farben.border} ${farben.bg} p-4 space-y-3`}>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide flex items-center gap-1.5">
-            Zufluss-Monitor
-            {laedt && <span className="inline-block w-3 h-3 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" />}
-          </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Stufenfreibetrag (§ 11b SGB II)</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {hatZeitraum && (
-            <div className="flex rounded-md border border-slate-300 dark:border-slate-600 overflow-hidden text-xs">
-              <button
-                type="button"
-                onClick={() => onAnsichtWechsel('monat')}
-                className={`px-2 py-1 transition-colors ${ansicht === 'monat' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
-              >
-                Monat
-              </button>
-              <button
-                type="button"
-                onClick={() => onAnsichtWechsel('zeitraum')}
-                className={`px-2 py-1 transition-colors ${ansicht === 'zeitraum' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
-              >
-                Leistungszeitraum
-              </button>
-            </div>
-          )}
-          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${farben.bg} ${farben.text} border ${farben.border}`}>
-            {stufe === 'ok' ? 'Im Freibetrag' : stufe === 'warn' ? 'Achtung' : 'Grenze überschritten'}
-          </span>
-        </div>
-      </div>
+  const wert = (v: number) => (laedt && zufluss === 0 ? '…' : formatEuro(v))
 
-      {/* Fortschrittsbalken */}
-      <div>
-        <div className="flex justify-between text-xs text-slate-400 dark:text-slate-500 mb-1">
+  return (
+    <Widget
+      icon={Wallet01Icon}
+      ton={ton}
+      titel={<>Zufluss-Monitor {laedt && <span className="inline-block size-3 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />}</>}
+      untertitel="Stufenfreibetrag (§ 11b SGB II)"
+      aktion={
+        <>
+          {hatZeitraum && (
+            <SegmentTabs<ZuflussAnsicht>
+              value={ansicht}
+              onChange={onAnsichtWechsel}
+              aria-label="Zufluss-Ansicht"
+              tabs={[
+                { value: 'monat', label: 'Monat', icon: Calendar03Icon },
+                { value: 'zeitraum', label: 'Leistungszeitraum', icon: CalendarAdd01Icon },
+              ]}
+            />
+          )}
+          <Status ton={ton}>{stufe === 'ok' ? 'Im Freibetrag' : stufe === 'warn' ? 'Achtung' : 'Grenze überschritten'}</Status>
+        </>
+      }
+      inhaltClassName="p-0"
+    >
+      <div className="space-y-1 px-4 pt-4">
+        <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
           <span>0 €</span>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">{laedt && zufluss === 0 ? '…' : formatEuro(zufluss)}</span>
+          <span className="font-medium text-foreground">{wert(zufluss)}</span>
           <span>1.200 €</span>
         </div>
-        <div className="h-3 bg-white dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden relative">
-          <div
-            className={`h-full rounded-full transition-all ${farben.balken}`}
-            style={{ width: `${prozent}%` }}
-          />
-          <div className="absolute top-0 bottom-0 w-px bg-slate-400/60" style={{ left: `${pct100}%` }} />
-          <div className="absolute top-0 bottom-0 w-px bg-slate-400/60" style={{ left: `${pct1000}%` }} />
+        <div className="relative">
+          <Fortschritt prozent={prozent} ton={ton} className="h-2" />
+          <div className="absolute inset-y-0 w-px bg-foreground/25" style={{ left: `${pct100}%` }} />
+          <div className="absolute inset-y-0 w-px bg-foreground/25" style={{ left: `${pct1000}%` }} />
         </div>
-        <div className="relative text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 h-3">
-          <span className="absolute" style={{ left: `${pct100}%`, transform: 'translateX(-50%)' }}>100 €</span>
-          <span className="absolute" style={{ left: `${pct1000}%`, transform: 'translateX(-50%)' }}>1.000 €</span>
+        <div className="relative h-3 text-[10px] text-muted-foreground tabular-nums">
+          <span className="absolute -translate-x-1/2" style={{ left: `${pct100}%` }}>100 €</span>
+          <span className="absolute -translate-x-1/2" style={{ left: `${pct1000}%` }}>1.000 €</span>
         </div>
       </div>
 
-      {/* Kennzahlen */}
-      <div className="grid grid-cols-3 gap-2 text-xs">
-        <div>
-          <span className="block text-slate-400 dark:text-slate-500">{zeitraumLabel}</span>
-          <span className="font-semibold text-slate-800 dark:text-slate-100">{laedt && zufluss === 0 ? '…' : formatEuro(zufluss)}</span>
-        </div>
-        <div>
-          <span className="block text-slate-400 dark:text-slate-500">Freibetrag (ca.)</span>
-          <span className="font-semibold text-green-700 dark:text-green-300">{laedt && zufluss === 0 ? '…' : formatEuro(freibetrag)}</span>
-        </div>
-        <div>
-          <span className="block text-slate-400 dark:text-slate-500">Anrechenbar (ca.)</span>
-          <span className={`font-semibold ${anrechenbar > 0 ? farben.text : 'text-slate-400'}`}>
-            {laedt && zufluss === 0 ? '…' : formatEuro(anrechenbar)}
-          </span>
-        </div>
+      <MetricPanelGrid columns={3} className="pb-0">
+        <MetricPanelItem>
+          <MetricPanelLabel>{zeitraumLabel}</MetricPanelLabel>
+          <MetricPanelValue className="text-xl @4xl/metric-panel:text-2xl">{wert(zufluss)}</MetricPanelValue>
+        </MetricPanelItem>
+        <MetricPanelItem>
+          <MetricPanelLabel>Freibetrag (ca.)</MetricPanelLabel>
+          <MetricPanelValue className={cn('text-xl @4xl/metric-panel:text-2xl', TON_TEXT.ok)}>{wert(freibetrag)}</MetricPanelValue>
+        </MetricPanelItem>
+        <MetricPanelItem>
+          <MetricPanelLabel>Anrechenbar (ca.)</MetricPanelLabel>
+          <MetricPanelValue muted={anrechenbar <= 0} className={cn('text-xl @4xl/metric-panel:text-2xl', anrechenbar > 0 && TON_TEXT[ton])}>{wert(anrechenbar)}</MetricPanelValue>
+        </MetricPanelItem>
+      </MetricPanelGrid>
+
+      <div className="space-y-2 border-t border-border px-4 py-3 text-xs">
+        {stufe === 'warn' && zufluss <= GRENZE_20 && (
+          <p className={TON_TEXT.warn}>
+            Dein Zufluss liegt über dem Grundfreibetrag. Auf den Anteil zwischen 100 € und 1.000 €
+            werden 20 % anrechnungsfrei gestellt. Melde deinen Gewinn über die EKS-Erklärung.
+          </p>
+        )}
+        {stufe === 'warn' && zufluss > GRENZE_20 && (
+          <p className={TON_TEXT.warn}>
+            Zwischen 1.000 € und 1.200 € gilt noch ein Freibetrag von 10 %. Darüber hinaus wird
+            der Überschuss vollständig angerechnet. EKS aktuell halten.
+          </p>
+        )}
+        {stufe === 'kritisch' && (
+          <p className={cn('font-medium', TON_TEXT.kritisch)}>
+            Der Zufluss übersteigt 1.200 €. Der Überschuss über dem Gesamtfreibetrag von 300 €
+            wird vollständig auf die Grundsicherung (Bürgergeld) angerechnet. Stelle sicher, dass deine EKS aktuell ist.
+          </p>
+        )}
+        <p className="text-[11px] text-muted-foreground">
+          § 11b Abs. 2 SGB II: 0–100 € frei · 100–1.000 € → 20 % Freibetrag · 1.000–1.200 € → 10 % Freibetrag · darüber volle Anrechnung. Kein Ersatz für Rechtsberatung.
+        </p>
       </div>
-
-      {stufe === 'warn' && zufluss <= GRENZE_20 && (
-        <p className="text-xs text-amber-800 dark:text-amber-300">
-          Dein Zufluss liegt über dem Grundfreibetrag. Auf den Anteil zwischen 100 € und 1.000 €
-          werden 20 % anrechnungsfrei gestellt. Melde deinen Gewinn über die EKS-Erklärung.
-        </p>
-      )}
-      {stufe === 'warn' && zufluss > GRENZE_20 && (
-        <p className="text-xs text-amber-800 dark:text-amber-300">
-          Zwischen 1.000 € und 1.200 € gilt noch ein Freibetrag von 10 %. Darüber hinaus wird
-          der Überschuss vollständig angerechnet. EKS aktuell halten.
-        </p>
-      )}
-      {stufe === 'kritisch' && (
-        <p className={`text-xs font-medium ${farben.text}`}>
-          Der Zufluss übersteigt 1.200 €. Der Überschuss über dem Gesamtfreibetrag von 300 €
-          wird vollständig auf die Grundsicherung (Bürgergeld) angerechnet. Stelle sicher, dass deine EKS aktuell ist.
-        </p>
-      )}
-
-      <p className="text-[10px] text-slate-400 dark:text-slate-500">
-        § 11b Abs. 2 SGB II: 0–100 € frei · 100–1.000 € → 20 % Freibetrag · 1.000–1.200 € → 10 % Freibetrag · darüber volle Anrechnung. Kein Ersatz für Rechtsberatung.
-      </p>
-    </div>
+    </Widget>
   )
 }
 
@@ -236,49 +328,48 @@ function UeberzahlungWidget() {
     )
 
   return (
-    <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 mb-4">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-          {rechnungen.length === 1 ? '1 offene Überzahlung' : `${rechnungen.length} offene Überzahlungen`}
-        </p>
-        <span className="text-xs text-amber-600 dark:text-amber-400">Gutschrift erforderlich</span>
-      </div>
-      <div className="space-y-2">
+    <Widget
+      icon={Coins01Icon}
+      ton="warn"
+      titel={rechnungen.length === 1 ? '1 offene Überzahlung' : `${rechnungen.length} offene Überzahlungen`}
+      aktion={<Status ton="warn">Gutschrift erforderlich</Status>}
+      inhaltClassName="p-0"
+    >
+      <div className={LISTE}>
         {rechnungen.map(r => {
           const ueberzahlung = parseFloat(r.bezahlt_betrag) - parseFloat(r.brutto_gesamt)
           return (
-            <div key={r.id} className="flex items-center justify-between gap-2 text-xs">
+            <div key={r.id} className={ZEILE}>
               <div className="min-w-0">
                 <button
+                  type="button"
                   onClick={() => navigate(`/rechnungen/${r.id}`)}
-                  className="font-medium text-amber-800 dark:text-amber-300 hover:underline truncate block"
+                  className="block cursor-pointer truncate font-medium text-foreground hover:underline"
                 >
                   {r.rechnungsnummer}
                 </button>
-                <span className="text-amber-700 dark:text-amber-400 truncate block">
+                <span className="block truncate text-xs text-muted-foreground tabular-nums">
                   +{fmt(ueberzahlung)} zu viel erhalten
                 </span>
               </div>
-              <div className="flex gap-1.5 shrink-0">
-                <button
-                  onClick={() => navigate(`/rechnungen/${r.id}`)}
-                  className="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 whitespace-nowrap"
-                >
+              <div className="flex shrink-0 gap-1.5">
+                <Button size="sm" onClick={() => navigate(`/rechnungen/${r.id}`)}>
                   Gutschrift →
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => anerkenneMut.mutate(r.id)}
                   disabled={anerkenneMut.isPending}
-                  className="px-2 py-1 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 rounded hover:bg-amber-100 dark:hover:bg-amber-900/50 whitespace-nowrap disabled:opacity-40"
                 >
                   OK
-                </button>
+                </Button>
               </div>
             </div>
           )
         })}
       </div>
-    </div>
+    </Widget>
   )
 }
 
@@ -310,41 +401,33 @@ function MahnungenFaelligWidget() {
   const rest = faellig.length - ANGEZEIGT
 
   return (
-    <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 mb-4">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-          {faellig.length === 1 ? '1 Mahnung fällig' : `${faellig.length} Mahnungen fällig`}
-        </p>
-        <button onClick={() => navigate('/mahnwesen')} className="text-xs text-amber-600 dark:text-amber-400 hover:underline">
-          Zum Mahnwesen →
-        </button>
-      </div>
-      <div className="space-y-2">
+    <Widget
+      icon={Notification01Icon}
+      ton="warn"
+      titel={faellig.length === 1 ? '1 Mahnung fällig' : `${faellig.length} Mahnungen fällig`}
+      aktion={<Button variant="ghost" size="sm" onClick={() => navigate('/mahnwesen')}>Zum Mahnwesen →</Button>}
+      inhaltClassName="p-0"
+    >
+      <div className={LISTE}>
         {faellig.slice(0, ANGEZEIGT).map(f => (
-          <button
-            key={f.rechnung_id}
-            onClick={() => navigate('/mahnwesen')}
-            className="w-full flex items-center justify-between gap-2 text-xs text-left"
-          >
-            <div className="min-w-0">
-              <span className="font-medium text-amber-800 dark:text-amber-300 truncate">{f.kunde_name}</span>
-              <span className="text-amber-600 dark:text-amber-500 ml-1.5">{f.rechnungsnummer}</span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300 text-[10px] font-medium">
-                {f.empfohlene_stufe_bezeichnung}
-              </span>
-              <span className="font-medium text-amber-800 dark:text-amber-300">{fmt(f.offener_betrag)}</span>
-            </div>
+          <button key={f.rechnung_id} type="button" onClick={() => navigate('/mahnwesen')} className={ZEILE_KLICK}>
+            <span className="min-w-0 truncate">
+              <span className="font-medium text-foreground">{f.kunde_name}</span>
+              <span className="ml-1.5 text-xs text-muted-foreground">{f.rechnungsnummer}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <Status ton="warn">{f.empfohlene_stufe_bezeichnung}</Status>
+              <span className="font-medium text-foreground tabular-nums">{fmt(f.offener_betrag)}</span>
+            </span>
           </button>
         ))}
         {rest > 0 && (
-          <button onClick={() => navigate('/mahnwesen')} className="text-xs text-amber-600 dark:text-amber-400 hover:underline">
+          <button type="button" onClick={() => navigate('/mahnwesen')} className={cn(ZEILE_KLICK, 'text-muted-foreground')}>
             + {rest} weitere
           </button>
         )}
       </div>
-    </div>
+    </Widget>
   )
 }
 
@@ -367,36 +450,34 @@ function PostfachWidget() {
   const rest = eintraege.length - ANGEZEIGT
 
   return (
-    <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 p-4 mb-4">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold text-blue-800 dark:text-blue-300">
-          📬 {eintraege.length === 1 ? '1 neue Rechnung' : `${eintraege.length} neue Rechnungen`} im Rechnungspostfach
-        </p>
-        <button onClick={oeffnen} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">
-          Zum Postfach →
-        </button>
-      </div>
-      <div className="space-y-1.5">
+    <Widget
+      icon={InboxIcon}
+      ton="info"
+      titel={`${eintraege.length === 1 ? '1 neue Rechnung' : `${eintraege.length} neue Rechnungen`} im Rechnungspostfach`}
+      aktion={<Button variant="ghost" size="sm" onClick={oeffnen}>Zum Postfach →</Button>}
+      inhaltClassName="p-0"
+    >
+      <div className={LISTE}>
         {eintraege.slice(0, ANGEZEIGT).map(e => (
-          <button key={e.id} onClick={oeffnen} className="w-full flex items-center justify-between gap-2 text-xs text-left">
+          <button key={e.id} type="button" onClick={oeffnen} className={ZEILE_KLICK}>
             <span className="min-w-0 truncate">
-              <span className="font-medium text-blue-800 dark:text-blue-300">{e.absender || e.original_name}</span>
-              {e.betreff && <span className="text-blue-600 dark:text-blue-400 ml-1.5">{e.betreff}</span>}
+              <span className="font-medium text-foreground">{e.absender || e.original_name}</span>
+              {e.betreff && <span className="ml-1.5 text-muted-foreground">{e.betreff}</span>}
             </span>
             {e.mail_datum && (
-              <span className="shrink-0 text-blue-600 dark:text-blue-400">
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                 {new Date(e.mail_datum).toLocaleDateString('de-DE')}
               </span>
             )}
           </button>
         ))}
         {rest > 0 && (
-          <button onClick={oeffnen} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">
+          <button type="button" onClick={oeffnen} className={cn(ZEILE_KLICK, 'text-muted-foreground')}>
             + {rest} weitere
           </button>
         )}
       </div>
-    </div>
+    </Widget>
   )
 }
 
@@ -448,55 +529,49 @@ function LieferantenguthabenWidget() {
   const gewaehltePrivat = privatKats.some(k => String(k.id) === kategorieId)
 
   return (
-    <div className="rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/30 p-4 mb-4">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold text-orange-800 dark:text-orange-300">
-          {forderungen.length === 1
-            ? '1 offenes Guthaben'
-            : `${forderungen.length} offene Guthaben`}
-        </p>
-        <span className="text-xs text-orange-600 dark:text-orange-400">Rücküberweisung ausstehend</span>
-      </div>
-      <div className="space-y-2">
+    <Widget
+      icon={Exchange01Icon}
+      ton="warn"
+      titel={forderungen.length === 1 ? '1 offenes Guthaben' : `${forderungen.length} offene Guthaben`}
+      aktion={<Status ton="warn">Rücküberweisung ausstehend</Status>}
+      inhaltClassName="p-0"
+    >
+      <div className={LISTE}>
         {forderungen.map((f: Forderung) => (
           <div key={f.id}>
-            <div className="flex items-center justify-between gap-2 text-xs">
+            <div className={ZEILE}>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-medium text-orange-800 dark:text-orange-300">
-                    {fmt(f.betrag)}
-                  </span>
-                  <span className="text-[10px] bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-400 rounded px-1">
-                    {f.typ === 'kundenguthaben' ? 'Kunde' : 'Lieferant'}
-                  </span>
+                  <span className="font-medium text-foreground tabular-nums">{fmt(f.betrag)}</span>
+                  <Status ton="neutral">{f.typ === 'kundenguthaben' ? 'Kunde' : 'Lieferant'}</Status>
                 </div>
-                {f.notiz && (
-                  <span className="text-orange-700 dark:text-orange-400 block truncate">{f.notiz}</span>
-                )}
+                {f.notiz && <span className="block truncate text-xs text-muted-foreground">{f.notiz}</span>}
               </div>
               {f.typ === 'kundenguthaben' ? (
-                <span className="text-[10px] text-orange-600 dark:text-orange-400 shrink-0 text-right leading-tight">
+                <span className="shrink-0 text-right text-[11px] leading-tight text-muted-foreground">
                   Wird bei Rück&shy;überweisung<br />oder Verrechnung geschlossen
                 </span>
               ) : (
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
                   onClick={() => { setAusbuchenId(f.id); setKategorieId(''); setNotiz('') }}
-                  className="px-2 py-1 border border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-400 rounded hover:bg-orange-100 dark:hover:bg-orange-900/50 whitespace-nowrap shrink-0"
                 >
                   Ausbuchen
-                </button>
+                </Button>
               )}
             </div>
             {ausbuchenId === f.id && (
-              <div className="mt-2 p-3 bg-white dark:bg-zinc-800 rounded-lg border border-orange-200 dark:border-orange-700 space-y-2">
-                <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              <div className="mx-4 mb-3 space-y-2 rounded-lg border border-border bg-muted/40 p-3">
+                <p className="text-xs font-medium text-foreground">
                   Guthaben ausbuchen ({fmt(f.betrag)})
                 </p>
-                <select
+                <SelectFeld
                   value={kategorieId}
                   onChange={e => setKategorieId(e.target.value)}
                   aria-label="Kategorie zum Ausbuchen"
-                  className="w-full text-xs border rounded p-1.5 bg-white dark:bg-zinc-700 dark:border-zinc-600 dark:text-zinc-200"
+                  className="w-full text-xs"
                 >
                   <option value="">Kategorie wählen …</option>
                   <optgroup label="Forderungsausfall">
@@ -507,39 +582,36 @@ function LieferantenguthabenWidget() {
                       {privatKats.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
                     </optgroup>
                   )}
-                </select>
+                </SelectFeld>
                 {gewaehltePrivat && (
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <p className="text-[11px] text-muted-foreground">
                     Wird mit Datum und Bankkonto der ursprünglichen Zahlung gebucht.
                   </p>
                 )}
-                <input
+                <Input
                   value={notiz}
                   onChange={e => setNotiz(e.target.value)}
                   placeholder="Notiz (optional)"
-                  className="w-full text-xs border rounded p-1.5 bg-white dark:bg-zinc-700 dark:border-zinc-600 dark:text-zinc-200"
+                  className="h-7 text-xs"
                 />
                 <div className="flex gap-2">
-                  <button
+                  <Button
+                    size="sm"
                     onClick={() => ausbuchenMut.mutate({ id: f.id, katId: Number(kategorieId), n: notiz })}
                     disabled={!kategorieId || ausbuchenMut.isPending}
-                    className="px-3 py-1 bg-orange-600 text-white rounded text-xs hover:bg-orange-700 disabled:opacity-40"
                   >
                     Buchen & schließen
-                  </button>
-                  <button
-                    onClick={() => setAusbuchenId(null)}
-                    className="px-3 py-1 border border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-400 rounded text-xs hover:bg-zinc-50 dark:hover:bg-zinc-700"
-                  >
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setAusbuchenId(null)}>
                     Abbrechen
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
           </div>
         ))}
       </div>
-    </div>
+    </Widget>
   )
 }
 
@@ -560,33 +632,28 @@ function LagerwarnungWidget() {
   if (!unt?.lagerführung_aktiv || !artikel || artikel.length === 0) return null
 
   return (
-    <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 mb-4">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-          Lager: {artikel.length} Artikel unter Mindestbestand
-        </p>
-        <button
-          onClick={() => navigate('/artikel')}
-          className="text-xs text-amber-700 dark:text-amber-400 hover:underline"
-        >
-          Zum Artikelstamm →
-        </button>
-      </div>
-      <div className="space-y-1">
+    <Widget
+      icon={PackageIcon}
+      ton="warn"
+      titel={`Lager: ${artikel.length} Artikel unter Mindestbestand`}
+      aktion={<Button variant="ghost" size="sm" onClick={() => navigate('/artikel')}>Zum Artikelstamm →</Button>}
+      inhaltClassName="p-0"
+    >
+      <div className={LISTE}>
         {artikel.map(a => {
           const bestand = parseFloat(a.bestand_aktuell)
           const mindest = parseFloat(a.mindestbestand)
           return (
-            <div key={a.id} className="flex items-center justify-between text-xs">
-              <span className="text-amber-800 dark:text-amber-300 truncate max-w-[60%]">{a.bezeichnung}</span>
-              <span className={`font-medium tabular-nums ${bestand < 0 ? 'text-red-600 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'}`}>
+            <div key={a.id} className={ZEILE}>
+              <span className="min-w-0 truncate text-foreground">{a.bezeichnung}</span>
+              <span className={cn('shrink-0 font-medium tabular-nums', bestand < 0 ? TON_TEXT.kritisch : TON_TEXT.warn)}>
                 {bestand.toLocaleString('de-DE', { maximumFractionDigits: 3 })} / {mindest.toLocaleString('de-DE', { maximumFractionDigits: 3 })} {a.einheit}
               </span>
             </div>
           )
         })}
       </div>
-    </div>
+    </Widget>
   )
 }
 
@@ -613,40 +680,23 @@ function BuchfuehrungspflichtWarnung() {
   const gewinnProzent = Math.min(sw.gewinn_prozent * 100, 100)
   const maxProzent    = Math.max(umsatzProzent, gewinnProzent)
 
+  const ton: Ton = sw.grenze_erreicht ? 'kritisch' : 'warn'
+  const eur = (v: string) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(parseFloat(v))
+
   return (
-    <div
-      className={`rounded-lg border p-4 mb-4 cursor-pointer ${
-        sw.grenze_erreicht
-          ? 'bg-red-50 border-red-300 dark:bg-red-950 dark:border-red-800'
-          : 'bg-amber-50 border-amber-300 dark:bg-amber-950 dark:border-amber-800'
-      }`}
-      onClick={() => navigate('/guv')}
+    <Widget
+      icon={LegalHammerIcon}
+      ton={ton}
+      titel={sw.grenze_erreicht ? '§ 141 AO: Buchführungspflicht erreicht!' : '§ 141 AO: Buchführungspflicht-Schwellenwert in Sicht'}
+      aktion={<Button variant="ghost" size="sm" onClick={() => navigate('/guv')}>GuV →</Button>}
     >
-      <div className="flex items-start gap-3">
-        <span className="text-xl">{sw.grenze_erreicht ? '🚨' : '⚠️'}</span>
-        <div className="flex-1">
-          <p className={`font-semibold text-sm ${sw.grenze_erreicht ? 'text-red-800 dark:text-red-300' : 'text-amber-800 dark:text-amber-300'}`}>
-            {sw.grenze_erreicht
-              ? '§ 141 AO: Buchführungspflicht erreicht!'
-              : '§ 141 AO: Buchführungspflicht-Schwellenwert in Sicht'}
-          </p>
-          <p className={`text-sm mt-0.5 ${sw.grenze_erreicht ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'}`}>
-            {sw.grenze_erreicht
-              ? `Umsatz ${sw.jahr}: ${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(parseFloat(sw.umsatz_aktuell))} · Gewinn: ${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(parseFloat(sw.gewinn_aktuell))}. Eine doppelte Buchführung (GuV) ist nun vorgeschrieben – spreche mit deinem Steuerberater.`
-              : `Umsatz ${sw.jahr}: ${(umsatzProzent).toFixed(0)} % von 800.000 € · Gewinn: ${(gewinnProzent).toFixed(0)} % von 80.000 €. Bei Überschreitung wird die GuV-Pflicht nach § 141 AO ausgelöst.`}
-          </p>
-          <div className="mt-2 h-1.5 rounded-full bg-amber-200 dark:bg-amber-900 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all ${sw.grenze_erreicht ? 'bg-red-500' : 'bg-amber-500'}`}
-              style={{ width: `${maxProzent}%` }}
-            />
-          </div>
-        </div>
-        <span className={`text-xs px-2 py-1 rounded-full shrink-0 ${sw.grenze_erreicht ? 'bg-red-200 text-red-800 dark:bg-red-900 dark:text-red-300' : 'bg-amber-200 text-amber-800 dark:bg-amber-900 dark:text-amber-300'}`}>
-          GuV →
-        </span>
-      </div>
-    </div>
+      <p className="text-sm text-muted-foreground">
+        {sw.grenze_erreicht
+          ? `Umsatz ${sw.jahr}: ${eur(sw.umsatz_aktuell)} · Gewinn: ${eur(sw.gewinn_aktuell)}. Eine doppelte Buchführung (GuV) ist nun vorgeschrieben – spreche mit deinem Steuerberater.`
+          : `Umsatz ${sw.jahr}: ${umsatzProzent.toFixed(0)} % von 800.000 € · Gewinn: ${gewinnProzent.toFixed(0)} % von 80.000 €. Bei Überschreitung wird die GuV-Pflicht nach § 141 AO ausgelöst.`}
+      </p>
+      <Fortschritt prozent={maxProzent} ton={ton} className="mt-3" />
+    </Widget>
   )
 }
 
@@ -672,53 +722,32 @@ function KleinunternehmerWarnung() {
   // Issue #491: Vorjahr über 25.000 € → § 19 gilt im laufenden Jahr gar nicht
   if (ku.vorjahr_ueberschritten) {
     return (
-      <div role="alert" className="rounded-lg border p-4 mb-4 bg-red-50 border-red-300 dark:bg-red-950 dark:border-red-800">
-        <div className="flex items-start gap-3">
-          <span className="text-xl" aria-hidden="true">🚨</span>
-          <div className="flex-1">
-            <p className="font-semibold text-sm text-red-800 dark:text-red-300">Kleinunternehmerregelung gilt {ku.jahr} nicht</p>
-            <p className="text-sm mt-0.5 text-red-700 dark:text-red-400">
-              Dein Umsatz {ku.vorjahr} lag mit {formatEuro(ku.umsatz_vorjahr)} über {formatEuro(ku.grenze_vorjahr)}. Damit bist
-              du {ku.jahr} regelbesteuert: Stelle Rechnungen mit Umsatzsteuer aus, nimm in den Unternehmensdaten den Haken
-              „Kleinunternehmer“ heraus und sprich mit deinem Steuerbüro oder Finanzamt.
-            </p>
-          </div>
-        </div>
-      </div>
+      <Widget rolle="alert" icon={Alert02Icon} ton="kritisch" titel={`Kleinunternehmerregelung gilt ${ku.jahr} nicht`}>
+        <p className="text-sm text-muted-foreground">
+          Dein Umsatz {ku.vorjahr} lag mit {formatEuro(ku.umsatz_vorjahr)} über {formatEuro(ku.grenze_vorjahr)}. Damit bist
+          du {ku.jahr} regelbesteuert: Stelle Rechnungen mit Umsatzsteuer aus, nimm in den Unternehmensdaten den Haken
+          „Kleinunternehmer“ heraus und sprich mit deinem Steuerbüro oder Finanzamt.
+        </p>
+      </Widget>
     )
   }
 
   if (!kritisch) return null
 
   return (
-    <div className={`rounded-lg border p-4 mb-4 ${
-      ueberschritten
-        ? 'bg-red-50 border-red-300 dark:bg-red-950 dark:border-red-800'
-        : 'bg-amber-50 border-amber-300 dark:bg-amber-950 dark:border-amber-800'
-    }`}>
-      <div className="flex items-start gap-3">
-        <span className="text-xl">{ueberschritten ? '🚨' : '⚠️'}</span>
-        <div className="flex-1">
-          <p className={`font-semibold text-sm ${ueberschritten ? 'text-red-800 dark:text-red-300' : 'text-amber-800 dark:text-amber-300'}`}>
-            {ueberschritten
-              ? 'Kleinunternehmergrenze überschritten!'
-              : 'Achtung: Kleinunternehmergrenze in Sicht'}
-          </p>
-          <p className={`text-sm mt-0.5 ${ueberschritten ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'}`}>
-            {ueberschritten
-              ? `Dein Umsatz ${ku.jahr} beträgt ${formatEuro(ku.umsatz_netto)} und hat die ${grenzeText} überschritten. Ab dem Umsatz, mit dem die Grenze überschritten wurde, bist du regelbesteuert – stelle ab sofort Rechnungen mit Umsatzsteuer aus und informiere dein Finanzamt.`
-              : `Dein Umsatz ${ku.jahr} beträgt ${formatEuro(ku.umsatz_netto)} (${prozent.toFixed(1)} % der ${grenzeText}). Bei Überschreitung wechselst du sofort zur Regelbesteuerung.`
-            }
-          </p>
-          <div className="mt-2 h-1.5 rounded-full bg-amber-200 dark:bg-amber-900 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all ${ueberschritten ? 'bg-red-500' : 'bg-amber-500'}`}
-              style={{ width: `${prozent}%` }}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
+    <Widget
+      icon={Alert02Icon}
+      ton={ueberschritten ? 'kritisch' : 'warn'}
+      titel={ueberschritten ? 'Kleinunternehmergrenze überschritten!' : 'Achtung: Kleinunternehmergrenze in Sicht'}
+      aktion={<Status ton={ueberschritten ? 'kritisch' : 'warn'}>{prozent.toFixed(1)} %</Status>}
+    >
+      <p className="text-sm text-muted-foreground">
+        {ueberschritten
+          ? `Dein Umsatz ${ku.jahr} beträgt ${formatEuro(ku.umsatz_netto)} und hat die ${grenzeText} überschritten. Ab dem Umsatz, mit dem die Grenze überschritten wurde, bist du regelbesteuert – stelle ab sofort Rechnungen mit Umsatzsteuer aus und informiere dein Finanzamt.`
+          : `Dein Umsatz ${ku.jahr} beträgt ${formatEuro(ku.umsatz_netto)} (${prozent.toFixed(1)} % der ${grenzeText}). Bei Überschreitung wechselst du sofort zur Regelbesteuerung.`}
+      </p>
+      <Fortschritt prozent={prozent} ton={ueberschritten ? 'kritisch' : 'warn'} className="mt-3" />
+    </Widget>
   )
 }
 
@@ -745,31 +774,20 @@ function SteuerFristenBanner() {
   const [d, m, y] = naechste.faellig.split('-').reverse()
 
   return (
-    <div
-      className={`rounded-lg border p-4 mb-4 cursor-pointer ${
-        dringend
-          ? 'bg-amber-50 border-amber-300 dark:bg-amber-950 dark:border-amber-800'
-          : 'bg-blue-50 border-blue-200 dark:bg-blue-950 dark:border-blue-800'
-      }`}
-      onClick={() => navigate('/fristen')}
+    <Widget
+      icon={Calendar01Icon}
+      ton={dringend ? 'warn' : 'info'}
+      titel={`Nächste Steuerfrist: ${naechste.bezeichnung}`}
+      aktion={<Button variant="ghost" size="sm" onClick={() => navigate('/fristen')}>Alle anzeigen →</Button>}
     >
-      <div className="flex items-center gap-3">
-        <span className="text-xl">🗓️</span>
-        <div className="flex-1 min-w-0">
-          <p className={`font-semibold text-sm ${dringend ? 'text-amber-800 dark:text-amber-300' : 'text-blue-800 dark:text-blue-300'}`}>
-            Nächste Steuerfrist: {naechste.bezeichnung}
-          </p>
-          <p className={`text-sm ${dringend ? 'text-amber-700 dark:text-amber-400' : 'text-blue-700 dark:text-blue-400'}`}>
-            Fällig am {d}.{m}.{y}
-            {tage === 0 ? ' – heute!' : tage > 0 ? ` – noch ${tage} ${tage === 1 ? 'Tag' : 'Tage'}` : ' – abgelaufen'}
-            {data.fristen.length > 1 ? ` · ${data.fristen.length - 1} weitere` : ''}
-          </p>
-        </div>
-        <span className={`text-xs px-2 py-1 rounded-full shrink-0 ${dringend ? 'bg-amber-200 text-amber-800 dark:bg-amber-900 dark:text-amber-300' : 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300'}`}>
-          Alle anzeigen →
-        </span>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-foreground tabular-nums">Fällig am {d}.{m}.{y}</span>
+        <Status ton={dringend ? 'warn' : 'info'}>
+          {tage === 0 ? 'heute' : tage > 0 ? `noch ${tage} ${tage === 1 ? 'Tag' : 'Tage'}` : 'abgelaufen'}
+        </Status>
+        {data.fristen.length > 1 && <span className="text-muted-foreground">· {data.fristen.length - 1} weitere</span>}
       </div>
-    </div>
+    </Widget>
   )
 }
 
@@ -783,49 +801,49 @@ function FaelligeKachel({ rechnungen }: { rechnungen: Rechnung[] }) {
 
   const gesamt = rechnungen.length
   return (
-    <div className="karte bg-card text-card-foreground rounded-xl border border-amber-200 dark:border-amber-800 mb-6">
-      <div className="px-5 py-3 border-b border-amber-100 dark:border-amber-800 flex items-center gap-2">
-        <span className="text-amber-500">⚠️</span>
-        <h3 className="font-semibold text-slate-700 dark:text-slate-200">Fällige Rechnungen</h3>
-        <span className="ml-auto text-xs text-slate-400 dark:text-slate-500">nächste 7 Tage + überfällig · {gesamt} Einträge</span>
-      </div>
-      <div className="overflow-y-auto resize-y px-5 py-4" style={{ height: '240px', minHeight: '96px' }}>
+    <Widget
+      icon={Clock01Icon}
+      ton="warn"
+      titel="Fällige Rechnungen"
+      untertitel="nächste 7 Tage + überfällig"
+      aktion={<span className="text-xs text-muted-foreground tabular-nums">{gesamt} Einträge</span>}
+      inhaltClassName="p-0"
+    >
+      <div className="overflow-y-auto resize-y" style={{ height: '240px', minHeight: '96px' }}>
         <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-slate-100 dark:border-slate-700 text-xs text-slate-400 dark:text-slate-500">
-              <th className="pb-1.5 text-left font-medium">Fällig bis</th>
-              <th className="pb-1.5 text-left font-medium">Typ</th>
-              <th className="pb-1.5 text-left font-medium">Partner</th>
-              <th className="pb-1.5 text-left font-medium">Rg.-Nr.</th>
-              <th className="pb-1.5 text-right font-medium">Betrag</th>
+          <thead className="sticky top-0 bg-table-card">
+            <tr className="border-b border-border text-xs text-muted-foreground">
+              <th className="px-4 py-2 text-left font-medium">Fällig bis</th>
+              <th className="px-4 py-2 text-left font-medium">Typ</th>
+              <th className="px-4 py-2 text-left font-medium">Partner</th>
+              <th className="px-4 py-2 text-left font-medium">Rg.-Nr.</th>
+              <th className="px-4 py-2 text-right font-medium">Betrag</th>
             </tr>
           </thead>
           <tbody>
             {sortiert.map(r => {
-              const ueberfaellig = r.faellig_am && r.faellig_am < heute
+              const ueberfaellig = !!r.faellig_am && r.faellig_am < heute
               return (
-                <tr key={r.id} className="border-b border-slate-50 dark:border-slate-700 last:border-0">
-                  <td className={`py-2 pr-4 whitespace-nowrap font-medium ${ueberfaellig ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                <tr key={r.id} className="border-b border-border/60 last:border-0 transition-colors hover:bg-muted/50">
+                  <td className={cn('px-4 py-2.5 whitespace-nowrap font-medium tabular-nums', ueberfaellig ? TON_TEXT.kritisch : TON_TEXT.warn)}>
                     {r.faellig_am ? formatDatum(r.faellig_am) : '—'}
-                    {ueberfaellig && <span className="ml-1.5 text-[10px] bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded px-1">Überfällig</span>}
+                    {ueberfaellig && <span className="ml-1.5"><Status ton="kritisch">Überfällig</Status></span>}
                   </td>
-                  <td className="py-2 pr-4">
-                    <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${r.typ === 'eingang' ? 'bg-orange-50 dark:bg-orange-950 text-orange-600 dark:text-orange-400' : 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400'}`}>
-                      {r.typ === 'eingang' ? 'Eingang' : 'Ausgang'}
-                    </span>
+                  <td className="px-4 py-2.5">
+                    <Status ton={r.typ === 'eingang' ? 'warn' : 'info'}>{r.typ === 'eingang' ? 'Eingang' : 'Ausgang'}</Status>
                   </td>
-                  <td className="py-2 pr-4 text-slate-700 dark:text-slate-200 truncate max-w-[140px]">
+                  <td className="max-w-[140px] truncate px-4 py-2.5 text-foreground">
                     {r.typ === 'ausgang' ? (r.kunde_name ?? r.partner_freitext ?? '—') : (r.lieferant_name ?? r.partner_freitext ?? '—')}
                   </td>
-                  <td className="py-2 pr-4 font-mono text-xs text-slate-400 dark:text-slate-500">{r.rechnungsnummer ?? '—'}</td>
-                  <td className="py-2 text-right font-medium text-slate-800 dark:text-slate-100 whitespace-nowrap">{formatEuro(r.brutto_gesamt)}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">{r.rechnungsnummer ?? '—'}</td>
+                  <td className="px-4 py-2.5 text-right font-medium whitespace-nowrap text-foreground tabular-nums">{formatEuro(r.brutto_gesamt)}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
       </div>
-    </div>
+    </Widget>
   )
 }
 
@@ -914,27 +932,35 @@ async function openExternUrl(url: string) {
   window.open(url, '_blank', 'noopener')
 }
 
+/** Ein Schnellzugriff-Button – auf dem Dashboard und als Vorschau im Link-Dialog */
+function QuicklinkInhalt({ link, vorschau = false }: { link: Omit<DashboardQuicklink, 'id'>; vorschau?: boolean }) {
+  const zeigeIcon = !!link.icon && link.anzeigemodus !== 'text'
+  const zeigeText = link.anzeigemodus !== 'icon' || !link.icon
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size={zeigeText ? 'lg' : 'icon-lg'}
+      onClick={vorschau ? undefined : () => openExternUrl(link.url)}
+      title={zeigeText ? undefined : link.label}
+      aria-label={zeigeText ? undefined : link.label}
+      tabIndex={vorschau ? -1 : undefined}
+      className={vorschau ? 'pointer-events-none' : undefined}
+    >
+      {zeigeIcon && <span className="material-symbols-outlined" style={{ fontSize: '1.15rem' }}>{link.icon}</span>}
+      {zeigeText && <span>{link.label}</span>}
+    </Button>
+  )
+}
+
 function QuicklinksWidget({ links }: { links: DashboardQuicklink[] }) {
   if (links.length === 0) return null
   return (
-    <div className="flex flex-wrap gap-2 mb-4">
-      {links.map(link => (
-        <button
-          key={link.id}
-          onClick={() => openExternUrl(link.url)}
-          title={link.anzeigemodus === 'icon' ? link.label : undefined}
-          className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-slate-700 hover:border-indigo-300 dark:hover:border-indigo-600 transition-colors shadow-sm"
-        >
-          {(link.anzeigemodus === 'icon' || link.anzeigemodus === 'beides') && link.icon && (
-            <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>{link.icon}</span>
-          )}
-          {(link.anzeigemodus === 'text' || link.anzeigemodus === 'beides') && (
-            <span>{link.label}</span>
-          )}
-          {link.anzeigemodus === 'icon' && !link.icon && <span>{link.label}</span>}
-        </button>
-      ))}
-    </div>
+    <Widget icon={Link01Icon} titel="Schnellzugriff" inhaltClassName="p-3">
+      <div className="flex flex-wrap gap-2">
+        {links.map(link => <QuicklinkInhalt key={link.id} link={link} />)}
+      </div>
+    </Widget>
   )
 }
 
@@ -956,11 +982,8 @@ function DashboardKonfigModal({
   const [order, setOrder] = useState(config.widget_order)
   const [visibility, setVisibility] = useState(config.widget_visibility)
   const [links, setLinks] = useState<DashboardQuicklink[]>(config.quicklinks)
-  const [editLinkId, setEditLinkId] = useState<string | null>(null)
-  const [neuLinkAktiv, setNeuLinkAktiv] = useState(false)
-  const [neuLink, setNeuLink] = useState<Omit<DashboardQuicklink, 'id'>>({
-    label: '', url: '', icon: null, anzeigemodus: 'beides',
-  })
+  // Link-Dialog (Popup im Popup): id === null → neuer Link
+  const [linkDialog, setLinkDialog] = useState<{ id: string | null; entwurf: Omit<DashboardQuicklink, 'id'> } | null>(null)
 
   function moveWidget(idx: number, dir: -1 | 1) {
     const n = [...order]; const j = idx + dir
@@ -974,29 +997,33 @@ function DashboardKonfigModal({
     ;[n[idx], n[j]] = [n[j], n[idx]]; setLinks(n)
   }
 
-  function addLink() {
-    if (!neuLink.label.trim()) return
-    const id = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
-    setLinks(l => [...l, { id, ...neuLink, label: neuLink.label.trim(), url: neuLink.url.trim() }])
-    setNeuLink({ label: '', url: '', icon: null, anzeigemodus: 'beides' })
-    setNeuLinkAktiv(false)
+  function linkSpeichern() {
+    if (!linkDialog || !linkDialog.entwurf.label.trim()) return
+    const daten = { ...linkDialog.entwurf, label: linkDialog.entwurf.label.trim(), url: linkDialog.entwurf.url.trim() }
+    if (linkDialog.id) {
+      const id = linkDialog.id
+      setLinks(l => l.map(x => x.id === id ? { ...x, ...daten } : x))
+    } else {
+      const id = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
+      setLinks(l => [...l, { id, ...daten }])
+    }
+    setLinkDialog(null)
   }
 
-  function updateLink(id: string, changes: Partial<DashboardQuicklink>) {
-    setLinks(l => l.map(x => x.id === id ? { ...x, ...changes } : x))
-  }
+  const entwurfAendern = (changes: Partial<Omit<DashboardQuicklink, 'id'>>) =>
+    setLinkDialog(d => d && { ...d, entwurf: { ...d.entwurf, ...changes } })
 
   const iconPicker = (sel: string | null, onSel: (ic: string | null) => void) => (
-    <div className="flex flex-wrap gap-1.5">
-      <button type="button" onClick={() => onSel(null)}
-        className={`px-2 py-1 text-xs rounded border transition-colors ${!sel ? 'bg-indigo-100 border-indigo-400 text-indigo-700 dark:bg-indigo-900/50 dark:border-indigo-500 dark:text-indigo-300' : 'border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:border-slate-400'}`}
-      >kein Icon</button>
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Icon">
+      <Button type="button" role="radio" aria-checked={!sel} onClick={() => onSel(null)}
+        variant={!sel ? 'default' : 'outline'} size="sm">
+        kein Icon
+      </Button>
       {QUICKLINK_ICONS.map(ic => (
-        <button key={ic} type="button" onClick={() => onSel(ic)} title={ic}
-          className={`p-1.5 rounded border transition-colors ${sel === ic ? 'bg-indigo-100 border-indigo-400 text-indigo-700 dark:bg-indigo-900/50 dark:border-indigo-500 dark:text-indigo-300' : 'border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:border-slate-400'}`}
-        >
+        <Button key={ic} type="button" role="radio" aria-checked={sel === ic} aria-label={ic} title={ic}
+          onClick={() => onSel(ic)} variant={sel === ic ? 'default' : 'outline'} size="icon-sm">
           <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>{ic}</span>
-        </button>
+        </Button>
       ))}
     </div>
   )
@@ -1004,9 +1031,9 @@ function DashboardKonfigModal({
   const anzeigeButtons = (cur: 'icon' | 'text' | 'beides', onChange: (m: 'icon' | 'text' | 'beides') => void) => (
     <div className="flex gap-2">
       {(['icon', 'text', 'beides'] as const).map(m => (
-        <button key={m} type="button" onClick={() => onChange(m)}
-          className={`px-3 py-1 text-xs rounded-lg border transition-colors ${cur === m ? 'bg-indigo-100 border-indigo-400 text-indigo-700 dark:bg-indigo-900/50 dark:border-indigo-500 dark:text-indigo-300' : 'border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:border-slate-400'}`}
-        >{m === 'icon' ? 'Nur Icon' : m === 'text' ? 'Nur Text' : 'Icon + Text'}</button>
+        <Button key={m} type="button" onClick={() => onChange(m)}
+          variant={cur === m ? 'default' : 'outline'} size="sm"
+        >{m === 'icon' ? 'Nur Icon' : m === 'text' ? 'Nur Text' : 'Icon + Text'}</Button>
       ))}
     </div>
   )
@@ -1015,119 +1042,90 @@ function DashboardKonfigModal({
     onLabel: (v: string) => void, onUrl: (v: string) => void,
     onIcon: (v: string | null) => void, onAnzeige: (v: 'icon' | 'text' | 'beides') => void
   ) => (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="text-xs text-slate-500 dark:text-slate-400 mb-1 block">Name</label>
-          <input type="text" value={label} onChange={e => onLabel(e.target.value)}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            placeholder="z.B. Online-Banking" />
+          <label htmlFor="quicklink-name" className="mb-1.5 block text-xs font-medium text-muted-foreground">Name</label>
+          <Input id="quicklink-name" autoFocus value={label} onChange={e => onLabel(e.target.value)}
+            className="h-9" placeholder="z.B. Online-Banking" />
         </div>
         <div>
-          <label className="text-xs text-slate-500 dark:text-slate-400 mb-1 block">URL / Pfad</label>
-          <input type="text" value={url} onChange={e => onUrl(e.target.value)}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            placeholder="https://... oder C:\Programme\..." />
+          <label htmlFor="quicklink-url" className="mb-1.5 block text-xs font-medium text-muted-foreground">URL / Pfad</label>
+          <Input id="quicklink-url" value={url} onChange={e => onUrl(e.target.value)}
+            className="h-9" placeholder="https://... oder C:\Programme\..." />
         </div>
       </div>
       <div>
-        <label className="text-xs text-slate-500 dark:text-slate-400 mb-1.5 block">Icon</label>
+        <p className="mb-1.5 text-xs font-medium text-muted-foreground">Icon</p>
         {iconPicker(icon, onIcon)}
       </div>
       <div>
-        <label className="text-xs text-slate-500 dark:text-slate-400 mb-1.5 block">Beschriftung</label>
+        <p className="mb-1.5 text-xs font-medium text-muted-foreground">Beschriftung</p>
         {anzeigeButtons(anzeigemodus, onAnzeige)}
       </div>
     </div>
   )
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl w-full max-w-2xl my-8">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-          <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">Dashboard konfigurieren</h2>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-            <span className="material-symbols-outlined">close</span>
-          </button>
-        </div>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        variant="shell"
+        className="sm:max-w-2xl"
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>Dashboard konfigurieren</DialogTitle>
+          <DialogDescription>Schnellzugriff-Links pflegen und festlegen, welche Widgets in welcher Reihenfolge erscheinen.</DialogDescription>
+        </DialogHeader>
 
-        <div className="px-6 py-5 space-y-8">
+        <DialogBody className="space-y-6">
           {/* Schnellzugriff-Links */}
           <section>
-            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Schnellzugriff-Links</h3>
+            <h3 className="text-sm font-medium mb-2.5">Schnellzugriff-Links</h3>
             <div className="space-y-2">
               {links.map((link, idx) => (
-                <div key={link.id} className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-                  <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 dark:bg-slate-900/40">
+                <div key={link.id} className="rounded-2xl border border-table-shell-border bg-table-shell p-0.5">
+                  <div className="flex items-center gap-2 rounded-[14px] border border-table-card-border bg-table-card px-2 py-1.5 shadow-table-card">
                     <div className="flex flex-col">
-                      <button type="button" onClick={() => moveLink(idx, -1)} disabled={idx === 0}
-                        className="text-slate-400 hover:text-slate-600 disabled:opacity-25 leading-none">
+                      <Button type="button" onClick={() => moveLink(idx, -1)} disabled={idx === 0}
+                        variant="ghost-muted" size="icon-xs" className="h-4" aria-label="Nach oben">
                         <span className="material-symbols-outlined" style={{ fontSize: '0.9rem' }}>arrow_upward</span>
-                      </button>
-                      <button type="button" onClick={() => moveLink(idx, 1)} disabled={idx === links.length - 1}
-                        className="text-slate-400 hover:text-slate-600 disabled:opacity-25 leading-none">
+                      </Button>
+                      <Button type="button" onClick={() => moveLink(idx, 1)} disabled={idx === links.length - 1}
+                        variant="ghost-muted" size="icon-xs" className="h-4" aria-label="Nach unten">
                         <span className="material-symbols-outlined" style={{ fontSize: '0.9rem' }}>arrow_downward</span>
-                      </button>
+                      </Button>
                     </div>
-                    {link.icon && <span className="material-symbols-outlined text-slate-500 dark:text-slate-400" style={{ fontSize: '1.1rem' }}>{link.icon}</span>}
-                    <span className="flex-1 text-sm font-medium text-slate-700 dark:text-slate-200 truncate">{link.label || '(kein Name)'}</span>
-                    <span className="text-xs text-slate-400 dark:text-slate-500 truncate max-w-[180px] hidden sm:block">{link.url}</span>
-                    <button type="button"
-                      onClick={() => setEditLinkId(editLinkId === link.id ? null : link.id)}
-                      className={`${editLinkId === link.id ? 'text-indigo-500' : 'text-slate-400 hover:text-indigo-500'}`}>
+                    {link.icon && <span className="material-symbols-outlined text-muted-foreground" style={{ fontSize: '1.1rem' }}>{link.icon}</span>}
+                    <span className="flex-1 truncate text-sm font-medium text-foreground">{link.label || '(kein Name)'}</span>
+                    <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground sm:block">{link.url}</span>
+                    <Button type="button"
+                      onClick={() => setLinkDialog({ id: link.id, entwurf: { label: link.label, url: link.url, icon: link.icon, anzeigemodus: link.anzeigemodus } })}
+                      variant="ghost-muted" size="icon-sm"
+                      aria-label="Link bearbeiten">
                       <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>edit</span>
-                    </button>
-                    <button type="button" onClick={() => { setLinks(l => l.filter(x => x.id !== link.id)); if (editLinkId === link.id) setEditLinkId(null) }}
-                      className="text-slate-400 hover:text-red-500">
+                    </Button>
+                    <Button type="button" onClick={() => setLinks(l => l.filter(x => x.id !== link.id))}
+                      variant="ghost-muted" size="icon-sm" className="hover:text-destructive" aria-label="Link entfernen">
                       <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>delete</span>
-                    </button>
+                    </Button>
                   </div>
-                  {editLinkId === link.id && (
-                    <div className="px-3 py-3 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-                      {linkForm(link.label, link.url, link.icon, link.anzeigemodus,
-                        v => updateLink(link.id, { label: v }),
-                        v => updateLink(link.id, { url: v }),
-                        v => updateLink(link.id, { icon: v }),
-                        v => updateLink(link.id, { anzeigemodus: v }),
-                      )}
-                    </div>
-                  )}
                 </div>
               ))}
 
-              {!neuLinkAktiv ? (
-                <button type="button" onClick={() => setNeuLinkAktiv(true)}
-                  className="flex items-center gap-1.5 text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-medium mt-1">
-                  <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>add_circle</span>
-                  Link hinzufügen
-                </button>
-              ) : (
-                <div className="border border-indigo-300 dark:border-indigo-700 rounded-xl p-3 bg-indigo-50/40 dark:bg-indigo-950/20">
-                  {linkForm(neuLink.label, neuLink.url, neuLink.icon, neuLink.anzeigemodus,
-                    v => setNeuLink(n => ({ ...n, label: v })),
-                    v => setNeuLink(n => ({ ...n, url: v })),
-                    v => setNeuLink(n => ({ ...n, icon: v })),
-                    v => setNeuLink(n => ({ ...n, anzeigemodus: v })),
-                  )}
-                  <div className="flex gap-2 mt-3">
-                    <button type="button" onClick={addLink} disabled={!neuLink.label.trim()}
-                      className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm rounded-lg font-medium disabled:opacity-50">
-                      Hinzufügen
-                    </button>
-                    <button type="button" onClick={() => { setNeuLinkAktiv(false); setNeuLink({ label: '', url: '', icon: null, anzeigemodus: 'beides' }) }}
-                      className="px-4 py-1.5 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-sm rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700">
-                      Abbrechen
-                    </button>
-                  </div>
-                </div>
-              )}
+              <Button type="button" variant="outline"
+                onClick={() => setLinkDialog({ id: null, entwurf: { label: '', url: '', icon: null, anzeigemodus: 'beides' } })}>
+                <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>add_circle</span>
+                Link hinzufügen
+              </Button>
             </div>
           </section>
 
           {/* Widget-Reihenfolge */}
           <section>
-            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Widget-Reihenfolge</h3>
-            <div className="space-y-1.5">
+            <h3 className="text-sm font-medium mb-2.5">Widget-Reihenfolge</h3>
+            <Table>
+              <TableBody>
               {order.map((id, idx) => {
                 const def = WIDGET_DEFS.find(w => w.id === id)
                 if (!def) return null
@@ -1136,64 +1134,105 @@ function DashboardKonfigModal({
                 const canHide = !NON_HIDEABLE.has(id)
                 const isVisible = canHide ? (visibility[id] ?? true) : true
                 return (
-                  <div key={id} className={`flex items-center gap-2 px-3 py-2 rounded-lg border ${isVisible ? 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700' : 'bg-slate-50 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-700/50 opacity-55'}`}>
-                    <div className="flex flex-col">
-                      <button type="button" onClick={() => moveWidget(idx, -1)} disabled={idx === 0}
-                        className="text-slate-400 hover:text-slate-600 disabled:opacity-25 leading-none">
-                        <span className="material-symbols-outlined" style={{ fontSize: '0.9rem' }}>arrow_upward</span>
-                      </button>
-                      <button type="button" onClick={() => moveWidget(idx, 1)} disabled={idx === order.length - 1}
-                        className="text-slate-400 hover:text-slate-600 disabled:opacity-25 leading-none">
-                        <span className="material-symbols-outlined" style={{ fontSize: '0.9rem' }}>arrow_downward</span>
-                      </button>
-                    </div>
-                    <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">{def.label}</span>
-                    {def.warnung ? (
-                      <span title="Warnung – immer eingeblendet" className="material-symbols-outlined text-amber-400" style={{ fontSize: '1rem' }}>lock</span>
-                    ) : NON_HIDEABLE.has(id) ? (
-                      <span title="Immer eingeblendet" className="material-symbols-outlined text-slate-300 dark:text-slate-600" style={{ fontSize: '1rem' }}>lock</span>
-                    ) : (
-                      <button type="button"
-                        onClick={() => setVisibility(v => ({ ...v, [id]: !(v[id] ?? true) }))}
-                        title={isVisible ? 'Widget ausblenden' : 'Widget einblenden'}
-                        className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                      >
-                        <span className="material-symbols-outlined" style={{ fontSize: '1rem' }}>{isVisible ? 'visibility' : 'visibility_off'}</span>
-                      </button>
-                    )}
-                  </div>
+                  <TableRow key={id} className={isVisible ? undefined : '[&>td]:text-muted-foreground'}>
+                    <TableCell className="h-11 w-10 pr-0 pl-2">
+                      <div className="flex flex-col">
+                        <Button type="button" onClick={() => moveWidget(idx, -1)} disabled={idx === 0}
+                          variant="ghost-muted" size="icon-xs" className="h-4" aria-label="Nach oben">
+                          <span className="material-symbols-outlined" style={{ fontSize: '0.9rem' }}>arrow_upward</span>
+                        </Button>
+                        <Button type="button" onClick={() => moveWidget(idx, 1)} disabled={idx === order.length - 1}
+                          variant="ghost-muted" size="icon-xs" className="h-4" aria-label="Nach unten">
+                          <span className="material-symbols-outlined" style={{ fontSize: '0.9rem' }}>arrow_downward</span>
+                        </Button>
+                      </div>
+                    </TableCell>
+                    <TableCell className={`h-11 pl-2 ${isVisible ? 'font-medium' : 'line-through decoration-muted-foreground/40'}`}>{def.label}</TableCell>
+                    <TableCell className="h-11 w-px pr-2 text-right whitespace-nowrap">
+                      {def.warnung ? (
+                        <StatusBadge label="Warnung · immer sichtbar" appearance={{ variant: 'warning' }} title="Warnungen werden immer eingeblendet" />
+                      ) : NON_HIDEABLE.has(id) ? (
+                        <StatusBadge label="Immer sichtbar" appearance={{ variant: 'secondary' }} />
+                      ) : (
+                        <Button type="button"
+                          onClick={() => setVisibility(v => ({ ...v, [id]: !(v[id] ?? true) }))}
+                          title={isVisible ? 'Widget ausblenden' : 'Widget einblenden'}
+                          aria-label={isVisible ? 'Widget ausblenden' : 'Widget einblenden'}
+                          aria-pressed={isVisible}
+                          variant="ghost-muted" size="sm"
+                        >
+                          <span className="material-symbols-outlined" style={{ fontSize: '1rem' }}>{isVisible ? 'visibility' : 'visibility_off'}</span>
+                          {isVisible ? 'Sichtbar' : 'Ausgeblendet'}
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
                 )
               })}
-            </div>
+              </TableBody>
+            </Table>
           </section>
-        </div>
+        </DialogBody>
 
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-slate-200 dark:border-slate-700">
-          <button type="button" onClick={onClose}
-            className="px-4 py-2 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-xl text-sm hover:bg-slate-100 dark:hover:bg-slate-700">
+        {linkDialog && (
+          <Dialog open onOpenChange={(open) => { if (!open) setLinkDialog(null) }}>
+            <DialogContent variant="shell" className="sm:max-w-xl">
+              <DialogHeader>
+                <DialogTitle>{linkDialog.id ? 'Link bearbeiten' : 'Link hinzufügen'}</DialogTitle>
+                <DialogDescription>Erscheint im Schnellzugriff auf dem Dashboard.</DialogDescription>
+              </DialogHeader>
+              <DialogBody className="space-y-5">
+                {linkForm(linkDialog.entwurf.label, linkDialog.entwurf.url, linkDialog.entwurf.icon, linkDialog.entwurf.anzeigemodus,
+                  v => entwurfAendern({ label: v }),
+                  v => entwurfAendern({ url: v }),
+                  v => entwurfAendern({ icon: v }),
+                  v => entwurfAendern({ anzeigemodus: v }),
+                )}
+                <div>
+                  <p className="mb-1.5 text-xs font-medium text-muted-foreground">Vorschau auf dem Dashboard</p>
+                  <div className="flex min-h-14 items-center rounded-[14px] border border-table-card-border bg-table-card p-3 shadow-table-card">
+                    <QuicklinkInhalt link={{ ...linkDialog.entwurf, label: linkDialog.entwurf.label || 'Name' }} vorschau />
+                  </div>
+                </div>
+              </DialogBody>
+              <DialogFooter>
+                <Button type="button" variant="outline" size="lg" onClick={() => setLinkDialog(null)}>
+                  Abbrechen
+                </Button>
+                <Button type="button" size="lg" onClick={linkSpeichern} disabled={!linkDialog.entwurf.label.trim()}>
+                  {linkDialog.id ? 'Übernehmen' : 'Hinzufügen'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
+
+        <DialogFooter>
+          <Button type="button" onClick={onClose} variant="outline" size="lg">
             Abbrechen
-          </button>
-          <button type="button"
+          </Button>
+          <Button type="button"
             onClick={() => onSave({ widget_order: order, widget_visibility: visibility, quicklinks: links })}
             disabled={saving}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium disabled:opacity-50">
-            {saving ? 'Speichern…' : 'Speichern'}
-          </button>
-        </div>
-      </div>
-    </div>
+            loading={saving}
+            size="lg">
+            Speichern
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
 // ── Cockpit-Widget ─────────────────────────────────────────────────────────────
 
 function trendPfeil(jetzt: number, vorjahr: number): { pfeil: string; farbe: string; diff: string } {
-  if (vorjahr === 0) return { pfeil: '—', farbe: 'text-slate-400', diff: '' }
+  if (vorjahr === 0) return { pfeil: '—', farbe: 'text-muted-foreground', diff: '' }
   const delta = ((jetzt - vorjahr) / Math.abs(vorjahr)) * 100
   const abs = Math.abs(delta).toFixed(1)
   if (delta > 0.5)  return { pfeil: '↑', farbe: 'text-emerald-500', diff: `+${abs} %` }
   if (delta < -0.5) return { pfeil: '↓', farbe: 'text-red-500',     diff: `−${abs} %` }
-  return { pfeil: '→', farbe: 'text-slate-400', diff: `±0 %` }
+  return { pfeil: '→', farbe: 'text-muted-foreground', diff: `±0 %` }
 }
 
 // Issue #603: Rechenwege von Cockpit-Widget und Kacheln offenlegen
@@ -1262,44 +1301,35 @@ function CockpitWidget() {
   ]
 
   return (
-    <div className="karte bg-card text-card-foreground rounded-xl border border-border">
-      <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-        <div>
-          <h3 className="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-            Cockpit
-            <InfoTooltip side="bottom" text={COCKPIT_HINWEIS} />
-          </h3>
-          <p className="text-xs text-slate-400 dark:text-slate-500">{monatLabel} (immer der laufende Monat) · netto</p>
-        </div>
-        <button
-          onClick={() => navigate('/cockpit')}
-          className="text-xs text-blue-500 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
-        >
-          Zum Cockpit →
-        </button>
-      </div>
-      <div className="grid grid-cols-3 divide-x divide-slate-100 dark:divide-slate-700">
+    <Widget
+      icon={DashboardSpeed01Icon}
+      titel={<>Cockpit <InfoTooltip side="bottom" text={COCKPIT_HINWEIS} /></>}
+      untertitel={`${monatLabel} (immer der laufende Monat) · netto`}
+      aktion={<Button variant="ghost" size="sm" onClick={() => navigate('/cockpit')}>Zum Cockpit →</Button>}
+      inhaltClassName="p-0"
+    >
+      <MetricPanelGrid columns={3}>
         {kpis.map(k => {
           const trend = k.jetzt !== null ? trendPfeil(k.jetzt, k.vj) : null
           return (
-            <div key={k.label} className="px-4 py-4">
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">{k.label}</p>
-              <p className={`text-lg font-bold tabular-nums ${k.farbe}`}>
-                {k.jetzt !== null
-                  ? new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(k.jetzt)
-                  : '—'}
-              </p>
-              {trend && (
-                <p className={`text-xs tabular-nums mt-0.5 ${trend.farbe}`}>
-                  {trend.pfeil} {trend.diff}
-                  <span className="text-slate-400 dark:text-slate-500 ml-1">vs. Vorjahr</span>
-                </p>
-              )}
-            </div>
+            <MetricPanelItem key={k.label}>
+              <MetricPanelLabel>{k.label}</MetricPanelLabel>
+              <MetricPanelContent>
+                <MetricPanelValue muted={k.jetzt === null} className={k.jetzt !== null ? k.farbe : undefined}>
+                  {k.jetzt !== null ? formatEuro(k.jetzt) : '—'}
+                </MetricPanelValue>
+                {trend && (
+                  <MetricPanelDelta className={`items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs tabular-nums ${trend.farbe}`}>
+                    {trend.pfeil} {trend.diff}
+                    <span className="text-muted-foreground">vs. Vorjahr</span>
+                  </MetricPanelDelta>
+                )}
+              </MetricPanelContent>
+            </MetricPanelItem>
           )
         })}
-      </div>
-    </div>
+      </MetricPanelGrid>
+    </Widget>
   )
 }
 
@@ -1436,7 +1466,6 @@ export function Dashboard() {
     return { von: `${aktivesJahr}-01-01`, bis: `${aktivesJahr}-12-31` }
   }
   const [zeigUeberleitung, setZeigUeberleitung] = useState(false)
-  const kachelKlasse ='text-left w-full karte bg-card text-card-foreground rounded-xl border border-border p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-sm transition-colors cursor-pointer'
   const kachelTitel = 'Buchungen im Journal anzeigen (dort stehen zusätzlich Privatbuchungen und durchlaufende Posten, die hier nicht mitzählen)'
   const letzteEintraege = alle
 
@@ -1496,7 +1525,7 @@ export function Dashboard() {
         if (!zeigeZuflussMonitor) return null
         if (!(vis.zufluss_monitor ?? true)) return null
         return (
-          <div key="zufluss_monitor" className="mb-6">
+          <div key="zufluss_monitor">
             <ZuflussMonitor
               zufluss={zufluss}
               zeitraumLabel={zuflussLabel}
@@ -1509,18 +1538,48 @@ export function Dashboard() {
         )
       case 'kacheln':
         return (
-          <div key="kacheln">
-            <p className="text-xs text-slate-400 dark:text-slate-500 mb-2 pl-1 flex items-center gap-1.5">
-              Zahlungen {kachelZeitraum} · brutto
-              <InfoTooltip side="bottom" text={KACHELN_HINWEIS} />
-              <button
-                type="button"
-                onClick={() => setZeigUeberleitung(true)}
-                className="ml-2 text-blue-500 hover:text-blue-700 dark:hover:text-blue-300"
-              >
-                Woher kommt der Unterschied zum Cockpit?
-              </button>
-            </p>
+          <div key="kacheln" className="space-y-6">
+            <Widget
+              icon={ChartLineData01Icon}
+              titel={<>Zahlungen {kachelZeitraum} <InfoTooltip side="bottom" text={KACHELN_HINWEIS} /></>}
+              untertitel="brutto"
+              aktion={
+                <Button variant="ghost" size="sm" onClick={() => setZeigUeberleitung(true)}>
+                  Woher kommt der Unterschied zum Cockpit?
+                </Button>
+              }
+              inhaltClassName="p-0"
+            >
+              <MetricPanelGrid columns={3} className="pb-0">
+                {[
+                  { label: 'Zahlungseingänge', wert: einnahmen, farbe: 'text-emerald-600 dark:text-emerald-400', art: 'Einnahme' as const },
+                  { label: 'Zahlungsausgänge', wert: ausgaben, farbe: 'text-red-600 dark:text-red-400', art: 'Ausgabe' as const },
+                  { label: 'Saldo', wert: saldo, farbe: saldo >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400', art: '' as const },
+                ].map((k) => (
+                  <MetricPanelItem
+                    key={k.label}
+                    render={<button type="button" />}
+                    onClick={() => zeigeImJournal(k.art)}
+                    title={kachelTitel}
+                    className="cursor-pointer text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
+                  >
+                    <MetricPanelLabel>{k.label}</MetricPanelLabel>
+                    <MetricPanelContent>
+                      <MetricPanelValue muted={!loaded} className={loaded ? k.farbe : undefined}>
+                        {loaded ? formatEuro(k.wert) : '—'}
+                      </MetricPanelValue>
+                    </MetricPanelContent>
+                  </MetricPanelItem>
+                ))}
+              </MetricPanelGrid>
+              {hatPrivatbuchungen && (
+                <p className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground @sm/metric-panel:px-5 @3xl/metric-panel:px-6">
+                  🏠 {privat.length} Privatbuchung{privat.length !== 1 ? 'en' : ''} (
+                  {formatEuro(privat.reduce((s, e) => s + parseFloat(e.brutto_betrag), 0))}) im
+                  gewählten Zeitraum – nicht in den Kacheln enthalten.
+                </p>
+              )}
+            </Widget>
             {zeigUeberleitung && (
               <UeberleitungDialog
                 {...kachelDatumsbereich()}
@@ -1532,38 +1591,18 @@ export function Dashboard() {
                 }}
               />
             )}
-            <div className="grid grid-cols-3 gap-4 mb-2">
-              <button type="button" onClick={() => zeigeImJournal('Einnahme')} title={kachelTitel} className={kachelKlasse}>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Zahlungseingänge</p>
-                <p className="text-2xl font-bold text-green-600">{loaded ? formatEuro(einnahmen) : '—'}</p>
-              </button>
-              <button type="button" onClick={() => zeigeImJournal('Ausgabe')} title={kachelTitel} className={kachelKlasse}>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Zahlungsausgänge</p>
-                <p className="text-2xl font-bold text-red-600">{loaded ? formatEuro(ausgaben) : '—'}</p>
-              </button>
-              <button type="button" onClick={() => zeigeImJournal('')} title={kachelTitel} className={kachelKlasse}>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Saldo</p>
-                <p className={`text-2xl font-bold ${saldo >= 0 ? 'text-blue-600' : 'text-red-700'}`}>{loaded ? formatEuro(saldo) : '—'}</p>
-              </button>
-            </div>
-            {hatPrivatbuchungen ? (
-              <p className="text-xs text-slate-400 dark:text-slate-500 mb-6 pl-1">
-                🏠 {privat.length} Privatbuchung{privat.length !== 1 ? 'en' : ''} (
-                {formatEuro(privat.reduce((s, e) => s + parseFloat(e.brutto_betrag), 0))}) im
-                gewählten Zeitraum – nicht in den Kacheln enthalten.
-              </p>
-            ) : <div className="mb-6" />}
             {zmPruefung?.faellig && (
-              <div onClick={() => navigate('/zm')}
-                className="flex items-center gap-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl px-5 py-3 mb-4 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-950/60 transition-colors"
+              <Widget
+                icon={Invoice03Icon}
+                ton="warn"
+                titel={`Zusammenfassende Meldung fällig – ${zmPruefung.zeitraum_label}`}
+                aktion={<Button variant="ghost" size="sm" onClick={() => navigate('/zm')}>Zur ZM →</Button>}
               >
-                <span className="text-2xl">🇪🇺</span>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">Zusammenfassende Meldung fällig – {zmPruefung.zeitraum_label}</p>
-                  <p className="text-xs text-amber-700 dark:text-amber-300">Frist: {zmPruefung.deadline.split('-').reverse().join('.')} · Einzureichen beim BZSt über ELSTER</p>
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-foreground tabular-nums">Frist: {zmPruefung.deadline.split('-').reverse().join('.')}</span>
+                  <span className="text-muted-foreground">· Einzureichen beim BZSt über ELSTER</span>
                 </div>
-                <span className="text-amber-600 dark:text-amber-400 text-sm">→</span>
-              </div>
+              </Widget>
             )}
           </div>
         )
@@ -1574,30 +1613,30 @@ export function Dashboard() {
       case 'letzte_buchungen':
         if (!(vis.letzte_buchungen ?? true)) return null
         return (
-          <div key="letzte_buchungen" className="karte bg-card text-card-foreground rounded-xl border border-border">
-            <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-              <h3 className="font-semibold text-slate-700 dark:text-slate-200">Letzte Buchungen</h3>
-              {letzteEintraege.length > 0 && (
-                <span className="text-xs text-slate-400 dark:text-slate-500">{letzteEintraege.length} Einträge</span>
-              )}
-            </div>
+          <Widget
+            key="letzte_buchungen"
+            icon={Invoice03Icon}
+            titel="Letzte Buchungen"
+            aktion={letzteEintraege.length > 0 && (
+              <span className="text-xs text-muted-foreground tabular-nums">{letzteEintraege.length} Einträge</span>
+            )}
+            inhaltClassName="p-0"
+          >
             {letzteEintraege.length === 0 ? (
-              <p className="text-slate-400 dark:text-slate-500 text-sm p-5">Keine Buchungen im gewählten Zeitraum.</p>
+              <p className="p-4 text-sm text-muted-foreground">Keine Buchungen im gewählten Zeitraum.</p>
             ) : (
               <div className="overflow-y-auto resize-y" style={{ height: '240px', minHeight: '96px' }}>
                 <table className="w-full text-sm">
                   <tbody>
                     {letzteEintraege.map((e) => (
-                      <tr key={e.id} className="border-b border-slate-50 dark:border-slate-700 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-700">
-                        <td className="px-5 py-3 text-slate-500 dark:text-slate-400 w-28">{formatDatum(e.datum)}</td>
-                        <td className="px-5 py-3 text-slate-400 dark:text-slate-500 w-32 font-mono text-xs">{e.belegnr}</td>
-                        <td className="px-5 py-3 text-slate-700 dark:text-slate-200">
+                      <tr key={e.id} className="border-b border-border/60 last:border-0 transition-colors hover:bg-muted/50">
+                        <td className="w-28 px-4 py-2.5 text-muted-foreground tabular-nums">{formatDatum(e.datum)}</td>
+                        <td className="w-32 px-4 py-2.5 font-mono text-xs text-muted-foreground">{e.belegnr}</td>
+                        <td className="px-4 py-2.5 text-foreground">
                           {e.beschreibung}
-                          {e.kategorie_kontenart === 'Privat' && (
-                            <span className="ml-1.5 text-[10px] text-purple-500 bg-purple-50 border border-purple-200 rounded px-1 dark:bg-purple-950 dark:border-purple-800">Privat</span>
-                          )}
+                          {e.kategorie_kontenart === 'Privat' && <span className="ml-1.5"><Status ton="neutral">Privat</Status></span>}
                         </td>
-                        <td className={`px-5 py-3 text-right font-medium ${e.kategorie_kontenart === 'Privat' ? 'text-slate-400' : e.art === 'Einnahme' ? 'text-green-600' : 'text-red-600'}`}>
+                        <td className={cn('px-4 py-2.5 text-right font-medium tabular-nums', e.kategorie_kontenart === 'Privat' ? 'text-muted-foreground' : e.art === 'Einnahme' ? TON_TEXT.ok : TON_TEXT.kritisch)}>
                           {e.art === 'Ausgabe' ? '−' : '+'}{formatEuro(e.brutto_betrag)}
                         </td>
                       </tr>
@@ -1606,7 +1645,7 @@ export function Dashboard() {
                 </table>
               </div>
             )}
-          </div>
+          </Widget>
         )
       default: return null
     }
@@ -1617,12 +1656,12 @@ export function Dashboard() {
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Dashboard</h2>
+          <h2 className="text-3xl font-medium tracking-tight text-foreground">Dashboard</h2>
           {/* Konfigurieren */}
-          <button onClick={() => setKonfModus(true)} title="Dashboard konfigurieren"
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+          <Button onClick={() => setKonfModus(true)} title="Dashboard konfigurieren" aria-label="Dashboard konfigurieren"
+            variant="ghost-muted" size="icon">
             <span className="material-symbols-outlined" style={{ fontSize: '1.25rem' }}>settings</span>
-          </button>
+          </Button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
           <div className="flex items-center gap-2">
@@ -1645,14 +1684,17 @@ export function Dashboard() {
             )}
           </div>
           {/* Zeitfilter */}
-          <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden text-sm">
-            {(['monat', 'datum', 'zeitraum', 'alle'] as FilterModus[]).map((m) => (
-              <button key={m} onClick={() => setFilterModus(m)}
-                className={`px-3 py-1.5 transition-colors ${filterModus === m ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'}`}>
-                {m === 'monat' ? 'Monat' : m === 'datum' ? 'Tag' : m === 'zeitraum' ? 'Zeitraum' : 'Jahr'}
-              </button>
-            ))}
-          </div>
+          <SegmentTabs<FilterModus>
+            value={filterModus}
+            onChange={setFilterModus}
+            aria-label="Filtermodus"
+            tabs={[
+              { value: 'monat', label: 'Monat', icon: Calendar03Icon },
+              { value: 'datum', label: 'Tag', icon: Calendar01Icon },
+              { value: 'zeitraum', label: 'Zeitraum', icon: CalendarAdd01Icon },
+              { value: 'alle' as FilterModus, label: 'Jahr', icon: Calendar04Icon },
+            ]}
+          />
         </div>
       </div>
 

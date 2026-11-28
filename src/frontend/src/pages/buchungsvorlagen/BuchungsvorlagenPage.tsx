@@ -18,6 +18,9 @@ import {
 } from '../../api/client'
 import { LieferantErstellenModal } from '../../components/LieferantErstellenModal'
 import { BuchungsHinweisDialog } from '../../components/BuchungsHinweisDialog'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Dialog, DialogContent, DialogTitle } from '@/components/dialog/components/dialog'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Konstanten
@@ -194,41 +197,41 @@ function VorlageFormular({
       {/* Art: Einnahme / Ausgabe */}
       <div>
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Art *</label>
-        <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden">
-          <button type="button"
+        <div className="flex gap-2">
+          <Button type="button" variant={form.art === 'Ausgabe' ? 'default' : 'outline'} size="sm"
             onClick={() => setArt('Ausgabe')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${form.art === 'Ausgabe' ? 'bg-red-500 text-white' : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600'}`}>
+            className="flex-1">
             📤 Ausgabe
-          </button>
-          <button type="button"
+          </Button>
+          <Button type="button" variant={form.art === 'Einnahme' ? 'default' : 'outline'} size="sm"
             onClick={() => setArt('Einnahme')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${form.art === 'Einnahme' ? 'bg-green-500 text-white' : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600'}`}>
+            className="flex-1">
             📥 Einnahme
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Modus *</label>
-          <select value={form.modus}
+          <SelectFeld value={form.modus}
             onChange={e => set('modus', e.target.value as 'direkt' | 'beleg')}
             disabled={form.art === 'Einnahme'}
             className={selectCls + (form.art === 'Einnahme' ? ' opacity-50 cursor-not-allowed' : '')}>
             <option value="direkt">Direkt buchen (Dauerauftrag/SEPA)</option>
             <option value="beleg" disabled={form.art === 'Einnahme'}>Warte auf Beleg (monatl. Rechnung)</option>
-          </select>
+          </SelectFeld>
           {form.art === 'Einnahme' && (
             <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Einnahmen werden immer direkt gebucht.</p>
           )}
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Intervall *</label>
-          <select value={form.intervall} onChange={e => set('intervall', e.target.value as 'monatlich' | 'quartalsweise' | 'jaehrlich')} className={selectCls}>
+          <SelectFeld value={form.intervall} onChange={e => set('intervall', e.target.value as 'monatlich' | 'quartalsweise' | 'jaehrlich')} className={selectCls}>
             <option value="monatlich">Monatlich</option>
             <option value="quartalsweise">Quartalsweise</option>
             <option value="jaehrlich">Jährlich</option>
-          </select>
+          </SelectFeld>
         </div>
       </div>
 
@@ -241,26 +244,27 @@ function VorlageFormular({
         {form.art === 'Einnahme' && (
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1" htmlFor="bv-kunde">Kunde</label>
-            <select id="bv-kunde" value={form.kunde_id ?? ''}
+            <SelectFeld id="bv-kunde" value={form.kunde_id ?? ''}
               onChange={e => set('kunde_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
               <option value="">– kein Kunde –</option>
               {kunden.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
-            </select>
+            </SelectFeld>
           </div>
         )}
         {form.art === 'Ausgabe' && (
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Lieferant</label>
             <div className="flex gap-1">
-              <select value={form.lieferant_id ?? ''} onChange={e => set('lieferant_id', e.target.value ? Number(e.target.value) : null)} className={selectCls + ' flex-1'}>
+              <SelectFeld value={form.lieferant_id ?? ''} onChange={e => set('lieferant_id', e.target.value ? Number(e.target.value) : null)} className={selectCls + ' flex-1'}>
                 <option value="">– kein Lieferant –</option>
                 {lieferanten.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-              </select>
-              <button type="button" onClick={() => setShowNeuLieferant(true)}
+              </SelectFeld>
+              <Button variant="outline" size="icon-lg" type="button" onClick={() => setShowNeuLieferant(true)}
                 title="Neuen Lieferanten anlegen"
-                className="shrink-0 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-base leading-none">
+                aria-label="Neuen Lieferanten anlegen"
+                className="shrink-0">
                 +
-              </button>
+              </Button>
             </div>
             {showNeuLieferant && (
               <LieferantErstellenModal
@@ -286,7 +290,7 @@ function VorlageFormular({
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">USt-Satz (%)</label>
-          <select value={form.ust_satz} onChange={e => set('ust_satz', e.target.value)}
+          <SelectFeld value={form.ust_satz} onChange={e => set('ust_satz', e.target.value)}
             disabled={sperreUstAufNull}
             className={selectCls + (sperreUstAufNull ? ' opacity-50 cursor-not-allowed' : '')}>
             {sperreUstAufNull ? (
@@ -298,7 +302,7 @@ function VorlageFormular({
                 <option value="19">19 %</option>
               </>
             )}
-          </select>
+          </SelectFeld>
         </div>
         <div className="flex items-end pb-1">
           <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -314,31 +318,31 @@ function VorlageFormular({
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
             Kategorie ({form.art === 'Einnahme' ? 'Erlös' : 'Aufwand'})
           </label>
-          <select value={form.kategorie_id ?? ''} onChange={e => set('kategorie_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
+          <SelectFeld value={form.kategorie_id ?? ''} onChange={e => set('kategorie_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
             <option value="">– keine Kategorie –</option>
             {relevanteKategorien.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
-          </select>
+          </SelectFeld>
         </div>
         {direkt && (
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1" htmlFor="bv-zahlungsart">Zahlungsart</label>
-            <select id="bv-zahlungsart" value={form.zahlungsart}
+            <SelectFeld id="bv-zahlungsart" value={form.zahlungsart}
               onChange={e => set('zahlungsart', e.target.value as FormData['zahlungsart'])} className={selectCls}>
               <option value="Bank">Bank</option>
               <option value="Bar">Bar</option>
               <option value="Karte">Karte</option>
               <option value="PayPal">PayPal</option>
-            </select>
+            </SelectFeld>
           </div>
         )}
         {(!direkt || kontoWaehlbar) && (
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1" htmlFor="bv-konto">Konto</label>
-            <select id="bv-konto" value={form.konto_id ?? ''} onChange={e => set('konto_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
+            <SelectFeld id="bv-konto" value={form.konto_id ?? ''} onChange={e => set('konto_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
               <option value="">– kein Konto –</option>
               {(direkt ? passendeKonten : konten.filter(k => k.kontoart === 'bank')).map(k =>
                 <option key={k.id} value={k.id}>{k.bezeichnung ?? ''}</option>)}
-            </select>
+            </SelectFeld>
           </div>
         )}
       </div>
@@ -361,14 +365,13 @@ function VorlageFormular({
       </label>
 
       <div className="flex gap-2 pt-2">
-        <button type="submit"
-          className="flex-1 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+        <Button size="lg" type="submit"
+          className="flex-1">
           {initial ? 'Speichern' : 'Vorlage erstellen'}
-        </button>
-        <button type="button" onClick={onAbbrechen}
-          className="px-4 py-2 text-sm font-medium border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+        </Button>
+        <Button variant="outline" size="lg" type="button" onClick={onAbbrechen}>
           Abbrechen
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -458,18 +461,22 @@ function VorlageKarte({ vorlage, onBuchen, onEingangsrechnung }: {
 
       <div className="flex gap-2 pt-1">
         {vorlage.modus === 'direkt' ? (
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={e => { e.stopPropagation(); onBuchen() }}
             disabled={betragNum === 0}
-            className="flex-1 px-3 py-1.5 text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+            className="flex-1">
             📒 Jetzt buchen
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={e => { e.stopPropagation(); onEingangsrechnung() }}
-            className="flex-1 px-3 py-1.5 text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors">
+            className="flex-1">
             📥 Eingangsrechnung erfassen
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -493,11 +500,11 @@ function BelegDropzone({ dateien, onChange, vertrag }: {
       {dateien.map((d, i) => (
         <div key={`${d.name}-${i}`} className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2.5 border border-slate-200 dark:border-slate-700">
           <span className="text-sm text-slate-600 dark:text-slate-300 truncate">📎 {d.name}</span>
-          <button type="button" onClick={() => onChange(dateien.filter((_, j) => j !== i))}
-            className="shrink-0 text-xs text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+          <Button variant="ghost" size="icon-xs" type="button" onClick={() => onChange(dateien.filter((_, j) => j !== i))}
+            className="shrink-0 text-destructive"
             title="Entfernen" aria-label={`${d.name} entfernen`}>
             🗑
-          </button>
+          </Button>
         </div>
       ))}
       <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2.5 border border-dashed border-slate-300 dark:border-slate-600 hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
@@ -567,15 +574,13 @@ function VorlageDetail({
       <div className="flex items-center justify-between">
         <h2 className="font-semibold text-slate-800 dark:text-slate-100 text-base truncate">{vorlage.bezeichnung}</h2>
         <div className="flex gap-2 shrink-0">
-          <button onClick={onBearbeiten}
-            className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+          <Button variant="outline" size="sm" onClick={onBearbeiten}>
             ✏️ Bearbeiten
-          </button>
+          </Button>
           {vorlage.erstellte_buchungen === 0 && (
-            <button onClick={onLoeschen}
-              className="px-3 py-1.5 text-xs font-medium border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 dark:text-red-400 transition-colors">
+            <Button variant="destructive" size="sm" onClick={onLoeschen}>
               Löschen
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -621,10 +626,10 @@ function VorlageDetail({
               ? 'Betrag ist variabel – bitte zuerst den Betrag in der Vorlage eintragen.'
               : `Erstellt einen Journal-Eintrag über ${betragNum.toLocaleString('de-DE', { minimumFractionDigits: 2 })} € und rückt das Datum um ein Intervall vor.`}
           </p>
-          <button onClick={onBuchen} disabled={betragNum === 0}
-            className="w-full px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <Button size="lg" onClick={onBuchen} disabled={betragNum === 0}
+            className="w-full">
             📒 Jetzt buchen
-          </button>
+          </Button>
         </div>
       )}
 
@@ -653,12 +658,14 @@ function VorlageDetail({
             <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" disabled={ocrLaed}
               onChange={e => { if (e.target.files?.[0]) handleRechnungsUpload(e.target.files[0]) }} />
           </label>
-          <button
+          <Button
+            variant="ghost-muted"
+            size="sm"
             onClick={() => navigate(`/rechnungen?typ=eingang&vorlage=${vorlage.id}`)}
-            className="w-full text-xs text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors py-1"
+            className="w-full"
           >
             Ohne Beleg manuell eingeben →
-          </button>
+          </Button>
         </div>
       )}
 
@@ -668,8 +675,8 @@ function VorlageDetail({
         {vorlage.beleg_id ? (
           <div className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-700 rounded-lg">
             <span className="text-sm text-slate-700 dark:text-slate-200 truncate">📄 {vorlage.beleg_name}</span>
-            <button onClick={onBelegLoeschen}
-              className="text-xs text-red-500 hover:text-red-700 dark:text-red-400 ml-2 shrink-0">Entfernen</button>
+            <Button variant="ghost" size="xs" onClick={onBelegLoeschen}
+              className="text-destructive ml-2 shrink-0">Entfernen</Button>
           </div>
         ) : (
           <label className="flex items-center gap-2 cursor-pointer p-2 border border-dashed border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
@@ -807,35 +814,35 @@ export default function BuchungsvorlagenPage() {
         <div className="p-4 border-b border-slate-200 dark:border-slate-700">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100">Buchungsvorlagen</h1>
+              <h1 className="text-3xl font-medium tracking-tight text-foreground">Buchungsvorlagen</h1>
               {faelligCount > 0 && (
                 <p className="text-xs text-orange-600 dark:text-orange-400 font-medium mt-0.5">
                   ⚠️ {faelligCount} Vorlage{faelligCount > 1 ? 'n' : ''} fällig
                 </p>
               )}
             </div>
-            <button onClick={() => { setFormModus('neu'); setSelId(null) }}
-              className="px-3 py-1.5 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shrink-0">
+            <Button onClick={() => { setFormModus('neu'); setSelId(null) }}
+              className="shrink-0">
               + Neue Vorlage
-            </button>
+            </Button>
           </div>
 
           <input data-search-input value={suche} onChange={e => setSuche(e.target.value)}
             placeholder="Suche…" className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 mb-2" />
 
           <div className="flex gap-2">
-            <select value={aktivFilter} onChange={e => setAktivFilter(e.target.value as 'alle' | 'aktiv' | 'inaktiv')}
+            <SelectFeld value={aktivFilter} onChange={e => setAktivFilter(e.target.value as 'alle' | 'aktiv' | 'inaktiv')}
               className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-xs focus:outline-none dark:bg-slate-700 dark:text-slate-100">
               <option value="aktiv">Nur aktive</option>
               <option value="alle">Alle</option>
               <option value="inaktiv">Nur inaktive</option>
-            </select>
-            <select value={modusFilter} onChange={e => setModusFilter(e.target.value as '' | 'direkt' | 'beleg')}
+            </SelectFeld>
+            <SelectFeld value={modusFilter} onChange={e => setModusFilter(e.target.value as '' | 'direkt' | 'beleg')}
               className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-xs focus:outline-none dark:bg-slate-700 dark:text-slate-100">
               <option value="">Alle Modi</option>
               <option value="direkt">⚡ Direkt</option>
               <option value="beleg">📄 Beleg</option>
-            </select>
+            </SelectFeld>
           </div>
         </div>
 
@@ -922,14 +929,24 @@ export default function BuchungsvorlagenPage() {
 
       {/* Buchungs-Bestätigungsdialog (ersetzt window.confirm – funktioniert in Tauri) */}
       {buchungsBestaetigung && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="karte bg-card text-card-foreground rounded-xl shadow-xl border border-border w-full max-w-md mx-4 p-6">
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !buchenBelegHochladen) { setBuchungsBestaetigung(null); setBuchenBelegDateien([]) }
+          }}
+        >
+          <DialogContent
+            className="sm:max-w-md p-6 block"
+            showCloseButton={false}
+            aria-describedby={undefined}
+            onInteractOutside={(e) => e.preventDefault()}
+          >
             {buchungsBestaetigung.warnung ? (
               <>
                 <div className="flex items-start gap-3 mb-4">
                   <span className="text-2xl shrink-0">⚠️</span>
                   <div>
-                    <p className="font-semibold text-slate-800 dark:text-slate-100 mb-1">Vorlage noch nicht fällig</p>
+                    <DialogTitle className="mb-1">Vorlage noch nicht fällig</DialogTitle>
                     <p className="text-sm text-slate-600 dark:text-slate-300">
                       <span className="font-medium">„{buchungsBestaetigung.bezeichnung}"</span> wurde bereits gebucht und ist erst am{' '}
                       <span className="font-medium text-orange-600 dark:text-orange-400">{fmt(buchungsBestaetigung.datum)}</span> wieder fällig.
@@ -939,37 +956,33 @@ export default function BuchungsvorlagenPage() {
                 </div>
                 <BelegDropzone dateien={buchenBelegDateien} onChange={setBuchenBelegDateien} vertrag={buchungsBestaetigung.vertrag} />
                 <div className="flex gap-3 justify-end mt-4">
-                  <button onClick={() => { setBuchungsBestaetigung(null); setBuchenBelegDateien([]) }}
-                    className="px-4 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+                  <Button variant="outline" size="lg" onClick={() => { setBuchungsBestaetigung(null); setBuchenBelegDateien([]) }}>
                     Abbrechen
-                  </button>
-                  <button onClick={() => handleBuchenBestaetigen(buchungsBestaetigung.id)} disabled={buchenBelegHochladen}
-                    className="px-4 py-2 text-sm rounded-lg bg-orange-600 text-white hover:bg-orange-700 font-medium disabled:opacity-50">
+                  </Button>
+                  <Button size="lg" onClick={() => handleBuchenBestaetigen(buchungsBestaetigung.id)} disabled={buchenBelegHochladen}>
                     {buchenBelegHochladen ? 'Beleg wird hochgeladen…' : 'Trotzdem buchen'}
-                  </button>
+                  </Button>
                 </div>
               </>
             ) : (
               <>
-                <p className="font-semibold text-slate-800 dark:text-slate-100 mb-2">Jetzt buchen?</p>
+                <DialogTitle className="mb-2">Jetzt buchen?</DialogTitle>
                 <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">
                   Erstellt einen Journal-Eintrag für <span className="font-medium">„{buchungsBestaetigung.bezeichnung}"</span> und rückt das Datum um ein Intervall vor.
                 </p>
                 <BelegDropzone dateien={buchenBelegDateien} onChange={setBuchenBelegDateien} vertrag={buchungsBestaetigung.vertrag} />
                 <div className="flex gap-3 justify-end mt-4">
-                  <button onClick={() => { setBuchungsBestaetigung(null); setBuchenBelegDateien([]) }}
-                    className="px-4 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+                  <Button variant="outline" size="lg" onClick={() => { setBuchungsBestaetigung(null); setBuchenBelegDateien([]) }}>
                     Abbrechen
-                  </button>
-                  <button onClick={() => handleBuchenBestaetigen(buchungsBestaetigung.id)} disabled={buchenBelegHochladen}
-                    className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-medium disabled:opacity-50">
+                  </Button>
+                  <Button size="lg" onClick={() => handleBuchenBestaetigen(buchungsBestaetigung.id)} disabled={buchenBelegHochladen}>
                     {buchenBelegHochladen ? 'Beleg wird hochgeladen…' : 'Jetzt buchen'}
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   )

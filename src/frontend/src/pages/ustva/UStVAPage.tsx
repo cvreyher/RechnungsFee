@@ -9,6 +9,10 @@ import {
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { Calendar03Icon, CalendarRangeIcon } from '@hugeicons/core-free-icons'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // KZ-Metadaten – Reihenfolge wie im amtlichen Formular USt 1 A 2026
@@ -353,12 +357,12 @@ export function UStVAPage() {
   const hatManuelleUeberschreibung = Object.values(manuell).some(v => v !== undefined && v !== '')
   return (
     <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-foreground mb-1">UStVA – Anzeigehilfe</h1>
+      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">UStVA – Anzeigehilfe</h1>
       <p className="text-sm text-foreground mb-6">
         Berechnet Kennziffern aus deinen Journalbuchungen (Ist-Versteuerung).
         Trage die Beträge in{' '}
-        <button type="button" onClick={() => openUrl('https://www.elster.de')}
-          className="text-blue-600 dark:text-blue-400 hover:underline">ELSTER</button>{' '}
+        <Button variant="link" type="button" onClick={() => openUrl('https://www.elster.de')}
+          className="h-auto p-0 align-baseline">ELSTER</Button>{' '}
         ein oder gib sie an deinen Steuerberater.
       </p>
 
@@ -367,37 +371,38 @@ export function UStVAPage() {
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Typ</label>
-            <div className="flex rounded-lg border border-slate-200 dark:border-slate-600 overflow-hidden">
-              {(['quartal', 'monat'] as const).map(m => (
-                <button key={m} type="button" onClick={() => setModus(m)}
-                  className={`px-3 py-1.5 text-sm font-medium transition-colors ${modus === m ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
-                  {m === 'quartal' ? 'Vierteljährlich' : 'Monatlich'}
-                </button>
-              ))}
-            </div>
+            <SegmentTabs
+              value={modus}
+              onChange={setModus}
+              aria-label="Typ"
+              tabs={[
+                { value: 'quartal', label: 'Vierteljährlich', icon: CalendarRangeIcon },
+                { value: 'monat', label: 'Monatlich', icon: Calendar03Icon },
+              ]}
+            />
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Jahr</label>
-            <select value={jahr} onChange={e => setJahr(Number(e.target.value))}
+            <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))}
               className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
               {jahre.map(j => <option key={j} value={j}>{j}</option>)}
-            </select>
+            </SelectFeld>
           </div>
           {modus === 'quartal' ? (
             <div>
               <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Quartal</label>
-              <select value={quartal} onChange={e => setQuartal(Number(e.target.value))}
+              <SelectFeld value={quartal} onChange={e => setQuartal(Number(e.target.value))}
                 className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
                 {[1,2,3,4].map(q => <option key={q} value={q}>Q{q}</option>)}
-              </select>
+              </SelectFeld>
             </div>
           ) : (
             <div>
               <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Monat</label>
-              <select value={monat} onChange={e => setMonat(Number(e.target.value))}
+              <SelectFeld value={monat} onChange={e => setMonat(Number(e.target.value))}
                 className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
                 {MONATE.slice(1).map((m, i) => <option key={i+1} value={i+1}>{m}</option>)}
-              </select>
+              </SelectFeld>
             </div>
           )}
           {isLoading && (
@@ -418,11 +423,10 @@ export function UStVAPage() {
               {hatManuelleUeberschreibung && <span className="text-xs text-amber-600 dark:text-amber-400">ELSTER-XML nur ohne manuelle Felder – trag sie direkt in Mein ELSTER ein.</span>}
               {pdfGeoeffnet && <span className="text-xs text-emerald-600 dark:text-emerald-400">✓ geöffnet</span>}
               {exportFehler && <span className="text-xs text-red-600 dark:text-red-400">{exportFehler}</span>}
-              <button type="button" onClick={() => speichernMut.mutate(speicherDaten())}
-                disabled={speichernMut.isPending || ergebnis.befreit}
-                className="px-3 py-1.5 text-xs font-medium bg-slate-800 dark:bg-slate-600 text-white rounded-lg hover:bg-slate-700 disabled:opacity-40 transition-colors">
+              <Button variant="secondary" size="sm" type="button" onClick={() => speichernMut.mutate(speicherDaten())}
+                disabled={speichernMut.isPending || ergebnis.befreit}>
                 {gespeichertMeldung ? '✓ Gespeichert' : 'Speichern'}
-              </button>
+              </Button>
             </div>
           )}
         </div>

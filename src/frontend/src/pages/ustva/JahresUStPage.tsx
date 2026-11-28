@@ -7,6 +7,8 @@ import {
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 const KZ_META: [string, string, string, boolean][] = [
   ['A. Steuerpflichtige Ausgangsumsätze', '81', 'Umsätze 19 % – Bemessungsgrundlage', false],
@@ -123,12 +125,12 @@ export function JahresUStPage() {
 
   return (
     <div className={`p-6 max-w-4xl ${mxAuto} space-y-0`}>
-      <h1 className="text-2xl font-bold text-foreground mb-1 mt-2">Jahresumsatzsteuererklärung</h1>
+      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1 mt-2">Jahresumsatzsteuererklärung</h1>
       <p className="text-sm text-foreground mb-6">
         Anzeigehilfe für die USt 2A – berechnet aus allen Journalbuchungen des Wirtschaftsjahres (Ist-Versteuerung).
         Übertrage die Kennziffern in{' '}
-        <button type="button" onClick={() => openUrl('https://www.elster.de')}
-          className="text-blue-600 dark:text-blue-400 hover:underline">ELSTER</button>{' '}
+        <Button variant="link" type="button" onClick={() => openUrl('https://www.elster.de')}
+          className="h-auto p-0 align-baseline">ELSTER</Button>{' '}
         oder gib sie an deinen Steuerberater.
       </p>
 
@@ -137,10 +139,10 @@ export function JahresUStPage() {
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Wirtschaftsjahr</label>
-            <select value={jahr} onChange={e => setJahr(Number(e.target.value))}
+            <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))}
               className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
               {jahre.map(j => <option key={j} value={j}>{j}</option>)}
-            </select>
+            </SelectFeld>
           </div>
           {isLoading && <span className="text-sm text-slate-400 dark:text-slate-500">Berechne…</span>}
           {data && (

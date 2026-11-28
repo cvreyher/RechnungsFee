@@ -25,7 +25,7 @@ export function InventurlistePage() {
 
   return (
     <div className={`max-w-3xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-foreground mb-1">
+      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">
         Inventurliste
       </h1>
       <p className="text-sm text-foreground mb-6">

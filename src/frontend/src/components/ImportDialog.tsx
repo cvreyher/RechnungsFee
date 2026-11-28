@@ -14,6 +14,9 @@ import {
   type ImportZeileAktion,
 } from '../api/client'
 import { Stepper } from './stepper/components/stepper'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
+import { Button } from '@/components/button/components/button'
 
 const IMPORT_SCHRITTE = [
   { id: 'datei', title: 'Datei' },
@@ -177,12 +180,13 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-3xl p-0 gap-0 flex flex-col max-h-[90vh] overflow-hidden"
+        aria-describedby={undefined} onInteractOutside={(e) => e.preventDefault()}>
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
-          <div className="flex-1 min-w-0 me-4">
-            <h2 className="font-semibold text-slate-900 dark:text-slate-100">CSV importieren</h2>
+        <DialogHeader className="px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700 shrink-0">
+          <div className="flex-1 min-w-0">
+            <DialogTitle>CSV importieren</DialogTitle>
             <Stepper
               className="mt-2"
               aria-label="Fortschritt"
@@ -190,8 +194,7 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
               value={schritt === 4 ? IMPORT_SCHRITTE.length : schritt - 1}
             />
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-2xl leading-none">×</button>
-        </div>
+        </DialogHeader>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
@@ -200,9 +203,9 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
           {/* Schritt 1 */}
           {schritt === 1 && (
             <div className="space-y-4">
-              <button onClick={musterDownload} className="inline-flex items-center gap-2 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+              <Button variant="outline" onClick={musterDownload}>
                 <span className="material-symbols-outlined text-base">download</span>Muster-CSV herunterladen
-              </button>
+              </Button>
               <div
                 onClick={() => dateiRef.current?.click()}
                 onDragOver={e => e.preventDefault()}
@@ -223,7 +226,7 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
                   <p className="text-xs text-slate-500 dark:text-slate-400">Gespeichertes Mapping laden:</p>
                   <div className="flex flex-wrap gap-2">
                     {mappingVorlagen.filter(v => v.typ === typ).map(v => (
-                      <button key={v.id} onClick={() => vorlageAnwenden(v)} className="px-3 py-1 text-xs rounded-full border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">{v.name}</button>
+                      <Button key={v.id} variant="outline" size="xs" onClick={() => vorlageAnwenden(v)}>{v.name}</Button>
                     ))}
                   </div>
                 </div>
@@ -248,11 +251,11 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
                       <td className="py-1.5 pr-4 font-medium text-slate-700 dark:text-slate-300 text-xs">{sp}</td>
                       <td className="py-1.5 pr-4 text-xs text-slate-400 dark:text-slate-500">{spaltenInfo.vorschau.slice(0, 2).map(r => r[i]).filter(Boolean).join(' · ')}</td>
                       <td className="py-1.5">
-                        <select value={mapping[sp] ?? '__ignorieren__'} onChange={e => setMapping(m => ({ ...m, [sp]: e.target.value }))}
+                        <SelectFeld value={mapping[sp] ?? '__ignorieren__'} onChange={e => setMapping(m => ({ ...m, [sp]: e.target.value }))}
                           className="text-xs border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                           <option value="__ignorieren__">— ignorieren —</option>
                           {felder.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
-                        </select>
+                        </SelectFeld>
                       </td>
                     </tr>
                   ))}
@@ -262,13 +265,13 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
                 <div className="flex items-center gap-2">
                   <input type="text" placeholder="Name für Mapping…" value={mappingName} onChange={e => setMappingName(e.target.value)}
                     className="text-sm border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300" />
-                  <button onClick={mappingSpeichern} className="px-3 py-1 bg-slate-700 text-white text-sm rounded hover:bg-slate-800">Speichern</button>
-                  <button onClick={() => setMappingSpeichernOffen(false)} className="text-sm text-slate-400 hover:text-slate-600">Abbrechen</button>
+                  <Button size="sm" onClick={mappingSpeichern}>Speichern</Button>
+                  <Button variant="ghost-muted" size="sm" onClick={() => setMappingSpeichernOffen(false)}>Abbrechen</Button>
                 </div>
               ) : (
-                <button onClick={() => setMappingSpeichernOffen(true)} className="text-xs text-slate-500 dark:text-slate-400 underline hover:text-slate-700 dark:hover:text-slate-200">
+                <Button variant="link" size="xs" onClick={() => setMappingSpeichernOffen(true)}>
                   Mapping für spätere Imports speichern
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -295,12 +298,12 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
                         <td className="py-1.5 pr-3"><StatusBadge status={z.status} /></td>
                         <td className="py-1.5 pr-3">
                           {z.status === 'fehler' ? <span className="text-red-500 text-xs">{z.fehler}</span> : (
-                            <select value={aktionen[z.zeile] ?? 'ignorieren'} onChange={e => setAktionen(a => ({ ...a, [z.zeile]: e.target.value as ImportZeileAktion['aktion'] }))}
+                            <SelectFeld value={aktionen[z.zeile] ?? 'ignorieren'} onChange={e => setAktionen(a => ({ ...a, [z.zeile]: e.target.value as ImportZeileAktion['aktion'] }))}
                               className="border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 text-xs bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                               <option value="übernehmen">Übernehmen</option>
                               <option value="ignorieren">Ignorieren</option>
                               {z.status === 'duplikat' && <option value="überschreiben">Überschreiben</option>}
-                            </select>
+                            </SelectFeld>
                           )}
                         </td>
                         <td className="py-1.5 text-slate-500 dark:text-slate-400">
@@ -341,23 +344,22 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
 
         {/* Footer */}
         <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
-          <button onClick={onClose} className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400">
+          <Button variant="outline" size="lg" onClick={onClose}>
             {schritt === 4 ? 'Schließen' : 'Abbrechen'}
-          </button>
+          </Button>
           <div className="flex items-center gap-2">
-            {schritt === 2 && <button onClick={() => setSchritt(1)} className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400">Zurück</button>}
-            {schritt === 3 && <button onClick={() => setSchritt(2)} className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400">Zurück</button>}
-            {schritt === 1 && <button onClick={weiterZuMapping} disabled={!datei} className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg disabled:opacity-50">Weiter</button>}
-            {schritt === 2 && <button onClick={weiterZuVorschau} className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg">Weiter zur Vorschau</button>}
+            {schritt === 2 && <Button variant="outline" size="lg" onClick={() => setSchritt(1)}>Zurück</Button>}
+            {schritt === 3 && <Button variant="outline" size="lg" onClick={() => setSchritt(2)}>Zurück</Button>}
+            {schritt === 1 && <Button size="lg" onClick={weiterZuMapping} disabled={!datei}>Weiter</Button>}
+            {schritt === 2 && <Button size="lg" onClick={weiterZuVorschau}>Weiter zur Vorschau</Button>}
             {schritt === 3 && (
-              <button onClick={importStarten} disabled={vorschauZeilen.filter(z => aktionen[z.zeile] !== 'ignorieren' && z.status !== 'fehler').length === 0}
-                className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg disabled:opacity-50">
+              <Button size="lg" onClick={importStarten} disabled={vorschauZeilen.filter(z => aktionen[z.zeile] !== 'ignorieren' && z.status !== 'fehler').length === 0}>
                 {vorschauZeilen.filter(z => aktionen[z.zeile] !== 'ignorieren' && z.status !== 'fehler').length} Datensätze importieren
-              </button>
+              </Button>
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

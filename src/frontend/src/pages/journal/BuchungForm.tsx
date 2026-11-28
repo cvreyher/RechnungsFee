@@ -27,6 +27,9 @@ import {
   openUrl,
   type JournalEintrag,
 } from '../../api/client'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Dialog, DialogContent, DialogTitle } from '@/components/dialog/components/dialog'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Schemas
@@ -580,8 +583,14 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
   // schon durch den vorherigen Fix gerettet - kategorie_id/ust_satz nicht).
   if (bearbeiten && (!kategorien || aktiveSaetze.length === 0)) {
     return (
-      <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-lg p-6">
+      <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+        <DialogContent
+          className="sm:max-w-lg p-6 block"
+          showCloseButton={false}
+          aria-describedby={undefined}
+          onInteractOutside={(e) => e.preventDefault()}
+        >
+          <DialogTitle className="sr-only">Buchung wird geladen</DialogTitle>
           <div className="flex items-center justify-center gap-3 py-8 text-slate-500 dark:text-slate-400 text-sm">
             <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -589,17 +598,23 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
             </svg>
             Buchung wird geladen…
           </div>
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
     )
   }
 
   return (
     <>
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
+    <Dialog open onOpenChange={(open) => { if (!open && !isPending) onClose() }}>
+      <DialogContent
+        className="sm:max-w-lg max-h-[90vh] overflow-y-auto p-6 block"
+        showCloseButton={false}
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Neue Buchung</h2>
+          <DialogTitle>Neue Buchung</DialogTitle>
           {isSplit && (
             <span className="text-xs bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-medium">
               Split-Modus
@@ -696,14 +711,14 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                   </span>
                 </label>
                 {!keineGeldbewegung && (
-                  <select
+                  <SelectFeld
                     {...register('zahlungsart')}
                     className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
                   >
                     {['Bar', 'Karte', 'Bank', 'PayPal'].map((z) => <option key={z}>{z}</option>)}
                     {/* Issue #470: aus privaten Mitteln bezahlte Betriebsausgabe = Einlage */}
                     {art === 'Ausgabe' && <option value="Privat">Privat bezahlt</option>}
-                  </select>
+                  </SelectFeld>
                 )}
               </div>
             </div>
@@ -754,21 +769,24 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Kategorie</label>
               <div className="flex gap-1">
-                <select
+                <SelectFeld
                   {...register('kategorie_id')}
                   className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
                 >
                   <option value="">— keine —</option>
                   {renderKategorieOptgroups(art)}
-                </select>
-                <button
+                </SelectFeld>
+                <Button
+                  variant="outline"
+                  size="icon-lg"
                   type="button"
                   onClick={() => setShowNeuKategorie(true)}
                   title="Neue Kategorie anlegen"
-                  className="shrink-0 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-base leading-none"
+                  aria-label="Neue Kategorie anlegen"
+                  className="shrink-0 text-base"
                 >
                   +
-                </button>
+                </Button>
               </div>
               {gewaehlteKat?.beschreibung && (
                 <p className="mt-1 text-xs text-slate-400 dark:text-slate-500 pl-1">
@@ -824,7 +842,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                   Kunde <span className="text-slate-400 dark:text-slate-500 font-normal">(optional)</span>
                 </label>
-                <select
+                <SelectFeld
                   {...register('kunde_id')}
                   className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
                 >
@@ -840,7 +858,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                         </option>
                       )
                     })}
-                </select>
+                </SelectFeld>
               </div>
             )}
 
@@ -850,14 +868,14 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1" htmlFor="buchung-lieferant">
                   Lieferant <span className="text-slate-400 dark:text-slate-500 font-normal">(optional)</span>
                 </label>
-                <select
+                <SelectFeld
                   id="buchung-lieferant"
                   {...register('lieferant_id')}
                   className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
                 >
                   <option value="">— kein Lieferant —</option>
                   {lieferantenOptionen}
-                </select>
+                </SelectFeld>
               </div>
             )}
 
@@ -896,14 +914,16 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                     {istEinfuhrUst ? 'Einfuhrumsatzsteuer-Betrag (€)' : eingabeModus === 'brutto' ? 'Brutto-Betrag (€)' : 'Netto-Betrag (€)'}
                   </label>
                   {!sperreUstAufNull && !istEinfuhrUst && (
-                    <button
+                    <Button
+                      variant="link"
+                      size="xs"
                       type="button"
                       onClick={toggleEingabeModus}
-                      className="text-xs text-blue-600 hover:text-blue-700 underline"
+                      className="h-auto px-0"
                       title={eingabeModus === 'brutto' ? 'ohne MwSt' : 'mit MwSt'}
                     >
                       {eingabeModus === 'brutto' ? 'Netto eingeben' : 'Brutto eingeben'}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <input
@@ -927,7 +947,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                     </span>
                   )}
                 </label>
-                <select
+                <SelectFeld
                   {...register('ust_satz')}
                   disabled={sperreUstAufNull || istPrivatKategorie || istNeutralKategorie || ist25aAnkauf || istEinfuhrUst}
                   className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:cursor-not-allowed"
@@ -942,7 +962,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                       return <option key={s.id} value={val}>{val} %</option>
                     })
                   )}
-                </select>
+                </SelectFeld>
               </div>
             </div>
 
@@ -990,7 +1010,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                   Steuerlicher Sonderfall (Reverse Charge)
                   <InfoTooltip text="Bei ig. Erwerb und §13b schuldest du die USt selbst (Reverse Charge). Der Rechnungsbetrag ist der Nettobetrag – die USt wird additiv berechnet und in der UStVA deklariert. Vorsteuer wird automatisch geltend gemacht." />
                 </label>
-                <select
+                <SelectFeld
                   {...register('ust_sonderfall')}
                   className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
                 >
@@ -999,7 +1019,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                   <option value="13b_abs1">§13b Abs. 1 – EU-Dienstleistungen → KZ 46/47/67</option>
                   <option value="13b_abs2">§13b Abs. 2 – Bauleistungen/Reinigung etc. → KZ 84/85/67</option>
                   <option value="einfuhr_ust">Einfuhrumsatzsteuer (Zoll/DHL-Nachforderung) → KZ 62</option>
-                </select>
+                </SelectFeld>
                 {istEinfuhrUst ? (
                   <p className="mt-1 text-xs text-blue-600 dark:text-blue-400">
                     ℹ️ Trage den vollen von DHL/Zoll verlangten Einfuhrumsatzsteuer-Betrag ein – er wird komplett als Vorsteuer abgezogen (KZ 62), keine Aufteilung nötig. Einen Zollanteil (falls vorhanden) getrennt über die Kategorie „Zoll / Einfuhrabgaben" buchen.
@@ -1027,20 +1047,24 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
             )}
 
             <div className="flex gap-3 pt-2">
-              <button
+              <Button
+                variant="outline"
+                size="lg"
                 type="button"
                 onClick={onClose}
-                className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+                className="flex-1"
               >
                 Abbrechen
-              </button>
-              <button
+              </Button>
+              <Button
+                size="lg"
                 type="submit"
-                disabled={isPending || kassenstandUeberschrittenSingle}
-                className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+                disabled={kassenstandUeberschrittenSingle}
+                loading={isPending}
+                className="flex-1"
               >
-                {isPending ? 'Speichert…' : 'Buchung speichern'}
-              </button>
+                Buchung speichern
+              </Button>
             </div>
           </form>
         )}
@@ -1119,13 +1143,13 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                   </span>
                 </label>
                 {!keineGeldbewegung && (
-                  <select
+                  <SelectFeld
                     {...registerS('zahlungsart')}
                     className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
                   >
                     {['Bar', 'Karte', 'Bank', 'PayPal'].map((z) => <option key={z}>{z}</option>)}
                     {artSplit === 'Ausgabe' && <option value="Privat">Privat bezahlt</option>}
-                  </select>
+                  </SelectFeld>
                 )}
               </div>
             </div>
@@ -1157,7 +1181,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                   Kunde <span className="text-slate-400 dark:text-slate-500 font-normal">(optional)</span>
                 </label>
-                <select
+                <SelectFeld
                   {...registerS('kunde_id')}
                   className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
                 >
@@ -1173,7 +1197,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                         </option>
                       )
                     })}
-                </select>
+                </SelectFeld>
               </div>
             )}
 
@@ -1183,14 +1207,14 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1" htmlFor="split-lieferant">
                   Lieferant <span className="text-slate-400 dark:text-slate-500 font-normal">(optional)</span>
                 </label>
-                <select
+                <SelectFeld
                   id="split-lieferant"
                   {...registerS('lieferant_id')}
                   className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
                 >
                   <option value="">— kein Lieferant —</option>
                   {lieferantenOptionen}
-                </select>
+                </SelectFeld>
               </div>
             )}
 
@@ -1201,14 +1225,16 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                   Beträge eingeben als:{' '}
                   <strong title={eingabeModus === 'brutto' ? 'mit MwSt' : 'ohne MwSt'}>{eingabeModus === 'brutto' ? 'Brutto' : 'Netto'}</strong>
                 </span>
-                <button
+                <Button
+                  variant="link"
+                  size="xs"
                   type="button"
                   onClick={toggleEingabeModus}
-                  className="text-xs text-blue-600 hover:text-blue-700 underline"
+                  className="h-auto px-0"
                   title={eingabeModus === 'brutto' ? 'ohne MwSt' : 'mit MwSt'}
                 >
                   {eingabeModus === 'brutto' ? 'Netto eingeben' : 'Brutto eingeben'}
-                </button>
+                </Button>
               </div>
             )}
 
@@ -1218,7 +1244,9 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                 <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
                   Positionen
                 </label>
-                <button
+                <Button
+                  variant="ghost"
+                  size="xs"
                   type="button"
                   onClick={() =>
                     append({
@@ -1229,10 +1257,9 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                       vorsteuerabzug: true,
                     })
                   }
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium"
                 >
                   + Position hinzufügen
-                </button>
+                </Button>
               </div>
 
               <div className="space-y-3">
@@ -1260,13 +1287,15 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                           Position {i + 1}
                         </span>
                         {fields.length > 2 && (
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="xs"
                             type="button"
                             onClick={() => remove(i)}
-                            className="text-xs text-red-400 hover:text-red-600"
+                            className="text-destructive"
                           >
                             Entfernen
-                          </button>
+                          </Button>
                         )}
                       </div>
 
@@ -1288,14 +1317,14 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                           control={controlS}
                           name={`positionen.${i}.kategorie_id`}
                           render={({ field: f }) => (
-                            <select
+                            <SelectFeld
                               value={f.value}
                               onChange={(e) => handleSplitKategorieChange(i, e.target.value)}
                               className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                             >
                               <option value="">— Kategorie —</option>
                               {renderKategorieOptgroups(artSplit)}
-                            </select>
+                            </SelectFeld>
                           )}
                         />
 
@@ -1318,7 +1347,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 items-center">
-                        <select
+                        <SelectFeld
                           {...registerS(`positionen.${i}.ust_satz`)}
                           disabled={sperreUstAufNullSplit}
                           className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:cursor-not-allowed"
@@ -1331,7 +1360,7 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
                               return <option key={s.id} value={val}>{val} %</option>
                             })
                           )}
-                        </select>
+                        </SelectFeld>
 
                         {artSplit === 'Ausgabe' && !istKleinunternehmer ? (
                           <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
@@ -1396,25 +1425,29 @@ export function BuchungForm({ onClose, onSuccess, bearbeiten, initialDatum, init
             )}
 
             <div className="flex gap-3 pt-2">
-              <button
+              <Button
+                variant="outline"
+                size="lg"
                 type="button"
                 onClick={onClose}
-                className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+                className="flex-1"
               >
                 Abbrechen
-              </button>
-              <button
+              </Button>
+              <Button
+                size="lg"
                 type="submit"
-                disabled={isPending || kassenstandUeberschrittenSplit}
-                className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+                disabled={kassenstandUeberschrittenSplit}
+                loading={isPending}
+                className="flex-1"
               >
-                {isPending ? 'Speichert…' : `${fields.length} Positionen speichern`}
-              </button>
+                {`${fields.length} Positionen speichern`}
+              </Button>
             </div>
           </form>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
 
     {showNeuKategorie && (
       <KategorieErstellenModal
@@ -1444,39 +1477,42 @@ function BelegeAuswahl({ vorhanden = [], onAnsehen, onEntfernen, entfernenLaeuft
     <div className="space-y-1.5">
       {vorhanden.map((a) => (
         <div key={a.anhang_id || a.id} className={zeile}>
-          <button
+          <Button
+            variant="link"
             type="button"
             onClick={() => onAnsehen?.(a)}
-            className="flex-1 text-left text-blue-600 dark:text-blue-400 hover:underline truncate"
+            className="h-auto min-w-0 flex-1 justify-start p-0"
           >
-            📎 {a.original_name}
-          </button>
+            <span className="truncate">📎 {a.original_name}</span>
+          </Button>
           {onEntfernen && (
-            <button
+            <Button
+              variant="ghost-muted"
+              size="icon-xs"
               type="button"
               onClick={() => onEntfernen(a)}
               disabled={entfernenLaeuft}
               title="Beleg entfernen"
               aria-label={`Beleg ${a.original_name} entfernen`}
-              className="text-slate-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
             >
               ✕
-            </button>
+            </Button>
           )}
         </div>
       ))}
       {dateien.map((d, i) => (
         <div key={`${d.name}-${i}`} className={zeile}>
           <span className="flex-1 truncate">📎 {d.name} <span className="text-slate-400 dark:text-slate-500">(wird beim Speichern hochgeladen)</span></span>
-          <button
+          <Button
+            variant="ghost-muted"
+            size="icon-xs"
             type="button"
             onClick={() => setDateien(dateien.filter((_, j) => j !== i))}
             title="Auswahl verwerfen"
             aria-label={`Auswahl ${d.name} verwerfen`}
-            className="text-slate-400 hover:text-red-600 dark:hover:text-red-400"
           >
             ✕
-          </button>
+          </Button>
         </div>
       ))}
       <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2.5 border border-dashed border-slate-300 dark:border-slate-600 hover:border-blue-400 dark:hover:border-blue-500 transition-colors">

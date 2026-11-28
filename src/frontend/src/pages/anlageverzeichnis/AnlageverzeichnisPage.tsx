@@ -12,6 +12,9 @@ import {
   type Anlagegut, type AnlagegutCreate, type AnlagegutTyp,
 } from '../../api/client'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
 
 const AKTUELLES_JAHR = new Date().getFullYear()
 
@@ -112,11 +115,11 @@ function AnlagegutFormular({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className={labelCls}>Typ *</label>
-          <select className={inputCls} value={form.typ} onChange={e => set('typ', e.target.value)}>
+          <SelectFeld className={inputCls} value={form.typ} onChange={e => set('typ', e.target.value)}>
             <option value="sonstig">Sonstiges Anlagevermögen</option>
             <option value="edv">EDV / Software</option>
             <option value="kfz">Kraftfahrzeug (KFZ)</option>
-          </select>
+          </SelectFeld>
         </div>
         <div>
           <label className={labelCls}>Kaufdatum *</label>
@@ -157,7 +160,7 @@ function AnlagegutFormular({
 
       <div>
         <label className={labelCls}>AfA-Methode</label>
-        <select
+        <SelectFeld
           className={inputCls}
           value={form.afa_methode}
           disabled={!istDegressivMoeglich(form.kaufdatum) && form.afa_methode !== 'degressiv'}
@@ -167,7 +170,7 @@ function AnlagegutFormular({
           <option value="degressiv" disabled={!istDegressivMoeglich(form.kaufdatum)}>
             Degressiv (bis zu 30 % vom Restbuchwert)
           </option>
-        </select>
+        </SelectFeld>
         <p className="text-xs text-slate-400 mt-1">
           {istDegressivMoeglich(form.kaufdatum)
             ? 'Investitionsbooster §7 Abs. 2 EStG: wechselt automatisch zu linear, sobald das günstiger ist.'
@@ -210,10 +213,11 @@ function AnlagegutFormular({
       </div>
 
       <div className="flex gap-3 pt-2">
-        <button onClick={onAbbrechen} className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700">
+        <Button variant="outline" size="lg" onClick={onAbbrechen} className="flex-1">
           Abbrechen
-        </button>
-        <button
+        </Button>
+        <Button
+          size="lg"
           onClick={() => {
             const nd = form.nutzungsdauer_jahre
             if (form.bezeichnung && form.kaufdatum && parseFloat(String(form.kaufpreis_netto)) > 0 && nd !== '' && nd >= 1) {
@@ -221,10 +225,10 @@ function AnlagegutFormular({
             }
           }}
           disabled={!form.bezeichnung || !form.kaufdatum || parseFloat(String(form.kaufpreis_netto)) <= 0 || form.nutzungsdauer_jahre === '' || form.nutzungsdauer_jahre < 1}
-          className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-40"
+          className="flex-1"
         >
           {initial ? 'Speichern' : 'Anlegen'}
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -243,19 +247,16 @@ function AfaPlanModal({ gut, onClose }: { gut: Anlagegut; onClose: () => void })
   const vollAbgeschrieben = plan.length > 0 && plan[plan.length - 1].restbuchwert_ende === 0
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="karte bg-card text-card-foreground rounded-xl shadow-xl border border-border w-full max-w-xl mx-4 flex flex-col max-h-[85vh]">
-        <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-700">
-          <div>
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100">{gut.bezeichnung}</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {TYP_LABEL[gut.typ]} · Kaufpreis {euro(gut.kaufpreis_netto)} · {gut.nutzungsdauer_jahre} Jahre ND
-              · {gut.afa_methode === 'degressiv' ? 'Degressiv' : 'Linear'}
-              {privat > 0 && ` · ${privat.toFixed(0)} % Privatanteil`}
-            </p>
-          </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-xl">✕</button>
-        </div>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-xl max-h-[85vh] p-0 gap-0 flex flex-col overflow-hidden">
+        <DialogHeader className="p-5 pr-12 gap-0 border-b border-slate-200 dark:border-slate-700">
+          <DialogTitle>{gut.bezeichnung}</DialogTitle>
+          <DialogDescription className="text-xs text-slate-500 mt-0.5">
+            {TYP_LABEL[gut.typ]} · Kaufpreis {euro(gut.kaufpreis_netto)} · {gut.nutzungsdauer_jahre} Jahre ND
+            · {gut.afa_methode === 'degressiv' ? 'Degressiv' : 'Linear'}
+            {privat > 0 && ` · ${privat.toFixed(0)} % Privatanteil`}
+          </DialogDescription>
+        </DialogHeader>
 
         <div className="overflow-y-auto flex-1">
           <table className="w-full text-sm">
@@ -296,8 +297,8 @@ function AfaPlanModal({ gut, onClose }: { gut: Anlagegut; onClose: () => void })
             ✓ Vollständig abgeschrieben
           </div>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -366,21 +367,20 @@ export function AnlageverzeichnisPage() {
         <div className="shrink-0 p-4 border-b border-slate-200 dark:border-slate-700">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100">Anlagenverzeichnis</h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Anlage AVEÜR – Abschreibungsplan</p>
+              <h1 className="text-3xl font-medium tracking-tight text-foreground">Anlagenverzeichnis</h1>
+              <p className="text-xs text-foreground">Anlage AVEÜR – Abschreibungsplan</p>
             </div>
             <div className="flex gap-2 items-center">
-              <select value={jahr} onChange={e => setJahr(parseInt(e.target.value))}
+              <SelectFeld value={jahr} onChange={e => setJahr(parseInt(e.target.value))}
                 className="border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 {buchungsjahre.map(y => (
                   <option key={y} value={y}>{y}</option>
                 ))}
-              </select>
+              </SelectFeld>
               <ExportButtons formats={['pdf']} onExport={handlePdf} />
-              <button onClick={() => { setFormModus('neu'); setSelId(null) }}
-                className="bg-blue-600 text-white rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-blue-700">
+              <Button onClick={() => { setFormModus('neu'); setSelId(null) }}>
                 + Neu
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -480,7 +480,7 @@ export function AnlageverzeichnisPage() {
               <h2 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">{selGut.bezeichnung}</h2>
               <p className="text-xs text-slate-500 mt-0.5">{TYP_LABEL[selGut.typ]}</p>
             </div>
-            <button onClick={() => setSelId(null)} className="text-slate-400 hover:text-slate-600">✕</button>
+            <Button variant="ghost-muted" size="icon-sm" onClick={() => setSelId(null)} aria-label="Schließen">✕</Button>
           </div>
 
           <div className="space-y-2 text-sm mb-5">
@@ -506,19 +506,21 @@ export function AnlageverzeichnisPage() {
             </div>
           )}
 
-          <button
+          <Button
+            variant="outline"
+            size="lg"
             onClick={() => setPlanGut(selGut)}
-            className="w-full mb-2 border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 rounded-lg py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-950/30">
+            className="w-full mb-2">
             📅 Abschreibungsplan anzeigen
-          </button>
-          <button onClick={() => setFormModus('bearbeiten')}
-            className="w-full mb-2 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700">
+          </Button>
+          <Button variant="outline" size="lg" onClick={() => setFormModus('bearbeiten')}
+            className="w-full mb-2">
             Bearbeiten
-          </button>
-          <button onClick={() => { if (confirm(`„${selGut.bezeichnung}" wirklich löschen?`)) deleteMut.mutate(selGut.id) }}
-            className="w-full border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 rounded-lg py-2 text-sm hover:bg-red-50 dark:hover:bg-red-950/30">
+          </Button>
+          <Button variant="destructive" size="lg" onClick={() => { if (confirm(`„${selGut.bezeichnung}" wirklich löschen?`)) deleteMut.mutate(selGut.id) }}
+            className="w-full">
             Löschen
-          </button>
+          </Button>
         </div>
       )}
 

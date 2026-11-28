@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 
-import { NavIcon } from '@/components/nav-main'
+import { NavIcon } from '@/components/nav-icon'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -10,7 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+} from '@/components/dropdown-menu/components/dropdown-menu'
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -47,7 +47,7 @@ export function NavUser({
   const kopf = (
     <>
       <Avatar className="size-8 rounded-lg">
-        <AvatarFallback className="rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+        <AvatarFallback className="rounded-lg">
           {initialen(name)}
         </AvatarFallback>
       </Avatar>

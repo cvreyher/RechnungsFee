@@ -1,5 +1,6 @@
 import { openUrl } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { Button } from '@/components/button/components/button'
 
 const PAYPAL_URL = 'https://www.paypal.com/ncp/payment/UYJ73YNEZ3KHL'
 const GITHUB_URL = 'https://github.com/nicolettas-muggelbude/RechnungsFee'
@@ -11,7 +12,7 @@ export function SpendenPage() {
   return (
     <div className={`max-w-2xl ${mxAuto} px-6 py-10 space-y-8`}>
       <div>
-        <h1 className="text-2xl font-bold text-foreground mb-2">RechnungsFee unterstützen</h1>
+        <h1 className="text-3xl font-medium tracking-tight text-foreground mb-2">RechnungsFee unterstützen</h1>
         <p className="text-foreground text-sm">
           RechnungsFee ist kostenlos, Open Source (AGPLv3) und wird in der Freizeit entwickelt.
           Jede Unterstützung hilft dabei, das Projekt weiterzuführen und neue Features umzusetzen.
@@ -117,12 +118,13 @@ export function SpendenPage() {
             <span className="material-symbols-outlined text-[#4F46E5] mt-0.5 shrink-0" style={{ fontSize: '1.25rem' }}>star</span>
             <span>
               Das Projekt auf{' '}
-              <button
+              <Button
+                variant="link"
                 onClick={() => openUrl(GITHUB_URL)}
-                className="text-blue-600 dark:text-blue-400 hover:underline"
+                className="h-auto p-0 align-baseline"
               >
                 GitHub mit einem Stern markieren
-              </button>{' '}
+              </Button>{' '}
               – macht das Projekt sichtbarer
             </span>
           </li>
@@ -142,13 +144,13 @@ export function SpendenPage() {
       </p>
 
       <div className="flex justify-center gap-4 text-xs text-slate-400 dark:text-slate-500">
-        <button onClick={() => openUrl(IMPRESSUM_URL)} className="hover:underline hover:text-slate-600 dark:hover:text-slate-300">
+        <Button variant="link" size="xs" onClick={() => openUrl(IMPRESSUM_URL)} className="h-auto p-0 text-muted-foreground hover:text-foreground">
           Impressum
-        </button>
+        </Button>
         <span>·</span>
-        <button onClick={() => openUrl(DATENSCHUTZ_URL)} className="hover:underline hover:text-slate-600 dark:hover:text-slate-300">
+        <Button variant="link" size="xs" onClick={() => openUrl(DATENSCHUTZ_URL)} className="h-auto p-0 text-muted-foreground hover:text-foreground">
           Datenschutz
-        </button>
+        </Button>
       </div>
     </div>
   )

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { meldeProfilAn, isTauri, type ProfilStart as ProfilStartDaten } from '../api/client'
 import { neustart } from '../pages/profile/ProfilePage'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 /** Issue #593: Startbildschirm vor der App. Erscheint, wenn das aktive Profil ein Passwort hat
  *  (Backend sperrt bis zur Anmeldung) oder die Profilauswahl beim Start eingeschaltet ist.
@@ -41,8 +43,8 @@ export function ProfilStart({ start, onFertig }: { start: ProfilStartDaten; onFe
       >
         <div className="text-center space-y-1">
           <div className="text-4xl" aria-hidden="true">🧾</div>
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">RechnungsFee</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="text-lg font-semibold text-foreground">RechnungsFee</h1>
+          <p className="text-sm text-foreground">
             {mitAuswahl ? 'Wähle dein Profil.' : `Profil „${gewaehlt}“ ist mit einem Passwort geschützt.`}
           </p>
         </div>
@@ -52,7 +54,7 @@ export function ProfilStart({ start, onFertig }: { start: ProfilStartDaten; onFe
             <label htmlFor="profil-start-auswahl" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
               Profil
             </label>
-            <select
+            <SelectFeld
               id="profil-start-auswahl"
               value={gewaehlt}
               onChange={(e) => { setGewaehlt(e.target.value); setPasswort(''); setFehler(null) }}
@@ -61,7 +63,7 @@ export function ProfilStart({ start, onFertig }: { start: ProfilStartDaten; onFe
               {start.profile.map((p) => (
                 <option key={p.name} value={p.name}>{p.name}{p.passwort ? ' 🔒' : ''}</option>
               ))}
-            </select>
+            </SelectFeld>
           </div>
         )}
 
@@ -94,13 +96,14 @@ export function ProfilStart({ start, onFertig }: { start: ProfilStartDaten; onFe
           </p>
         )}
 
-        <button
+        <Button
+          size="lg"
           type="submit"
           disabled={laeuft || neustartNoetig || !gewaehlt || (!!profil?.passwort && !passwort)}
-          className="w-full px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition-colors"
+          className="w-full"
         >
           {neustartNoetig ? 'Wird neu gestartet…' : laeuft ? 'Wird geöffnet…' : gewaehlt !== aktiv ? 'Öffnen (Neustart)' : 'Öffnen'}
-        </button>
+        </Button>
       </form>
     </div>
   )

@@ -1,8 +1,32 @@
-import { useState, useEffect, useRef, Fragment } from 'react'
-import { useAnsicht } from '../../hooks/useAnsicht'
-import { useSplitterBreite } from '../../hooks/useSplitterBreite'
+import { useState, useEffect, useRef, Fragment, type ReactNode } from 'react'
+import type { IconSvgElement } from '@hugeicons/react'
+import { Alert02Icon, Delete02Icon, FloppyDiskIcon, InformationCircleIcon, LockIcon, PackageIcon, PlusSignIcon, SigmaIcon, UserAdd01Icon } from '@hugeicons/core-free-icons'
+import { Separator } from '@/components/ui/separator'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/table/components/table'
+import { FunSlider } from '@/components/fun-slider/components/fun-slider'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet, FieldTitle } from '@/components/ui/field'
+import { ChevronsUpDownIcon, XIcon } from 'lucide-react'
+import { Button as ShadcnButton } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/dropdown-menu/components/dropdown-menu'
 import { useDetailBreite } from '../../hooks/useDetailBreite'
-import { DetailTrennlinie } from '../../components/DetailTrennlinie'
+import { SeitenPanel } from '@/components/seiten-panel'
+import { useMxAuto } from '../../hooks/useAnsicht'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { listen } from '@tauri-apps/api/event'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -50,6 +74,21 @@ import { letzteZahlungsart, merkeZahlungsart } from '../../utils/zahlungsartWahl
 import { LandCombobox } from '../../components/LandCombobox'
 import { rechnungenFilter, lieferscheinFilter, abschlagFilter } from '../../store/filterStore'
 import MarkdownTextfeld from '../../components/MarkdownTextfeld'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/dialog/components/dialog'
+import { ArrowDownLeft01Icon, ArrowUpRight01Icon, Calendar01Icon, Calendar03Icon, Calendar04Icon, CalendarAdd01Icon } from '@hugeicons/core-free-icons'
+import { SelectFeld } from '@/components/SelectFeld'
+import { StatusBadge as NotraStatusBadge } from '@/components/status-badge/components/status-badge'
+import type { StatusBadgeAppearance } from '@/components/status-badge/types/status-badge'
+import { Badge } from '@/components/status-badge/components/ui/badge'
+import { cn } from 'cn'
+import { DataTable, type TableColumn } from '@/components/table/components/data-table'
+import { TitleCard } from '@/components/card/components/title-card'
+import { Cancel01Icon, Clock01Icon as StatusClockIcon, DeliveryTruck01Icon, LinkSquare02Icon, Loading03Icon, MinusSignIcon, PencilEdit02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Button, buttonVariants } from '@/components/button/components/button'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { ArrowRight01Icon, ArrowTurnBackwardIcon, Attachment01Icon, Copy01Icon, Csv01Icon, File01Icon, Invoice01Icon, Mail01Icon, MoreHorizontalIcon, Pdf01Icon, PrinterIcon, ViewIcon } from '@hugeicons/core-free-icons'
+import { InstrumentModule } from '@/components/card/components/instrument-module'
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen
@@ -190,16 +229,19 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
     (os === 'Linux'   && vorausset?.pkexec && (vorausset.apt || vorausset.dnf || vorausset.pacman))
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        className="sm:max-w-md p-0 gap-0 flex flex-col max-h-[90vh] overflow-hidden"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
 
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-          <h3 className="font-semibold text-slate-800 dark:text-slate-100">🔍 Texterkennung einrichten</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-xl leading-none">×</button>
+        <div className="px-6 py-4 pr-12 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+          <DialogTitle>🔍 Texterkennung einrichten</DialogTitle>
         </div>
 
-        <div className="px-6 py-5 space-y-4">
+        <div className="px-6 py-5 space-y-4 overflow-y-auto">
 
           {/* Prüfen */}
           {schritt === 'pruefe' && (
@@ -228,12 +270,13 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
                   ℹ️ Dein System fragt gleich nach dem Administratorpasswort – das ist normal.
                 </p>
               )}
-              <button
+              <Button
                 onClick={starten}
-                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-colors"
+                size="lg"
+                className="w-full"
               >
                 Texterkennung einrichten
-              </button>
+              </Button>
             </>
           )}
 
@@ -266,12 +309,13 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
                 Bitte starte RechnungsFee neu, damit die Texterkennung aktiv wird.
                 Danach einfach den Import erneut starten.
               </p>
-              <button
+              <Button
                 onClick={onClose}
-                className="w-full py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-xl transition-colors"
+                size="lg"
+                className="w-full"
               >
                 Verstanden
-              </button>
+              </Button>
             </div>
           )}
 
@@ -282,13 +326,15 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
               <p className="text-sm text-slate-600 dark:text-slate-300">
                 Homebrew ist ein kostenloser Paketmanager für macOS, der für die Installation benötigt wird.
               </p>
-              <button
+              <Button
                 type="button"
                 onClick={() => import('../../api/client').then(m => m.openUrl('https://brew.sh'))}
-                className="block w-full py-2.5 text-center bg-slate-700 hover:bg-slate-800 text-white font-medium rounded-xl transition-colors"
+                variant="secondary"
+                size="lg"
+                className="w-full"
               >
                 brew.sh öffnen →
-              </button>
+              </Button>
               <p className="text-xs text-slate-400 dark:text-slate-500">
                 Nach der Homebrew-Installation diesen Assistenten erneut öffnen.
               </p>
@@ -302,13 +348,15 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
               <p className="text-sm text-slate-600 dark:text-slate-300">
                 Der Windows-Paketmanager (winget) ist nicht verfügbar. Bitte Tesseract OCR manuell installieren:
               </p>
-              <button
+              <Button
                 type="button"
                 onClick={() => import('../../api/client').then(m => m.openUrl('https://github.com/UB-Mannheim/tesseract/wiki'))}
-                className="block w-full py-2.5 text-center bg-slate-700 hover:bg-slate-800 text-white font-medium rounded-xl transition-colors"
+                variant="secondary"
+                size="lg"
+                className="w-full"
               >
                 Tesseract Installer herunterladen →
-              </button>
+              </Button>
               <p className="text-xs text-slate-400 dark:text-slate-500">
                 Nach der Installation RechnungsFee neu starten.
               </p>
@@ -328,25 +376,27 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
                 Die automatische Installation konnte nicht abgeschlossen werden. Bitte versuche es erneut oder installiere Tesseract OCR manuell.
               </p>
               <div className="flex gap-2">
-                <button
+                <Button
                   onClick={() => { setSchritt('bereit') }}
-                  className="flex-1 py-2 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 text-sm transition-colors"
+                  variant="outline"
+                  className="flex-1"
                 >
                   Erneut versuchen
-                </button>
-                <button
+                </Button>
+                <Button
                   onClick={onClose}
-                  className="flex-1 py-2 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 text-sm transition-colors"
+                  variant="outline"
+                  className="flex-1"
                 >
                   Schließen
-                </button>
+                </Button>
               </div>
             </div>
           )}
 
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -385,13 +435,14 @@ function TesseractAnleitung({
             <span>
               {s.label}
               {s.url && (
-                <button
+                <Button
                   type="button"
                   onClick={() => import('../../api/client').then(m => m.openUrl(s.url!))}
-                  className="ml-1 text-blue-600 dark:text-blue-400 underline"
+                  variant="link"
+                  className="ml-1 h-auto p-0 underline"
                 >
                   {s.url.replace('https://', '')}
-                </button>
+                </Button>
               )}
               {s.hinweis && <span className="block mt-0.5 text-xs text-slate-400 font-mono">{s.hinweis}</span>}
             </span>
@@ -419,13 +470,14 @@ function OcrInstallHinweis() {
             Für gescannte Belege und Kassenbons wird Tesseract OCR benötigt.
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => setZeigAssistent(true)}
-          className="shrink-0 px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-medium rounded-lg transition-colors"
+          size="sm"
+          className="shrink-0"
         >
           Einrichten →
-        </button>
+        </Button>
       </div>
       {zeigAssistent && <TesseractAssistentModal onClose={() => setZeigAssistent(false)} />}
     </>
@@ -436,26 +488,47 @@ function OcrInstallHinweis() {
 // Status-Badge
 // ---------------------------------------------------------------------------
 
-function LieferscheinStatusBadge({ r }: { r: { lieferschein_zu_rechnung_id: number | null; lieferschein_rechnung_ist_entwurf: boolean | null } }) {
-  if (!r.lieferschein_zu_rechnung_id)
-    return <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600">Nicht abgerechnet</span>
-  if (r.lieferschein_rechnung_ist_entwurf)
-    return <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">Rechnungsentwurf</span>
-  return <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800">Abgerechnet</span>
+type StatusQuelle = {
+  storniert: boolean
+  ist_entwurf: boolean
+  dokument_typ?: string | null
+  zahlungsstatus: string
+  verrechnet_in_rechnung_id?: number | null
+  verrechnet_in_rechnung_nr?: string | null
+  lieferschein_zu_rechnung_id: number | null
+  lieferschein_rechnung_ist_entwurf: boolean | null
 }
 
-function StatusBadge({ status }: { status: 'offen' | 'teilweise' | 'bezahlt' | 'uneinbringlich' }) {
-  const cfg = {
-    offen:           { cls: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',             label: 'Offen' },
-    teilweise:       { cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800', label: 'Teilweise' },
-    bezahlt:         { cls: 'bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800', label: 'Bezahlt' },
-    uneinbringlich:  { cls: 'bg-slate-100 text-slate-500 border-slate-300 dark:bg-slate-700 dark:text-slate-400 dark:border-slate-600', label: 'Uneinbringlich' },
-  }[status] ?? { cls: 'bg-slate-100 text-slate-500 border-slate-300', label: status }
-  return (
-    <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${cfg.cls}`}>
-      {cfg.label}
-    </span>
-  )
+const ZAHLUNGSSTATUS_BADGE: Record<string, { label: string; appearance: StatusBadgeAppearance }> = {
+  offen:          { label: 'Offen',          appearance: { variant: 'destructive', icon: StatusClockIcon } },
+  teilweise:      { label: 'Teilweise',      appearance: { variant: 'warning', icon: Loading03Icon } },
+  bezahlt:        { label: 'Bezahlt',        appearance: { variant: 'success', icon: Tick02Icon, square: true } },
+  uneinbringlich: { label: 'Uneinbringlich', appearance: { variant: 'secondary', icon: MinusSignIcon } },
+}
+
+/** Einheitlicher Status einer Rechnung/eines Belegs (Notra StatusBadge) */
+function RechnungStatusBadge({ r }: { r: StatusQuelle }) {
+  if (r.storniert)
+    return <NotraStatusBadge label="Storniert" appearance={{ variant: 'secondary', icon: Cancel01Icon }} />
+  if (r.ist_entwurf)
+    return <NotraStatusBadge label="Entwurf" appearance={{ variant: 'warning', icon: PencilEdit02Icon }} />
+  if (r.dokument_typ === 'Lieferschein') {
+    if (!r.lieferschein_zu_rechnung_id)
+      return <NotraStatusBadge label="Nicht abgerechnet" appearance={{ variant: 'secondary', icon: DeliveryTruck01Icon }} />
+    if (r.lieferschein_rechnung_ist_entwurf)
+      return <NotraStatusBadge label="Rechnungsentwurf" appearance={{ variant: 'warning', icon: PencilEdit02Icon }} />
+    return <NotraStatusBadge label="Abgerechnet" appearance={{ variant: 'success', icon: Tick02Icon, square: true }} />
+  }
+  if (r.dokument_typ === 'Abschlagsrechnung' && r.verrechnet_in_rechnung_id)
+    return (
+      <NotraStatusBadge
+        label="Verrechnet"
+        appearance={{ variant: 'info', icon: LinkSquare02Icon }}
+        title={`Verrechnet in ${r.verrechnet_in_rechnung_nr ?? ''}`}
+      />
+    )
+  const cfg = ZAHLUNGSSTATUS_BADGE[r.zahlungsstatus] ?? { label: r.zahlungsstatus, appearance: { variant: 'secondary' } }
+  return <NotraStatusBadge label={cfg.label} appearance={cfg.appearance} />
 }
 
 const ZAHLUNGSSTATUS_OPTIONEN: { value: string; label: string }[] = [
@@ -470,19 +543,8 @@ const ZAHLUNGSSTATUS_OPTIONEN: { value: string; label: string }[] = [
 /** Mehrfachauswahl für den Status-Filter (Issue #351: z.B. "Offen" + "Teilweise bezahlt"
  * gleichzeitig anzeigen können, statt nur einen Status pro Auswahl). */
 function StatusMultiSelect({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
-  const [offen, setOffen] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setOffen(false)
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [])
-
-  function toggle(v: string) {
-    onChange(value.includes(v) ? value.filter((s) => s !== v) : [...value, v])
+  function toggle(v: string, an: boolean) {
+    onChange(an ? [...value, v] : value.filter((s) => s !== v))
   }
 
   const label = value.length === 0
@@ -492,43 +554,37 @@ function StatusMultiSelect({ value, onChange }: { value: string[]; onChange: (v:
       : `${value.length} Status ausgewählt`
 
   return (
-    <div ref={containerRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOffen((o) => !o)}
-        className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 flex items-center gap-2 min-w-[11rem] justify-between"
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className={buttonVariants({
+          variant: 'outline',
+          className: 'h-9 min-w-[11rem] justify-between font-normal active:scale-100',
+        })}
       >
         <span>{label}</span>
-        <span className="text-slate-400 text-xs">{offen ? '▲' : '▼'}</span>
-      </button>
-      {offen && (
-        <div className="absolute z-50 mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg py-1 min-w-[12rem]">
-          {value.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onChange([])}
-              className="w-full text-left px-3 py-1.5 text-xs text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-700 border-b border-slate-100 dark:border-slate-700"
-            >
-              Alle zurücksetzen
-            </button>
-          )}
-          {ZAHLUNGSSTATUS_OPTIONEN.map((o) => (
-            <label
-              key={o.value}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                checked={value.includes(o.value)}
-                onChange={() => toggle(o.value)}
-                className="rounded border-slate-300 dark:border-slate-600"
-              />
-              {o.label}
-            </label>
-          ))}
-        </div>
-      )}
-    </div>
+        <ChevronsUpDownIcon className="pointer-events-none size-4 text-muted-foreground" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-[12rem]">
+        <DropdownMenuLabel>Status filtern</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {ZAHLUNGSSTATUS_OPTIONEN.map((o) => (
+          <DropdownMenuCheckboxItem
+            key={o.value}
+            checked={value.includes(o.value)}
+            onCheckedChange={(an) => toggle(o.value, an === true)}
+            onSelect={(e) => e.preventDefault()}
+          >
+            {o.label}
+          </DropdownMenuCheckboxItem>
+        ))}
+        {value.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => onChange([])}>Alle zurücksetzen</DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -707,18 +763,21 @@ function ZahlungsDialog({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-          <h3 className="font-semibold text-slate-800 dark:text-slate-100">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        className="sm:max-w-md p-0 gap-0 flex flex-col max-h-[90vh] overflow-hidden"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <div className="px-6 py-4 pr-12 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+          <DialogTitle>
             {istGutschrift ? 'Rückerstattung buchen'
               : nurMahngebuehr ? 'Mahngebühr/Verzugszinsen nachbuchen'
               : rechnung.typ === 'ausgang' ? 'Zahlung kassieren' : 'Zahlung buchen'}
-          </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl">×</button>
+          </DialogTitle>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
           {/* Rechnungsinfo */}
           <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-3 text-sm space-y-1">
             <div className="flex justify-between">
@@ -796,34 +855,30 @@ function ZahlungsDialog({
                 statt {formatEuro(parseFloat(rechnung.brutto_gesamt))} — Nachlass: {formatEuro(berechneterSkontoBetrag)}
               </p>
               <div className="flex gap-2 mt-2">
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     setSkontoAktiv(true)
                     setBetrag((restbetrag - berechneterSkontoBetrag).toFixed(2).replace('.', ','))
                   }}
-                  className={`flex-1 py-1.5 text-xs rounded-lg border transition-colors ${
-                    skontoAktiv
-                      ? 'bg-green-600 text-white border-green-600'
-                      : 'bg-white dark:bg-slate-800 text-green-700 dark:text-green-300 border-green-300 dark:border-green-700 hover:bg-green-50 dark:hover:bg-green-900'
-                  }`}
+                  variant={skontoAktiv ? 'default' : 'outline'}
+                  size="sm"
+                  className="flex-1"
                 >
                   Skonto anwenden
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => {
                     setSkontoAktiv(false)
                     setBetrag(restbetrag.toFixed(2).replace('.', ','))
                   }}
-                  className={`flex-1 py-1.5 text-xs rounded-lg border transition-colors ${
-                    !skontoAktiv
-                      ? 'bg-slate-600 text-white border-slate-600'
-                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700'
-                  }`}
+                  variant={!skontoAktiv ? 'default' : 'outline'}
+                  size="sm"
+                  className="flex-1"
                 >
                   Ohne Skonto
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -832,22 +887,22 @@ function ZahlungsDialog({
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Zahlungsdatum</label>
             <div className="flex gap-1.5 mb-1.5">
-              <button type="button"
+              <Button type="button"
                 onClick={() => { setDatum(heuteIso()); merkeZahlungsdatumWahl('heute') }}
-                className="px-2.5 py-1 text-xs rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                variant="outline" size="xs">
                 Heute
-              </button>
-              <button type="button"
+              </Button>
+              <Button type="button"
                 onClick={() => { setDatum(rechnung.datum); merkeZahlungsdatumWahl('rechnungsdatum') }}
-                className="px-2.5 py-1 text-xs rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                variant="outline" size="xs">
                 Rechnungsdatum
-              </button>
+              </Button>
               {leistungsdatum && (
-                <button type="button"
+                <Button type="button"
                   onClick={() => { setDatum(leistungsdatum); merkeZahlungsdatumWahl('leistungsdatum') }}
-                  className="px-2.5 py-1 text-xs rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                  variant="outline" size="xs">
                   Leistungsdatum
-                </button>
+                </Button>
               )}
             </div>
             <DateInput
@@ -861,23 +916,21 @@ function ZahlungsDialog({
           {/* Zahlungsart */}
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Zahlungsart</label>
-            <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden text-sm">
+            <div className="flex gap-1">
               {((rechnung.typ === 'eingang' && !istGutschrift
                 ? [['Bar', 'Bar'], ['Karte', 'Karte'], ['PayPal', 'PayPal'], ['Bank', 'Bank'], ['Privat', 'Privat bezahlt']]
                 : [['Bar', 'Bar'], ['Karte', 'Karte'], ['PayPal', 'PayPal'], ['Bank', 'Bank']]
               ) as ['Bar' | 'Karte' | 'PayPal' | 'Bank' | 'Privat', string][]).map(([val, label]) => (
-                <button
+                <Button
                   key={val}
                   type="button"
                   onClick={() => setZahlungsart(val)}
-                  className={`flex-1 py-2 transition-colors ${
-                    zahlungsart === val
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-                  }`}
+                  variant={zahlungsart === val ? 'default' : 'outline'}
+                  size="sm"
+                  className="flex-1"
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -904,13 +957,14 @@ function ZahlungsDialog({
                   Kategorie *
                 </label>
                 {rechnung.positionen.length > 1 && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setSplitModus((v) => !v)}
-                    className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                    variant="link"
+                    size="xs"
                   >
                     {splitModus ? '← Einfach buchen' : 'Splitbuchung →'}
-                  </button>
+                  </Button>
                 )}
               </div>
               {/* Alle Kategorien aus Positionen gesetzt: Warnung bei fehlendem Split */}
@@ -944,7 +998,7 @@ function ZahlungsDialog({
                             />
                           </td>
                           <td className="px-2 py-1.5">
-                            <select
+                            <SelectFeld
                               value={z.kategorie_id}
                               onChange={(e) => updateSplitZeile(i, 'kategorie_id', e.target.value)}
                               className="w-full border-0 outline-none bg-transparent text-xs text-slate-700 dark:text-slate-200"
@@ -958,7 +1012,7 @@ function ZahlungsDialog({
                                   {anlageKat.map((k) => <option key={k.id} value={String(k.id)}>{katLabel(k, katModus)}</option>)}
                                 </optgroup>
                               )}
-                            </select>
+                            </SelectFeld>
                           </td>
                         </tr>
                       ))}
@@ -985,7 +1039,7 @@ function ZahlungsDialog({
                 </div>
               ) : (
                 <div className="flex gap-1">
-                  <select
+                  <SelectFeld
                     value={kategorieId}
                     onChange={(e) => setKategorieId(e.target.value)}
                     className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
@@ -999,15 +1053,17 @@ function ZahlungsDialog({
                         {anlageKat.map((k) => <option key={k.id} value={String(k.id)}>{k.name}</option>)}
                       </optgroup>
                     )}
-                  </select>
-                  <button
+                  </SelectFeld>
+                  <Button
                     type="button"
                     onClick={() => setShowNeuKategorie(true)}
                     title="Neue Kategorie anlegen"
-                    className="shrink-0 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-base leading-none"
+                    aria-label="Neue Kategorie anlegen"
+                    variant="outline"
+                    size="icon-lg"
                   >
                     +
-                  </button>
+                  </Button>
                 </div>
               )}
               {showNeuKategorie && (
@@ -1047,24 +1103,27 @@ function ZahlungsDialog({
           )}
 
           <div className="flex gap-3 pt-1">
-            <button
+            <Button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-300"
+              variant="outline"
+              size="lg"
+              className="flex-1"
             >
               Abbrechen
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={mutation.isPending || kassenstandUeberschritten}
-              className="flex-1 px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+              size="lg"
+              className="flex-1"
             >
               {mutation.isPending ? 'Wird gebucht…' : 'Bestätigen'}
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -1115,7 +1174,7 @@ function AltsystemMahnstufe({ rechnung }: { rechnung: Rechnung }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
       <label htmlFor="altsystem-stufe">Im Altsystem bereits gemahnt:</label>
-      <select
+      <SelectFeld
         id="altsystem-stufe"
         value={stufe}
         onChange={(e) => setStufe(e.target.value)}
@@ -1123,7 +1182,7 @@ function AltsystemMahnstufe({ rechnung }: { rechnung: Rechnung }) {
       >
         <option value="0">nein</option>
         {stufen.map((s) => <option key={s.id} value={s.stufe}>{s.bezeichnung}</option>)}
-      </select>
+      </SelectFeld>
       {stufe !== '0' && (
         <>
           <span>am</span>
@@ -1135,14 +1194,14 @@ function AltsystemMahnstufe({ rechnung }: { rechnung: Rechnung }) {
         </>
       )}
       {geaendert && (
-        <button
+        <Button
           type="button"
           onClick={() => mut.mutate()}
           disabled={mut.isPending || (stufe !== '0' && !datum)}
-          className="rounded bg-amber-600 px-2 py-0.5 font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+          size="xs"
         >
           Speichern
-        </button>
+        </Button>
       )}
       {fehler && <p role="alert" className="w-full text-red-600 dark:text-red-400">{fehler}</p>}
     </div>
@@ -1195,13 +1254,15 @@ function RechnungMahnungenSection({ rechnung, navigate }: { rechnung: Rechnung; 
             </div>
           )
         })}
-        <button
+        <Button
           type="button"
           onClick={() => navigate('/mahnwesen')}
-          className="w-full text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline text-left px-3 py-1.5"
+          variant="link"
+          size="sm"
+          className="w-full justify-start"
         >
           → Zum Mahnwesen{mahnungen.length === 0 ? ' (Mahnung erstellen)' : ''}
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -1470,11 +1531,9 @@ function RechnungDetail({
   })
 
   // Issue #560: neue Rechnung nach dem Muster dieser – öffnet den Entwurf direkt zum Bearbeiten
-  const [zeigDuplizieren, setZeigDuplizieren] = useState(false)
   const duplizierenMutation = useMutation({
     mutationFn: (mitPositionen: boolean) => rechnungDuplizieren(rechnung.id, mitPositionen),
     onSuccess: (neu) => {
-      setZeigDuplizieren(false)
       qc.invalidateQueries({ queryKey: ['rechnungen'] })
       onErsatzrechnungCreated?.(neu)
     },
@@ -1658,14 +1717,14 @@ function RechnungDetail({
   }
 
   return (
-    <div className="border-l border-slate-200 dark:border-slate-700 h-full overflow-auto flex flex-col">
+    <div className="h-full overflow-auto flex flex-col">
       {datumDialog}
-      <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+      <div className="px-5 py-4 border-b border-border flex items-center justify-between">
         <div>
-          <p className="font-semibold text-slate-800 dark:text-slate-100">{rechnung.rechnungsnummer ?? (rechnung.ist_entwurf ? 'Entwurf – Nummer beim Finalisieren' : '(keine Nummer)')}</p>
-          <p className="text-xs text-slate-400 dark:text-slate-500">{rechnung.typ === 'ausgang' ? 'Ausgangsrechnung' : 'Eingangsrechnung'}</p>
+          <p className="text-lg font-medium tracking-tight text-foreground">{rechnung.rechnungsnummer ?? (rechnung.ist_entwurf ? 'Entwurf – Nummer beim Finalisieren' : '(keine Nummer)')}</p>
+          <p className="text-xs text-muted-foreground">{rechnung.typ === 'ausgang' ? 'Ausgangsrechnung' : 'Eingangsrechnung'}</p>
         </div>
-        <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl">×</button>
+        <Button onClick={onClose} variant="ghost-muted" size="icon-sm" aria-label="Schließen" className="text-xl">×</Button>
       </div>
 
       <div className="p-5 space-y-5 flex-1">
@@ -1681,7 +1740,7 @@ function RechnungDetail({
 
         {externUmschaltbar && (
           <div className="text-xs">
-            <button
+            <Button
               type="button"
               disabled={externMutation.isPending}
               onClick={() => {
@@ -1691,235 +1750,174 @@ function RechnungDetail({
                   : 'Kennzeichnung „extern erstellt" entfernen? Danach kann RechnungsFee wieder ein eigenes PDF erzeugen und versenden.'
                 if (window.confirm(frage)) externMutation.mutate(setzen)
               }}
-              className="text-amber-700 dark:text-amber-300 hover:underline disabled:opacity-50"
+              variant="link" size="xs" className="h-auto p-0"
             >
               {rechnung.import_quelle ? 'Kennzeichnung „extern erstellt" entfernen' : 'Als extern erstellte Rechnung kennzeichnen (Altbestand)'}
-            </button>
+            </Button>
             {externFehler && <p role="alert" className="mt-1 text-red-600 dark:text-red-400">{externFehler}</p>}
           </div>
         )}
 
-        {/* Aktionsleiste */}
-        <div className="flex flex-wrap gap-2">
-          {rechnung.typ === 'eingang' && !rechnung.import_quelle ? (
-            // Issue #591: Eingangsrechnung = Dokument des Lieferanten - kein eigenes Rechnungs-PDF,
-            // kein Druck als „Original“, kein Versand. Mit Beleg das Original, sonst ein Erfassungsblatt.
-            rechnung.beleg ? (
-              <button
-                onClick={_openBeleg}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
-              >
-                📄 Original öffnen
-              </button>
-            ) : (
-              <button
-                onClick={async () => {
-                  const url = dokumentPdfUrl(await getApiBase(), rechnung)
-                  if (isTauri()) openInPdfWindow(url, 'Erfassungsblatt')
-                  else window.open(url, '_blank')
-                }}
-                title="Internes Blatt mit den erfassten Daten – das Original des Lieferanten ist noch nicht als Beleg angehängt"
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
-              >
-                📄 Erfassungsblatt
-              </button>
-            )
-          ) : rechnung.import_quelle ? (
-            <span className="self-center text-xs text-amber-700 dark:text-amber-300">
-              PDF- und Mailversand gesperrt – {rechnung.import_quelle === 'extern' ? 'Original extern erstellt' : 'Original im Altsystem'}
-            </span>
-          ) : rechnung.ist_entwurf || (rechnung.dokument_typ === 'Gutschrift' && rechnung.zahlungsstatus !== 'bezahlt') ? (
-            <button
-              onClick={handlePdfOeffnen}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400"
-            >
-              📄 Vorschau
-            </button>
-          ) : (
-            <>
-              <button
-                onClick={() => handleAnsehen()}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400"
-              >
-                👁 {rechnung.storniert && rechnung.dokument_typ === 'Rechnung' ? 'Original ansehen' : 'Ansehen'}
-              </button>
-              {rechnung.storniert && rechnung.dokument_typ === 'Rechnung' && (
-                <button
-                  onClick={() => handleAnsehen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400"
-                >
-                  👁 Stornorechnung ansehen
-                </button>
-              )}
-              <button
-                onClick={handleDrucken}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
-              >
-                🖨️ {rechnung.storniert ? 'Stornorechnung drucken' : rechnung.ausgegeben ? 'Kopie drucken' : 'Drucken'}
-              </button>
-              {!rechnung.storniert && rechnung.ausgegeben && (
-                <InfoTooltip text="Das Original wurde gespeichert. Alle weiteren Ausdrucke sind Kopien des Originals – mit gleichem Inhalt und KOPIE-Wasserzeichen." side="bottom" align="right" />
-              )}
-              <button
-                onClick={handleMail}
-                disabled={pdfLaeuft || thunderbirdLaeuft}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-50"
-              >
-                {pdfLaeuft ? '⏳ PDF…' : thunderbirdLaeuft ? '⏳ Thunderbird…' : rechnung.storniert ? `✉️ Stornorechnung senden${!partnerEmail ? ' …' : ''}` : rechnung.ausgegeben ? `✉️ Kopie senden${!partnerEmail ? ' …' : ''}` : `✉️ Mail senden${!partnerEmail ? ' …' : ''}`}
-              </button>
-            </>
-          )}
-          {rechnung.dokument_typ === 'Lieferschein' && !rechnung.lieferschein_zu_rechnung_id && onRechnungAusLs && (
-            <button
-              onClick={() => onRechnungAusLs(rechnung.id)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-green-300 dark:border-green-700 rounded-lg hover:bg-green-50 dark:hover:bg-green-950 text-green-700 dark:text-green-400 font-medium"
-            >
-              → Rechnung erstellen
-            </button>
-          )}
-          {rechnung.dokument_typ === 'Lieferschein' && rechnung.lieferschein_zu_rechnung_id && (
-            <button
-              onClick={() => onSelectId?.(rechnung.lieferschein_zu_rechnung_id!)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-lg font-mono ${
-                rechnung.lieferschein_rechnung_ist_entwurf
-                  ? 'border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950'
-                  : 'border-green-300 dark:border-green-700 text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-950'
-              }`}
-            >
-              → {rechnung.lieferschein_zu_rechnung_nr ?? `Rechnung #${rechnung.lieferschein_zu_rechnung_id}`}
-              {rechnung.lieferschein_rechnung_ist_entwurf && <span className="font-sans text-xs opacity-70">(Entwurf)</span>}
-            </button>
-          )}
-          {!rechnung.ist_entwurf && !rechnung.storniert && rechnung.typ === 'ausgang' && rechnung.dokument_typ !== 'Gutschrift' && rechnung.dokument_typ !== 'Lieferschein' && !zeigStornoEingabe && onLieferscheinAusRechnung && (
-            rechnung.hat_lieferschein ? (
-              <button
-                onClick={() => onSelectId?.(rechnung.id, true, rechnung.id)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-teal-200 dark:border-teal-800 rounded-lg hover:bg-teal-50 dark:hover:bg-teal-950 text-teal-700 dark:text-teal-400"
-              >
-                → {rechnung.lieferschein_anzahl === 1 && rechnung.linked_lieferschein_nr
-                  ? rechnung.linked_lieferschein_nr
-                  : `${rechnung.lieferschein_anzahl} Lieferschein${rechnung.lieferschein_anzahl !== 1 ? 'e' : ''}`}
-              </button>
-            ) : (
-              <button
-                onClick={() => onLieferscheinAusRechnung(rechnung.id)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-teal-200 dark:border-teal-800 rounded-lg hover:bg-teal-50 dark:hover:bg-teal-950 text-teal-700 dark:text-teal-400"
-              >
-                → Lieferschein erstellen
-              </button>
-            )
-          )}
-          {!rechnung.ist_entwurf && !rechnung.storniert && rechnung.dokument_typ !== 'Gutschrift' && rechnung.dokument_typ !== 'Lieferschein' && !zeigStornoEingabe && (
-            <button
-              onClick={() => gutschriftMutation.mutate()}
-              disabled={gutschriftMutation.isPending}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-amber-200 dark:border-amber-800 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950 text-amber-700 dark:text-amber-400 disabled:opacity-50"
-            >
-              {gutschriftMutation.isPending ? '…' : '↩ Gutschrift'}
-            </button>
-          )}
-          {!rechnung.ist_entwurf && !rechnung.storniert && !zeigStornoEingabe && !zeigForderungsausfall
-            && rechnung.dokument_typ !== 'Lieferschein' && (
-            <button
-              onClick={() => setZeigStornoEingabe(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950 text-red-600 dark:text-red-400"
-            >
-              ✕ Stornieren
-            </button>
-          )}
-          {!rechnung.ist_entwurf && !rechnung.storniert && !zeigStornoEingabe && !zeigForderungsausfall
+        {/* Aktionsleiste: Hauptaktionen als Buttons, seltenere im Drei-Punkte-Menü */}
+        {(() => {
+          const icon = (i: IconSvgElement) => <HugeiconsIcon icon={i} size={16} />
+          const nurEingang = rechnung.typ === 'eingang' && !rechnung.import_quelle
+          const vorschauModus = rechnung.ist_entwurf || (rechnung.dokument_typ === 'Gutschrift' && rechnung.zahlungsstatus !== 'bezahlt')
+          const normal = !nurEingang && !rechnung.import_quelle && !vorschauModus
+          const mailMoeglich = normal
+          const duplizierenMoeglich = rechnung.typ === 'ausgang' && rechnung.dokument_typ === 'Rechnung' && !zeigStornoEingabe && !zeigForderungsausfall
+          const uneinbringlichMoeglich = !rechnung.ist_entwurf && !rechnung.storniert && !zeigStornoEingabe && !zeigForderungsausfall
             && rechnung.dokument_typ !== 'Lieferschein' && rechnung.typ === 'ausgang'
-            && (rechnung.zahlungsstatus === 'offen' || rechnung.zahlungsstatus === 'teilweise') && (
-            <button
-              onClick={() => setZeigForderungsausfall(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400"
-            >
-              ⚠ Uneinbringlich
-            </button>
-          )}
-          {rechnung.zahlungsstatus === 'uneinbringlich' && rechnung.dokument_typ !== 'Lieferschein' && (
-            <span className="self-center text-xs text-slate-400 dark:text-slate-500 italic">Uneinbringlich ausgebucht</span>
-          )}
-          {rechnung.storniert && rechnung.dokument_typ === 'Rechnung' && !rechnung.ersatzrechnung_id && (
-            <button
-              onClick={() => ersatzrechnungMutation.mutate()}
-              disabled={ersatzrechnungMutation.isPending}
-              title={rechnung.typ === 'eingang' ? 'Entwurf mit Lieferant, Positionen und Kategorie aus dieser Rechnung – Rechnungsnummer des Lieferanten, Datum und Beleg trägst du ein' : undefined}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-green-300 dark:border-green-700 rounded-lg hover:bg-green-50 dark:hover:bg-green-950 text-green-700 dark:text-green-400 font-medium disabled:opacity-50"
-            >
-              {ersatzrechnungMutation.isPending ? '…' : rechnung.typ === 'eingang' ? '→ Korrigierte Rechnung erfassen' : '→ Ersatzrechnung erstellen'}
-            </button>
-          )}
-          {rechnung.typ === 'ausgang' && rechnung.dokument_typ === 'Rechnung' && !zeigStornoEingabe && !zeigForderungsausfall && (
-            zeigDuplizieren ? (
-              <span className="flex items-center gap-1.5 text-sm">
-                <span className="text-slate-500 dark:text-slate-400">Positionen übernehmen?</span>
-                <button
-                  onClick={() => duplizierenMutation.mutate(true)}
-                  disabled={duplizierenMutation.isPending}
-                  className="px-2.5 py-1 border border-blue-300 dark:border-blue-700 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950 text-blue-700 dark:text-blue-400 disabled:opacity-50"
+            && (rechnung.zahlungsstatus === 'offen' || rechnung.zahlungsstatus === 'teilweise')
+          const mailLaeuft = pdfLaeuft || thunderbirdLaeuft
+          const mailText = pdfLaeuft ? 'PDF wird erstellt…' : thunderbirdLaeuft ? 'Thunderbird wird geöffnet…'
+            : `${rechnung.storniert ? 'Stornorechnung senden' : rechnung.ausgegeben ? 'Kopie senden' : 'Mail senden'}${!partnerEmail ? ' …' : ''}`
+
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              {nurEingang ? (
+                // Issue #591: Eingangsrechnung = Dokument des Lieferanten - kein eigenes Rechnungs-PDF,
+                // kein Druck als „Original“, kein Versand. Mit Beleg das Original, sonst ein Erfassungsblatt.
+                rechnung.beleg ? (
+                  <Button onClick={_openBeleg} variant="outline">{icon(File01Icon)} Original öffnen</Button>
+                ) : (
+                  <Button
+                    onClick={async () => {
+                      const url = dokumentPdfUrl(await getApiBase(), rechnung)
+                      if (isTauri()) openInPdfWindow(url, 'Erfassungsblatt')
+                      else window.open(url, '_blank')
+                    }}
+                    title="Internes Blatt mit den erfassten Daten – das Original des Lieferanten ist noch nicht als Beleg angehängt"
+                    variant="outline"
+                  >
+                    {icon(File01Icon)} Erfassungsblatt
+                  </Button>
+                )
+              ) : rechnung.import_quelle ? (
+                <span className="text-xs text-amber-700 dark:text-amber-300">
+                  PDF- und Mailversand gesperrt – {rechnung.import_quelle === 'extern' ? 'Original extern erstellt' : 'Original im Altsystem'}
+                </span>
+              ) : vorschauModus ? (
+                <Button onClick={handlePdfOeffnen} variant="outline">{icon(ViewIcon)} Vorschau</Button>
+              ) : (
+                <>
+                  <Button onClick={() => handleAnsehen()} variant="outline">
+                    {icon(ViewIcon)} {rechnung.storniert && rechnung.dokument_typ === 'Rechnung' ? 'Original ansehen' : 'Ansehen'}
+                  </Button>
+                  {rechnung.storniert && rechnung.dokument_typ === 'Rechnung' && (
+                    <Button onClick={() => handleAnsehen(true)} variant="outline">{icon(ViewIcon)} Stornorechnung ansehen</Button>
+                  )}
+                  <Button onClick={handleDrucken} variant="outline">
+                    {icon(PrinterIcon)} {rechnung.storniert ? 'Stornorechnung drucken' : rechnung.ausgegeben ? 'Kopie drucken' : 'Drucken'}
+                  </Button>
+                  {!rechnung.storniert && rechnung.ausgegeben && (
+                    <InfoTooltip text="Das Original wurde gespeichert. Alle weiteren Ausdrucke sind Kopien des Originals – mit gleichem Inhalt und KOPIE-Wasserzeichen." side="bottom" align="right" />
+                  )}
+                </>
+              )}
+              {rechnung.dokument_typ === 'Lieferschein' && !rechnung.lieferschein_zu_rechnung_id && onRechnungAusLs && (
+                <Button onClick={() => onRechnungAusLs(rechnung.id)} variant="outline">{icon(Invoice01Icon)} Rechnung erstellen</Button>
+              )}
+              {rechnung.dokument_typ === 'Lieferschein' && rechnung.lieferschein_zu_rechnung_id && (
+                <Button onClick={() => onSelectId?.(rechnung.lieferschein_zu_rechnung_id!)} variant="outline" className="font-mono">
+                  {icon(ArrowRight01Icon)} {rechnung.lieferschein_zu_rechnung_nr ?? `Rechnung #${rechnung.lieferschein_zu_rechnung_id}`}
+                  {rechnung.lieferschein_rechnung_ist_entwurf && <span className="font-sans text-xs opacity-70">(Entwurf)</span>}
+                </Button>
+              )}
+              {!rechnung.ist_entwurf && !rechnung.storniert && rechnung.typ === 'ausgang' && rechnung.dokument_typ !== 'Gutschrift' && rechnung.dokument_typ !== 'Lieferschein' && !zeigStornoEingabe && onLieferscheinAusRechnung && (
+                rechnung.hat_lieferschein ? (
+                  <Button onClick={() => onSelectId?.(rechnung.id, true, rechnung.id)} variant="outline">
+                    {icon(DeliveryTruck01Icon)} {rechnung.lieferschein_anzahl === 1 && rechnung.linked_lieferschein_nr
+                      ? rechnung.linked_lieferschein_nr
+                      : `${rechnung.lieferschein_anzahl} Lieferschein${rechnung.lieferschein_anzahl !== 1 ? 'e' : ''}`}
+                  </Button>
+                ) : (
+                  <Button onClick={() => onLieferscheinAusRechnung(rechnung.id)} variant="outline">{icon(DeliveryTruck01Icon)} Lieferschein erstellen</Button>
+                )
+              )}
+              {!rechnung.ist_entwurf && !rechnung.storniert && rechnung.dokument_typ !== 'Gutschrift' && rechnung.dokument_typ !== 'Lieferschein' && !zeigStornoEingabe && (
+                <Button onClick={() => gutschriftMutation.mutate()} loading={gutschriftMutation.isPending} variant="outline">
+                  {icon(ArrowTurnBackwardIcon)} Gutschrift
+                </Button>
+              )}
+              {!rechnung.ist_entwurf && !rechnung.storniert && !zeigStornoEingabe && !zeigForderungsausfall
+                && rechnung.dokument_typ !== 'Lieferschein' && (
+                <Button onClick={() => setZeigStornoEingabe(true)} variant="destructive">{icon(Cancel01Icon)} Stornieren</Button>
+              )}
+              {rechnung.storniert && rechnung.dokument_typ === 'Rechnung' && !rechnung.ersatzrechnung_id && (
+                <Button
+                  onClick={() => ersatzrechnungMutation.mutate()}
+                  loading={ersatzrechnungMutation.isPending}
+                  title={rechnung.typ === 'eingang' ? 'Entwurf mit Lieferant, Positionen und Kategorie aus dieser Rechnung – Rechnungsnummer des Lieferanten, Datum und Beleg trägst du ein' : undefined}
+                  variant="outline"
                 >
-                  Ja
-                </button>
-                <button
-                  onClick={() => duplizierenMutation.mutate(false)}
-                  disabled={duplizierenMutation.isPending}
-                  className="px-2.5 py-1 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-50"
-                >
-                  Nein
-                </button>
-                <button
-                  onClick={() => setZeigDuplizieren(false)}
-                  className="px-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                  title="Abbrechen" aria-label="Duplizieren abbrechen"
-                >
-                  ✕
-                </button>
-              </span>
-            ) : (
-              <button
-                onClick={() => setZeigDuplizieren(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
-                title="Neue Rechnung nach dem Muster dieser anlegen (Datum heute)"
-              >
-                ⧉ Duplizieren
-              </button>
-            )
-          )}
-          {rechnung.ersatzrechnung_id && (
-            <button
-              onClick={() => onSelectId?.(rechnung.ersatzrechnung_id!)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-green-300 dark:border-green-700 rounded-lg hover:bg-green-50 dark:hover:bg-green-950 text-green-700 dark:text-green-400 font-mono"
-            >
-              → {rechnung.ersatzrechnung_nr ?? `RE #${rechnung.ersatzrechnung_id}`}
-            </button>
-          )}
-          {rechnung.ersatz_fuer_rechnung_id && (
-            <button
-              onClick={() => onSelectId?.(rechnung.ersatz_fuer_rechnung_id!)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 font-mono"
-            >
-              Ersatz für {rechnung.ersatz_fuer_rechnung_nr ?? `RE #${rechnung.ersatz_fuer_rechnung_id}`}
-            </button>
-          )}
-          {rechnung.storniert && (
-            <span className="self-center text-xs text-slate-400 italic">Storniert</span>
-          )}
-          {!!rechnung.dokumentenpaket_id && (
-            <button
-              onClick={() => oeffnePaketVorschau(rechnung.dokumentenpaket_id!)}
-              title="Alle Dokumente des Pakets als ein PDF ansehen und drucken"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
-            >
-              📎 Paket ansehen
-            </button>
-          )}
-        </div>
+                  {icon(ArrowRight01Icon)} {rechnung.typ === 'eingang' ? 'Korrigierte Rechnung erfassen' : 'Ersatzrechnung erstellen'}
+                </Button>
+              )}
+              {rechnung.ersatzrechnung_id && (
+                <Button onClick={() => onSelectId?.(rechnung.ersatzrechnung_id!)} variant="outline" className="font-mono">
+                  {icon(ArrowRight01Icon)} {rechnung.ersatzrechnung_nr ?? `RE #${rechnung.ersatzrechnung_id}`}
+                </Button>
+              )}
+              {rechnung.ersatz_fuer_rechnung_id && (
+                <Button onClick={() => onSelectId?.(rechnung.ersatz_fuer_rechnung_id!)} variant="outline" className="font-mono">
+                  Ersatz für {rechnung.ersatz_fuer_rechnung_nr ?? `RE #${rechnung.ersatz_fuer_rechnung_id}`}
+                </Button>
+              )}
+              {!!rechnung.dokumentenpaket_id && (
+                <Button onClick={() => oeffnePaketVorschau(rechnung.dokumentenpaket_id!)} title="Alle Dokumente des Pakets als ein PDF ansehen und drucken" variant="outline">
+                  {icon(Attachment01Icon)} Paket ansehen
+                </Button>
+              )}
+              {(mailMoeglich || duplizierenMoeglich || uneinbringlichMoeglich) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" loading={mailLaeuft || duplizierenMutation.isPending} aria-label="Weitere Aktionen" title="Weitere Aktionen">
+                      {icon(MoreHorizontalIcon)}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-52">
+                    {mailMoeglich && (
+                      <DropdownMenuItem onSelect={handleMail} disabled={mailLaeuft}>
+                        {icon(Mail01Icon)} {mailText}
+                      </DropdownMenuItem>
+                    )}
+                    {duplizierenMoeglich && (
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger title="Neue Rechnung nach dem Muster dieser anlegen (Datum heute)">
+                          {icon(Copy01Icon)} Duplizieren
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent>
+                          <DropdownMenuItem onSelect={() => duplizierenMutation.mutate(true)}>Mit Positionen</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => duplizierenMutation.mutate(false)}>Ohne Positionen</DropdownMenuItem>
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                    )}
+                    {uneinbringlichMoeglich && (
+                      <>
+                        {(mailMoeglich || duplizierenMoeglich) && <DropdownMenuSeparator />}
+                        <DropdownMenuItem onSelect={() => setZeigForderungsausfall(true)}>
+                          {icon(Alert02Icon)} Uneinbringlich ausbuchen
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              {rechnung.zahlungsstatus === 'uneinbringlich' && rechnung.dokument_typ !== 'Lieferschein' && (
+                <span className="text-xs text-muted-foreground italic">Uneinbringlich ausgebucht</span>
+              )}
+              {rechnung.storniert && (
+                <span className="text-xs text-muted-foreground italic">Storniert</span>
+              )}
+            </div>
+          )
+        })()}
 
         {fehler && (
           <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-xl px-4 py-2.5 text-sm text-red-700 dark:text-red-300 flex items-center justify-between">
             <span>{fehler}</span>
-            <button onClick={() => setFehler(null)} className="text-red-400 hover:text-red-600 dark:text-red-500 dark:hover:text-red-300">×</button>
+            <Button onClick={() => setFehler(null)} variant="ghost-muted" size="icon-xs" aria-label="Fehlermeldung schließen">×</Button>
           </div>
         )}
 
@@ -1944,12 +1942,12 @@ function RechnungDetail({
                   ? 'Über dein Standard-Mailprogramm lassen sich keine Anhänge übergeben. Mit SMTP oder Thunderbird gehen PDF und Dokumentenpaket automatisch mit.'
                   : 'Mit SMTP-Versand werden PDF und Dokumentenpakete automatisch als Anhang beigefügt.'}
               </p>
-              <button onClick={() => { setZeigSmtpHinweis(false); navigate('/unternehmen?tab=email') }}
-                className="mt-2 text-xs text-blue-600 dark:text-blue-400 underline hover:no-underline">
+              <Button onClick={() => { setZeigSmtpHinweis(false); navigate('/unternehmen?tab=email') }}
+                variant="link" size="xs" className="mt-2 h-auto p-0 underline">
                 Jetzt einrichten →
-              </button>
+              </Button>
             </div>
-            <button onClick={() => setZeigSmtpHinweis(false)} className="text-blue-400 hover:text-blue-600 dark:text-blue-500 dark:hover:text-blue-300 text-sm leading-none">✕</button>
+            <Button onClick={() => setZeigSmtpHinweis(false)} variant="ghost-muted" size="icon-xs" aria-label="Hinweis schließen">✕</Button>
           </div>
         )}
 
@@ -1974,19 +1972,18 @@ function RechnungDetail({
               autoFocus
               onKeyDown={(e) => e.key === 'Enter' && handleMail()}
             />
-            <button
+            <Button
               onClick={handleMail}
               disabled={!mailAdresse.trim()}
-              className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
             >
               Öffnen
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={() => { setZeigMailEingabe(false); setMailAdresse('') }}
-              className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+              variant="outline"
             >
               Abbrechen
-            </button>
+            </Button>
           </div>
         )}
 
@@ -1997,7 +1994,7 @@ function RechnungDetail({
             <span className="flex-1">
               PDF wurde gespeichert. Bitte die Datei als Anhang in dein E-Mail-Programm einfügen.
             </span>
-            <button onClick={() => setPdfHinweis(false)} className="text-blue-400 hover:text-blue-600 dark:text-blue-500 dark:hover:text-blue-300 shrink-0">×</button>
+            <Button onClick={() => setPdfHinweis(false)} variant="ghost-muted" size="icon-xs" aria-label="Hinweis schließen" className="shrink-0">×</Button>
           </div>
         )}
 
@@ -2014,18 +2011,15 @@ function RechnungDetail({
             )}
             <div className="flex flex-wrap gap-1.5">
               {STORNO_GRUENDE.map(g => (
-                <button
+                <Button
                   key={g}
                   type="button"
                   onClick={() => { setStornoGrund(g); setStornoSonstiges('') }}
-                  className={`px-2.5 py-1 rounded-lg text-xs border transition-colors ${
-                    stornoGrund === g
-                      ? 'bg-red-600 text-white border-red-600'
-                      : 'border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900'
-                  }`}
+                  variant={stornoGrund === g ? 'default' : 'outline'}
+                  size="xs"
                 >
                   {g}
-                </button>
+                </Button>
               ))}
             </div>
             {stornoGrund === 'Sonstiges…' && (
@@ -2039,19 +2033,19 @@ function RechnungDetail({
               />
             )}
             <div className="flex gap-2 pt-0.5">
-              <button
+              <Button
                 onClick={handleStornoSubmit}
                 disabled={stornoMutation.isPending || !stornoGrund || (stornoGrund === 'Sonstiges…' && !stornoSonstiges.trim())}
-                className="px-3 py-1.5 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                variant="destructive"
               >
                 {stornoMutation.isPending ? '…' : 'Stornieren'}
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={() => { setZeigStornoEingabe(false); setStornoGrund(null); setStornoSonstiges('') }}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+                variant="outline"
               >
                 Abbrechen
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -2075,19 +2069,19 @@ function RechnungDetail({
               </p>
             )}
             <div className="flex gap-2 pt-0.5">
-              <button
+              <Button
                 onClick={() => forderungsausfallMutation.mutate()}
                 disabled={forderungsausfallMutation.isPending}
-                className="px-3 py-1.5 bg-slate-600 dark:bg-slate-500 text-white rounded-lg text-sm hover:bg-slate-700 dark:hover:bg-slate-400 disabled:opacity-40"
+                variant="secondary"
               >
                 {forderungsausfallMutation.isPending ? '…' : 'Ausbuchen bestätigen'}
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={() => setZeigForderungsausfall(false)}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+                variant="outline"
               >
                 Abbrechen
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -2102,7 +2096,7 @@ function RechnungDetail({
               📝 <strong>Entwurf</strong>
               <InfoTooltip text="Entwürfe sind noch nicht rechtsverbindlich und können bearbeitet oder gelöscht werden. Erst nach dem Finalisieren erhält die Rechnung ihre offizielle Nummer – danach ist keine Bearbeitung mehr möglich. Entwürfe können nicht kassiert werden." />
             </span>
-            <button
+            <Button
               onClick={async () => {
                 const kategorieFehlt = rechnung.typ === 'eingang' && !rechnung.kategorie_id &&
                   !rechnung.positionen.every((p) => p.kategorie_id != null)
@@ -2125,15 +2119,16 @@ function RechnungDetail({
                 finalisiereMutation.mutate(datumHeute)
               }}
               disabled={finalisiereMutation.isPending}
-              className="px-3 py-1 text-xs font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50 shrink-0"
+              size="sm"
+              className="shrink-0"
             >
               {finalisiereMutation.isPending ? '…' : 'Finalisieren'}
-            </button>
+            </Button>
           </div>
         )}
 
         {/* Stammdaten */}
-        <div className="space-y-2 text-sm">
+        <InstrumentModule variant="table-compact" eyebrow="Details" bodyClassName="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-slate-500 dark:text-slate-400">Partner</span>
             <span className="text-right font-medium text-slate-800 dark:text-slate-100">
@@ -2170,15 +2165,7 @@ function RechnungDetail({
           )}
           <div className="flex justify-between">
             <span className="text-slate-500 dark:text-slate-400">Status</span>
-            {rechnung.storniert
-              ? <span className="text-xs px-2 py-0.5 rounded border bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-700 dark:text-slate-400 dark:border-slate-600">Storniert</span>
-              : rechnung.ist_entwurf
-                ? <span className="text-xs px-2 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">Entwurf</span>
-                : rechnung.dokument_typ === 'Lieferschein'
-                  ? <LieferscheinStatusBadge r={rechnung} />
-                  : rechnung.dokument_typ === 'Abschlagsrechnung' && rechnung.verrechnet_in_rechnung_id
-                    ? <span className="text-xs px-2 py-0.5 rounded border bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800" title={`Verrechnet in ${rechnung.verrechnet_in_rechnung_nr ?? ''}`}>Verrechnet</span>
-                    : <StatusBadge status={rechnung.zahlungsstatus as 'offen' | 'teilweise' | 'bezahlt' | 'uneinbringlich'} />}
+            <RechnungStatusBadge r={rechnung} />
           </div>
           {rechnung.ausgegeben_am && !rechnung.ist_entwurf && (
             <div className="flex justify-between">
@@ -2203,9 +2190,9 @@ function RechnungDetail({
             <div className="flex justify-between">
               <span className="text-slate-500 dark:text-slate-400">E-Rechnung</span>
               <span className="flex items-center gap-2">
-                <button type="button" onClick={() => _openEInvoiceAnsicht(`/rechnungen/${rechnung.id}/xrechnung/ansicht`)}
+                <Button type="button" onClick={() => _openEInvoiceAnsicht(`/rechnungen/${rechnung.id}/xrechnung/ansicht`)}
                   title="Zeigt lesbar an, was in den E-Rechnungsdaten (XML) dieser Rechnung steht"
-                  className="text-xs text-violet-700 dark:text-violet-300 hover:underline">Daten ansehen</button>
+                  variant="link" size="xs" className="h-auto p-0">Daten ansehen</Button>
                 <span className="text-xs px-2 py-0.5 rounded border bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950 dark:text-violet-300 dark:border-violet-800">ZUGFeRD ✓</span>
               </span>
             </div>
@@ -2215,18 +2202,18 @@ function RechnungDetail({
             && (rechnung.dokument_typ === 'Rechnung' || rechnung.dokument_typ === 'Abschlagsrechnung') && (
             <div className="flex justify-between items-center gap-2">
               <span className="text-slate-500 dark:text-slate-400">E-Rechnung</span>
-              <button type="button"
+              <Button type="button"
                 onClick={async () => {
                   try { await speichereXRechnung(rechnung.id, rechnung.rechnungsnummer); qc.invalidateQueries({ queryKey: ['rechnungen'] }) }
                   catch (e) { setFehler(e instanceof Error ? e.message : 'XRechnung konnte nicht erzeugt werden') }
                 }}
                 title="XRechnung (XML) speichern – zum Hochladen ins Rechnungsportal des Auftraggebers. Die PDF ist nur eine Sichtkopie."
-                className="text-xs px-2 py-0.5 rounded border bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100 dark:bg-violet-950 dark:text-violet-300 dark:border-violet-800 dark:hover:bg-violet-900">
+                variant="outline" size="xs">
                 ⬇ XRechnung (XML)
-              </button>
-              <button type="button" onClick={() => _openEInvoiceAnsicht(`/rechnungen/${rechnung.id}/xrechnung/ansicht`)}
+              </Button>
+              <Button type="button" onClick={() => _openEInvoiceAnsicht(`/rechnungen/${rechnung.id}/xrechnung/ansicht`)}
                 title="Zeigt lesbar an, was in der XRechnung steht"
-                className="text-xs text-violet-700 dark:text-violet-300 hover:underline">Ansehen</button>
+                variant="link" size="xs" className="h-auto p-0">Ansehen</Button>
             </div>
           )}
           {rechnung.storniert && rechnung.storno_datum && (
@@ -2253,13 +2240,12 @@ function RechnungDetail({
               <span className="text-amber-700 dark:text-amber-400 text-xs font-medium">{rechnung.gutschrift_zu_rechnung_nr}</span>
             </div>
           )}
-        </div>
+        </InstrumentModule>
 
         {/* Positionen */}
         {rechnung.positionen.length > 0 && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">Positionen</p>
-            <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+          <InstrumentModule variant="table-compact" eyebrow="Positionen" readout={`${rechnung.positionen.length} Position${rechnung.positionen.length !== 1 ? 'en' : ''}`} bodyClassName="overflow-hidden p-0">
+            <div>
               <table className="w-full text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-900">
                   <tr>
@@ -2458,15 +2444,15 @@ function RechnungDetail({
                 })()}
               </table>
             </div>
-          </div>
+          </InstrumentModule>
         )}
 
         {/* Zahlungsstatus */}
-        {rechnung.dokument_typ !== 'Lieferschein' && <div>
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2 flex items-center gap-1">
-            Zahlung
-            <InfoTooltip text="Offen: noch keine Zahlung eingegangen. Teilweise: mindestens eine Teilzahlung verbucht. Bezahlt: Rechnungsbetrag vollständig beglichen. Zahlungen werden automatisch als Journaleinträge gespeichert." />
-          </p>
+        {rechnung.dokument_typ !== 'Lieferschein' && <InstrumentModule
+          variant="table-compact"
+          eyebrow="Zahlung"
+          hint="Offen: noch keine Zahlung eingegangen. Teilweise: mindestens eine Teilzahlung verbucht. Bezahlt: Rechnungsbetrag vollständig beglichen. Zahlungen werden automatisch als Journaleinträge gespeichert."
+        >
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-slate-500 dark:text-slate-400">Bezahlt</span>
@@ -2489,7 +2475,7 @@ function RechnungDetail({
               <span>{formatEuro(rechnung.brutto_gesamt)}</span>
             </div>
           </div>
-        </div>}
+        </InstrumentModule>}
 
         {/* Mahnungen */}
         {rechnung.typ === 'ausgang' && rechnung.dokument_typ !== 'Lieferschein' && !rechnung.ist_entwurf && (
@@ -2512,13 +2498,14 @@ function RechnungDetail({
                     </p>
                     {f.notiz && <p className="text-[10px] text-blue-600 dark:text-blue-400 truncate">{f.notiz}</p>}
                   </div>
-                  <button
+                  <Button
                     onClick={() => verrechneMut.mutate(f.id)}
                     disabled={verrechneMut.isPending}
-                    className="shrink-0 px-2.5 py-1 text-xs font-medium bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-40 transition-colors"
+                    size="xs"
+                    className="shrink-0"
                   >
                     {verrechneMut.isPending ? '…' : 'Verrechnen'}
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -2537,13 +2524,14 @@ function RechnungDetail({
                       {z.rechnungsnummer}: {formatEuro(zRest)} offen
                     </p>
                   </div>
-                  <button
+                  <Button
                     onClick={() => gutschriftVerrechnenMut.mutate(z.id)}
                     disabled={gutschriftVerrechnenMut.isPending}
-                    className="shrink-0 px-2.5 py-1 text-xs font-medium bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-40 transition-colors"
+                    size="xs"
+                    className="shrink-0"
                   >
                     {gutschriftVerrechnenMut.isPending ? '…' : 'Mit dieser Rechnung verrechnen'}
-                  </button>
+                  </Button>
                 </div>
               )
             })}
@@ -2552,10 +2540,7 @@ function RechnungDetail({
 
         {/* Verknüpfte Zahlungen */}
         {rechnung.zahlungen_kette.length > 0 && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">
-              Verknüpfte Journalbuchungen
-            </p>
+          <InstrumentModule variant="table-compact" eyebrow="Verknüpfte Journalbuchungen">
             <div className="space-y-1">
               {(() => {
                 // Buchungen anderer Dokumente der Ersatzrechnungs-Kette (rechnung_id
@@ -2580,13 +2565,15 @@ function RechnungDetail({
                             {parseFloat(z.brutto_betrag) < 0 ? '−' : (z.art === 'Ausgabe' ? '−' : '+')}{formatEuro(Math.abs(parseFloat(z.brutto_betrag)))}
                           </span>
                           {istKorrigierbar(z) && (
-                            <button
+                            <Button
                               onClick={() => { setKorrigiereZahlungId(z.id); setKorrigiereDatum(z.datum); setKorrigiereBetrag(String(Math.abs(parseFloat(z.brutto_betrag)))); setKorrigiereZahlungsart(z.zahlungsart) }}
                               title="Zahlung korrigieren (Datum/Betrag/Zahlungsart)"
-                              className="text-slate-400 hover:text-blue-600"
+                              aria-label="Zahlung korrigieren"
+                              variant="ghost-muted"
+                              size="icon-xs"
                             >
                               <span className="material-symbols-outlined text-base">edit</span>
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -2608,7 +2595,7 @@ function RechnungDetail({
                             className="w-24 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
                           />
                           {['Bar', 'Karte', 'Bank', 'PayPal', 'Privat'].includes(z.zahlungsart) && (
-                            <select
+                            <SelectFeld
                               value={korrigiereZahlungsart}
                               onChange={(e) => setKorrigiereZahlungsart(e.target.value)}
                               aria-label="Zahlungsart"
@@ -2620,9 +2607,9 @@ function RechnungDetail({
                               <option value="Bank">Bank</option>
                               <option value="PayPal">PayPal</option>
                               {z.art === 'Ausgabe' && <option value="Privat">Privat bezahlt</option>}
-                            </select>
+                            </SelectFeld>
                           )}
-                          <button
+                          <Button
                             onClick={() => {
                               // Issue #567-Folgefund: 0 € = Zahlung zurücknehmen (nur Storno)
                               if (parseFloat(korrigiereBetrag.replace(',', '.')) === 0
@@ -2630,16 +2617,17 @@ function RechnungDetail({
                               korrigiereZahlungMutation.mutate()
                             }}
                             disabled={korrigiereZahlungMutation.isPending}
-                            className="bg-blue-600 text-white rounded-lg px-3 py-1 text-xs font-medium hover:bg-blue-700 disabled:opacity-50"
+                            size="sm"
                           >
                             Speichern
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             onClick={() => setKorrigiereZahlungId(null)}
-                            className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                            variant="ghost-muted"
+                            size="sm"
                           >
                             Abbrechen
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -2703,54 +2691,34 @@ function RechnungDetail({
                 })
               })()}
             </div>
-          </div>
+          </InstrumentModule>
         )}
 
-        {rechnung.typ === 'eingang' && rechnung.externe_belegnr && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Belegnr. Lieferant</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2">{rechnung.externe_belegnr}</p>
-          </div>
-        )}
-
-        {rechnung.typ === 'ausgang' && rechnung.kunden_bestellnummer && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Bestellnummer Kunde</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2">{rechnung.kunden_bestellnummer}</p>
-          </div>
-        )}
-
-        {rechnung.einleitungstext && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Einleitungstext</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2 whitespace-pre-wrap">{rechnung.einleitungstext}</p>
-          </div>
-        )}
-
-        {rechnung.bemerkung_erechnung && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Bemerkung E-Rechnung (BT-22)</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2 whitespace-pre-wrap">{rechnung.bemerkung_erechnung}</p>
-          </div>
-        )}
-
-        {rechnung.schlusstext && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Schlusstext</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2 whitespace-pre-wrap">{rechnung.schlusstext}</p>
-          </div>
-        )}
-
-        {rechnung.notizen && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Notizen</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2">{rechnung.notizen}</p>
-          </div>
-        )}
+        {/* Weitere Angaben */}
+        {(() => {
+          const angaben: { label: string; wert: string; mehrzeilig?: boolean }[] = [
+            ...(rechnung.typ === 'eingang' && rechnung.externe_belegnr ? [{ label: 'Belegnr. Lieferant', wert: rechnung.externe_belegnr }] : []),
+            ...(rechnung.typ === 'ausgang' && rechnung.kunden_bestellnummer ? [{ label: 'Bestellnummer Kunde', wert: rechnung.kunden_bestellnummer }] : []),
+            ...(rechnung.einleitungstext ? [{ label: 'Einleitungstext', wert: rechnung.einleitungstext, mehrzeilig: true }] : []),
+            ...(rechnung.bemerkung_erechnung ? [{ label: 'Bemerkung E-Rechnung (BT-22)', wert: rechnung.bemerkung_erechnung, mehrzeilig: true }] : []),
+            ...(rechnung.schlusstext ? [{ label: 'Schlusstext', wert: rechnung.schlusstext, mehrzeilig: true }] : []),
+            ...(rechnung.notizen ? [{ label: 'Notizen', wert: rechnung.notizen }] : []),
+          ]
+          if (angaben.length === 0) return null
+          return (
+            <InstrumentModule variant="table-compact" eyebrow="Weitere Angaben" bodyClassName="space-y-3">
+              {angaben.map((x) => (
+                <div key={x.label}>
+                  <p className="mb-0.5 text-xs text-muted-foreground">{x.label}</p>
+                  <p className={cn('text-sm text-foreground', x.mehrzeilig && 'whitespace-pre-wrap')}>{x.wert}</p>
+                </div>
+              ))}
+            </InstrumentModule>
+          )
+        })()}
 
         {/* Beleg-Anhang – Eingangsrechnungen sowie importierte/extern erstellte Ausgangsrechnungen (Original) */}
-        {(rechnung.typ === 'eingang' || !!rechnung.import_quelle) && <div>
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">Beleg</p>
+        {(rechnung.typ === 'eingang' || !!rechnung.import_quelle) && <InstrumentModule variant="table-compact" eyebrow="Beleg">
           {rechnung.beleg ? (
             <div className="bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -2767,24 +2735,27 @@ function RechnungDetail({
                     {rechnung.beleg.hochgeladen_am.slice(0, 10)}
                   </span>
                   {istXmlDatei(rechnung.beleg.mime_type, rechnung.beleg.original_name) && (
-                    <button onClick={() => _openEInvoiceAnsicht(`/rechnungen/${rechnung.id}/beleg/ansicht`)}
-                      className="ml-2 text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                    <Button onClick={() => _openEInvoiceAnsicht(`/rechnungen/${rechnung.id}/beleg/ansicht`)}
+                      variant="link" size="xs" className="ml-2 h-auto p-0">
                       🧾 Lesbar anzeigen
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {/* Issue #575: nach dem Finalisieren ist der Beleg festgeschrieben (GoBD) */}
                 {belegFestgeschrieben ? (
                   <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400" title="Festgeschrieben – Korrekturen über ein Storno">🔒</span>
                 ) : (
-                  <button
+                  <Button
                     onClick={() => belegDeleteMutation.mutate()}
                     disabled={belegDeleteMutation.isPending}
-                    className="shrink-0 text-xs text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Beleg entfernen"
+                    className="shrink-0 text-destructive"
                     title="Beleg entfernen"
                   >
                     🗑
-                  </button>
+                  </Button>
                 )}
               </div>
               {belegFestgeschrieben && (
@@ -2802,13 +2773,15 @@ function RechnungDetail({
                 </p>
               )}
               {rechnung.beleg.pdfa_verfuegbar && (
-                <button
+                <Button
                   onClick={_openBelegPdfa}
-                  className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline"
+                  variant="link"
+                  size="xs"
+                  className="h-auto p-0"
                   title="GoBD-konforme PDF/A-3-Version öffnen"
                 >
                   ✓ PDF/A-3 (GoBD-Archiv)
-                </button>
+                </Button>
               )}
             </div>
           ) : (
@@ -2831,25 +2804,27 @@ function RechnungDetail({
           {belegFehler && (
             <p className="text-xs text-red-600 dark:text-red-400 mt-1">{belegFehler}</p>
           )}
-        </div>}
+        </InstrumentModule>}
 
         {/* ZUGFeRD-Anhänge – rechnungsbegleitende Dokumente, nur bei Entwürfen (Issue #383) */}
-        {zeigZugferdAnhaenge && <div>
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">ZUGFeRD-Anhänge</p>
+        {zeigZugferdAnhaenge && <InstrumentModule variant="table-compact" eyebrow="ZUGFeRD-Anhänge">
           <div className="space-y-1.5">
             {zugferdAnhaenge.map((a) => (
               <div key={a.id} className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2">
                 <span className="text-sm text-slate-600 dark:text-slate-300 truncate" title={a.beleg.original_name}>
                   📎 {a.beleg.original_name}
                 </span>
-                <button
+                <Button
                   onClick={() => zugferdAnhangDeleteMutation.mutate(a.id)}
                   disabled={zugferdAnhangDeleteMutation.isPending}
-                  className="shrink-0 text-xs text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Anhang entfernen"
+                  className="shrink-0 text-destructive"
                   title="Anhang entfernen"
                 >
                   🗑
-                </button>
+                </Button>
               </div>
             ))}
             <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2.5 border border-dashed border-slate-300 dark:border-slate-600 hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
@@ -2871,37 +2846,42 @@ function RechnungDetail({
           {zugferdAnhangFehler && (
             <p className="text-xs text-red-600 dark:text-red-400 mt-1">{zugferdAnhangFehler}</p>
           )}
-        </div>}
+        </InstrumentModule>}
       </div>
 
       {/* Aktionen */}
-      <div className="p-5 border-t border-slate-100 dark:border-slate-700 space-y-2">
+      <div className="p-5 border-t border-border space-y-2">
         {hatZahlungsoption && (
-          <button
+          <Button
             onClick={() => setZahlungsDialog(true)}
-            className="w-full py-2.5 text-sm font-medium bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors"
+            size="lg"
+            className="w-full"
           >
             {rechnung.dokument_typ === 'Gutschrift' ? 'Rückerstattung buchen'
               : Math.abs(restbetrag) <= 0.004 ? 'Mahngebühr/Zinsen nachbuchen'
               : rechnung.typ === 'ausgang' ? 'Zahlung kassieren' : 'Zahlung buchen'}
             {rechnung.zahlungsstatus === 'teilweise' && ` (Restbetrag ${formatEuro(Math.abs(restbetrag))})`}
             {Math.abs(restbetrag) <= 0.004 && offeneMahngebuehr > 0.004 && ` (${formatEuro(offeneMahngebuehr)} offen)`}
-          </button>
+          </Button>
         )}
         {rechnung.ist_entwurf && (
           <>
-            <button
+            <Button
               onClick={onEdit}
-              className="w-full py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-300 transition-colors"
+              variant="outline"
+              size="lg"
+              className="w-full"
             >
               Bearbeiten
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={onDelete}
-              className="w-full py-2 text-sm text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-xl hover:bg-red-50 dark:hover:bg-red-950 transition-colors"
+              variant="destructive"
+              size="lg"
+              className="w-full"
             >
               Entwurf löschen
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -2946,20 +2926,23 @@ function EinheitZelle({ value, onChange }: { value: string; onChange: (v: string
           className="w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 min-w-0"
           placeholder="Einheit"
         />
-        <button
+        <Button
           type="button"
           title="Zur Liste zurück"
           onClick={() => { setFreitext(false); onChange('Stück') }}
-          className="text-slate-300 hover:text-slate-500 shrink-0 leading-none"
+          aria-label="Zur Liste zurück"
+          variant="ghost-muted"
+          size="icon-xs"
+          className="shrink-0"
         >
           ↩
-        </button>
+        </Button>
       </div>
     )
   }
 
   return (
-    <select
+    <SelectFeld
       value={value}
       onChange={(e) => {
         if (e.target.value === '__freitext__') {
@@ -2973,7 +2956,7 @@ function EinheitZelle({ value, onChange }: { value: string; onChange: (v: string
     >
       {EINHEITEN.map((e) => <option key={e} value={e}>{e}</option>)}
       <option value="__freitext__">Freitext…</option>
-    </select>
+    </SelectFeld>
   )
 }
 
@@ -3028,12 +3011,13 @@ function RechnungForm({
   prefillFromAnalyse?: AnalyseErgebnis
   initialDokumentTyp?: 'Lieferschein' | 'Abschlagsrechnung'
   vorKundeId?: string
-  onSave: (data: RechnungCreate) => void
+  onSave: (data: RechnungCreate) => void | Promise<unknown>
   onCancel: () => void
 }) {
   const pf = prefillFromAnalyse?.felder
   const pfRing = (key: string) => pf?.konfidenz?.[key] === 'warnung' ? 'ring-2 ring-amber-400 rounded-lg' : ''
   const [zeigeValidierung, setZeigeValidierung] = useState(false)
+  const [entwurfLaeuft, setEntwurfLaeuft] = useState(false)
   const fehlerRing = (fehlt: boolean) => (zeigeValidierung && fehlt) ? 'ring-2 ring-red-500 rounded-lg' : ''
   const formatLabel: Record<string, string> = {
     zugferd: 'ZUGFeRD', xrechnung: 'XRechnung', pdf: 'PDF', unbekannt: 'Unbekannt', xml: 'XML',
@@ -3854,17 +3838,16 @@ const kundeIdNum = partnerId ? parseInt(partnerId) : null
   const partnerFehlt = !partnerId && !partnerFreitext.trim()
   const positionenFehlen = positionen.every((p) => !p.beschreibung.trim())
 
-  async function handleSubmit(e: React.FormEvent, istEntwurf: boolean) {
-    e.preventDefault()
+  async function absenden(istEntwurf: boolean): Promise<boolean> {
     if (partnerFehlt || positionenFehlen) {
       setZeigeValidierung(true)
-      return
+      return false
     }
     if (!istEntwurf && typ === 'eingang' && !kategorieId &&
         positionen.some((p) => p.beschreibung.trim() && !p.kategorie_id)) {
       if (!window.confirm(
         'Für mindestens eine Position ist keine Kategorie gesetzt. Die Vorsteuer wird bereits mit dem Rechnungsdatum geltend gemacht und braucht dafür eine Kategorie – ohne sie taucht diese Rechnung nicht in der UStVA auf, und eine finalisierte Rechnung lässt sich nachträglich nicht mehr ändern.\n\nTrotzdem jetzt finalisieren?'
-      )) return
+      )) return false
     }
     // §14 Abs. 4 UStG: Steuernummer ODER USt-IdNr. ist Pflichtangabe auf einer Ausgangsrechnung
     // (Issue #376 – bewusst kein Pflichtfeld im Setup, da das bei Neugründung Wochen dauern kann).
@@ -3872,7 +3855,7 @@ const kundeIdNum = partnerId ? parseInt(partnerId) : null
         !unternehmen?.steuernummer?.trim() && !unternehmen?.ust_idnr?.trim()) {
       if (!window.confirm(
         'Weder Steuernummer noch USt-IdNr. sind in den Unternehmensdaten hinterlegt. Beides zusammen ist eine Pflichtangabe auf Rechnungen (§14 Abs. 4 UStG) – ohne sie ist die Rechnung formal unvollständig und dem Kunden droht im Zweifel der Vorsteuerabzug verwehrt zu werden, bis eine berichtigte Fassung vorliegt.\n\nTrotzdem jetzt finalisieren?'
-      )) return
+      )) return false
     }
     const daten = buildData(istEntwurf)
     // Issue #485: älteres Rechnungsdatum beim Finalisieren auf heute setzen (nur auf Nachfrage)
@@ -3880,1213 +3863,1132 @@ const kundeIdNum = partnerId ? parseInt(partnerId) : null
       dokumentTyp !== 'Lieferschein'
       ? await frageDatum(datum, leistungZeitraum ? leistungBis : null)
       : false
-    if (datumHeute === null) return
+    if (datumHeute === null) return false
     if (datumHeute) {
       const heute = heuteIso()
       if (daten.faellig_am) daten.faellig_am = verschiebeIso(daten.faellig_am, datum, heute)
       daten.datum = heute
     }
-    onSave(daten)
+    await onSave(daten)
+    return true
   }
 
+  const zeigeEuSonderfall = typ === 'ausgang' && !istKleinunternehmer && (kundeEuFaehig || istReverseCharge || istEuLieferung)
+  const zeigeDrittlandSonderfall = typ === 'ausgang' && !istKleinunternehmer && (kundeDrittlandFaehig || istDrittlandLeistung)
+  const zeigeAusfuhrSonderfall = typ === 'ausgang' && !istKleinunternehmer && (kundeAusfuhrFaehig || istAusfuhrlieferung)
+  const zeigeSteuerfrei4 = typ === 'ausgang' && dokumentTyp !== 'Lieferschein' && (!!befreiung4 || steuerfrei4)
+  const zeigeSonderfaelle = zeigeEuSonderfall || zeigeDrittlandSonderfall || zeigeAusfuhrSonderfall || zeigeSteuerfrei4
+  const zeigeKonditionen = dokumentTyp !== 'Lieferschein' || zeigeSonderfaelle
+  const zeigeWeiteres = typ === 'ausgang'
+  const lagerWarnungen = typ === 'eingang' ? [] : positionen.filter(p =>
+    p.art_lager_aktiv && p.art_minusbestand_erlaubt === false &&
+    parseFloat(p.menge || '1') > parseFloat(p.art_bestand || '0')
+  )
+  const finalisierenGesperrt = lagerWarnungen.length > 0
+  const finalisierenLabel = initial ? 'Zum Speichern & Finalisieren schieben' : 'Zum Finalisieren schieben'
+
   return (
-    <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
+    <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
       {datumDialog}
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       {/* Import-Warnungen */}
       {prefillFromAnalyse && prefillFromAnalyse.warnungen.some(w => w === 'TESSERACT_FEHLT') && (
         <OcrInstallHinweis />
       )}
       {prefillFromAnalyse && prefillFromAnalyse.warnungen.filter(w => w !== 'TESSERACT_FEHLT').length > 0 && (
-        <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-4 py-3 space-y-1">
-          <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 mb-1">
-            Hinweise aus dem Import ({formatLabel[prefillFromAnalyse.format] ?? prefillFromAnalyse.format}):
-          </p>
-          {prefillFromAnalyse.warnungen.filter(w => w !== 'TESSERACT_FEHLT').map((w, i) => (
-            <p key={i} className="text-xs text-amber-700 dark:text-amber-300">⚠️ {w}</p>
-          ))}
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-            {dokumentTyp === 'Lieferschein' ? 'Lieferscheinnummer' : 'Rechnungsnummer'} <span className="text-slate-400 dark:text-slate-500 font-normal">(leer = auto)</span>
-          </label>
-          <input
-            type="text"
-            value={rechnungsnummer}
-            onChange={(e) => setRechnungsnummer(e.target.value)}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-            placeholder="wird beim Finalisieren automatisch vergeben"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Rechnungsdatum *</label>
-          <div className={pfRing('datum')}>
-            <DateInput
-              required
-              value={datum}
-              onChange={setDatum}
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className={leistungZeitraum ? 'col-span-2' : ''}>
-          <div className="flex items-center justify-between mb-1">
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-              {leistungZeitraum ? 'Leistungszeitraum' : 'Leistungsdatum'}
-              {!leistungManuell && !leistungZeitraum && <span className="text-slate-400 dark:text-slate-500 font-normal ml-1">(= Rechnungsdatum)</span>}
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                setLeistungZeitraum((v) => !v)
-                if (leistungZeitraum) setLeistungBis('')
-              }}
-              className="text-xs text-blue-500 hover:text-blue-700 dark:text-blue-400"
-            >
-              {leistungZeitraum ? '← Einzeldatum' : 'Zeitraum →'}
-            </button>
-          </div>
-          {leistungZeitraum ? (
-            <div className="flex items-center gap-2">
-              <DateInput
-                value={leistungVon}
-                onChange={(v) => { if (v) { setLeistungVon(v); setLeistungManuell(true) } }}
-                className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-              />
-              <span className="text-slate-400 dark:text-slate-500 text-sm">–</span>
-              <DateInput
-                value={leistungBis}
-                min={leistungVon}
-                onChange={setLeistungBis}
-                className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-              />
-            </div>
-          ) : (
-            <DateInput
-              value={leistungVon}
-              onChange={(v) => {
-                if (v) {
-                  setLeistungVon(v)
-                  setLeistungManuell(v !== datum)
-                }
-              }}
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-            />
-          )}
-        </div>
-        {!leistungZeitraum && <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Fällig bis</label>
-          <div className={pfRing('faellig_am')}>
-            <DateInput
-              value={faelligAm}
-              min={datum}
-              onChange={setFaelligAm}
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-            />
-          </div>
-        </div>}
-      </div>
-      {leistungZeitraum && (
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Fällig bis</label>
-          <div className={pfRing('faellig_am')}>
-            <DateInput
-              value={faelligAm}
-              min={datum}
-              onChange={setFaelligAm}
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Rechnungsrabatt */}
-      {dokumentTyp !== 'Lieferschein' && (
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
-              Rechnungsrabatt{' '}<span className="text-slate-400 dark:text-slate-500 font-normal">(optional, auf Gesamtbetrag)</span>
-            </label>
-            <div className="flex rounded-md overflow-hidden border border-slate-300 dark:border-slate-600 text-xs">
-              <button
-                type="button"
-                onClick={() => { setRechnungRabattModus('prozent'); setRechnungRabatt('') }}
-                className={`px-2 py-1 ${rechnungRabattModus === 'prozent' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600'}`}
-              >%</button>
-              <button
-                type="button"
-                onClick={() => { setRechnungRabattModus('betrag'); setRechnungRabatt('') }}
-                className={`px-2 py-1 border-l border-slate-300 dark:border-slate-600 ${rechnungRabattModus === 'betrag' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600'}`}
-              >€</button>
-            </div>
-          </div>
-          <input
-            type="number"
-            min="0"
-            max={rechnungRabattModus === 'prozent' ? 100 : undefined}
-            step={rechnungRabattModus === 'prozent' ? 0.5 : 0.01}
-            value={rechnungRabatt}
-            onChange={(e) => setRechnungRabatt(e.target.value)}
-            placeholder={rechnungRabattModus === 'prozent' ? 'z. B. 5' : 'z. B. 50,00'}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-          />
-        </div>
-      )}
-
-      {/* Skonto – Ausgangs- und Eingangsrechnungen (Issue #343-Folgefund: Skonto war im
-          Zahlungsdialog nur für Ausgangsrechnungen verfügbar, obwohl das Backend eigene
-          "Erhaltene Skonti"-Konten für Eingangsrechnungen längst unterstützt) */}
-      {dokumentTyp !== 'Lieferschein' && (
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-              Skonto %{' '}<span className="text-slate-400 dark:text-slate-500 font-normal">(optional)</span>
-            </label>
-            <input
-              type="number"
-              min="0"
-              max="100"
-              step="0.5"
-              value={skontoProzent}
-              onChange={(e) => setSkontoProzent(e.target.value)}
-              placeholder="z. B. 2"
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-              Skonto-Frist{' '}<span className="text-slate-400 dark:text-slate-500 font-normal">(Tage)</span>
-            </label>
-            <input
-              type="number"
-              min="1"
-              max="365"
-              step="1"
-              value={skontoTage}
-              onChange={(e) => setSkontoTage(e.target.value)}
-              placeholder="z. B. 7"
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-            />
-          </div>
-        </div>
-      )}
-
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-          {typ === 'ausgang' ? 'Kunde' : 'Lieferant'}
-        </label>
-        <div className="flex gap-1">
-          <div className={`flex-1 ${pfRing('lieferant_name')} ${fehlerRing(partnerFehlt)}`}>
-            <StammdatenCombobox
-              items={partnerListe.map((p) => ({
-                id: p.id as number,
-                label: p.firmenname ?? [p.vorname, p.nachname].filter(Boolean).join(' '),
-              }))}
-              selectedId={partnerId ? parseInt(partnerId) : null}
-              freitext={partnerFreitext}
-              onChange={(id, text) => {
-                setPartnerId(id != null ? String(id) : '')
-                setPartnerFreitext(text)
-                if (id != null) {
-                  setPartnerStrasse(''); setPartnerHausnummer('')
-                  setPartnerPlz(''); setPartnerOrt(''); setPartnerLand('')
-                }
-              }}
-              placeholder={
-                typ === 'ausgang'
-                  ? 'Kunde suchen oder frei eingeben…'
-                  : 'Lieferant suchen oder frei eingeben…'
-              }
-            />
-          </div>
-          {typ === 'eingang' && (
-            <button
-              type="button"
-              onClick={() => setShowNeuLieferant(true)}
-              title="Neuen Lieferanten anlegen"
-              className="shrink-0 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-base leading-none"
-            >
-              +
-            </button>
-          )}
-          {typ === 'ausgang' && (
-            <button
-              type="button"
-              onClick={() => setShowNeuKunde(true)}
-              title="Neuen Kunden anlegen"
-              className="shrink-0 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-base leading-none"
-            >
-              +
-            </button>
-          )}
-        </div>
-        {zeigeValidierung && partnerFehlt && (
-          <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-            {typ === 'ausgang' ? 'Bitte einen Kunden auswählen oder einen Namen eingeben.' : 'Bitte einen Lieferanten auswählen oder einen Namen eingeben.'}
-          </p>
-        )}
-        {typ === 'ausgang' && ausgewaehlterKundeGesperrt && (
-          <div className="mt-2 flex items-start gap-2 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-lg px-3 py-2 text-xs text-red-700 dark:text-red-300">
-            <span className="shrink-0">🔒</span>
-            <span>
-              Dieser Kunde ist wegen ausstehender Mahnungen gesperrt. Neue Dokumente können erst nach Entsperren (Kundenstamm) angelegt werden.
-            </span>
-          </div>
-        )}
-        {typ === 'ausgang' && ausgewaehlterKundeWarnung && (
-          <div className="mt-2 flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-            <span className="shrink-0">⚠️</span>
-            <span>
-              Dieser Kunde hat ausstehende Mahnungen. Neue Dokumente sind weiterhin möglich, bitte offene Mahnungen prüfen.
-            </span>
-          </div>
-        )}
-        {showNeuLieferant && (
-          <LieferantErstellenModal
-            // Issue #438: Daten aus dem Formular übernehmen (dort ggf. aus dem PDF-Import vorbelegt
-            // und vom Nutzer bereits korrigiert) – nur wenn noch kein Stammdatensatz gewählt ist
-            initial={partnerId ? undefined : {
-              firmenname: partnerFreitext.trim(),
-              strasse: partnerStrasse,
-              hausnummer: partnerHausnummer,
-              plz: partnerPlz,
-              ort: partnerOrt,
-              land: partnerLand,
-              ust_idnr: pf?.lieferant_ust_id,
-              email: pf?.lieferant_email,
-            }}
-            onClose={() => setShowNeuLieferant(false)}
-            onSave={(neu) => {
-              setShowNeuLieferant(false)
-              setPartnerId(String(neu.id ?? ''))
-              setPartnerFreitext(neu.firmenname)
-            }}
-          />
-        )}
-        {showNeuKunde && (
-          <KundeErstellenModal
-            onClose={() => setShowNeuKunde(false)}
-            onSave={(neu) => {
-              setShowNeuKunde(false)
-              setPartnerId(String(neu.id ?? ''))
-              setPartnerFreitext(neu.firmenname ?? [neu.vorname, neu.nachname].filter(Boolean).join(' '))
-            }}
-          />
-        )}
-      </div>
-
-      {typ === 'ausgang' && !istKleinunternehmer && (kundeEuFaehig || istReverseCharge || istEuLieferung) && (
-        <div className="space-y-2">
-          <label className="flex items-start gap-2 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              checked={istReverseCharge}
-              onChange={(e) => {
-                setIstReverseCharge(e.target.checked)
-                if (e.target.checked) { setIstEuLieferung(false); setIstDrittlandLeistung(false); setIstAusfuhrlieferung(false) }
-                setSonderfallManuell(true)
-              }}
-              className="mt-0.5 rounded border-slate-300 dark:border-slate-600"
-            />
-            <span className="text-slate-600 dark:text-slate-300">
-              Innergemeinschaftliche Dienstleistung – Reverse Charge (§13b UStG)
-              <InfoTooltip text="Für Dienstleistungen an Unternehmer mit gültiger USt-IdNr. in einem anderen EU-Land. Die Rechnung wird ohne USt gestellt (Rechnungsbetrag = Nettobetrag), mit Hinweis auf die Steuerschuldnerschaft des Leistungsempfängers. Wird automatisch vorgeschlagen, wenn sowohl du als auch der Kunde eine USt-IdNr. hinterlegt haben, der Kunde in einem EU-Land außer Deutschland sitzt und die Positionen als Dienstleistung erkannt werden." side="bottom" />
-            </span>
-          </label>
-          <label className="flex items-start gap-2 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              checked={istEuLieferung}
-              onChange={(e) => {
-                setIstEuLieferung(e.target.checked)
-                if (e.target.checked) { setIstReverseCharge(false); setIstDrittlandLeistung(false); setIstAusfuhrlieferung(false) }
-                setSonderfallManuell(true)
-              }}
-              className="mt-0.5 rounded border-slate-300 dark:border-slate-600"
-            />
-            <span className="text-slate-600 dark:text-slate-300">
-              Innergemeinschaftliche Lieferung (§4 Nr. 1b UStG)
-              <InfoTooltip text="Für Warenlieferungen an Unternehmer mit gültiger USt-IdNr. in einem anderen EU-Land. Die Rechnung wird ohne USt gestellt (Rechnungsbetrag = Nettobetrag). Voraussetzung ist eine Gelangensbestätigung als Nachweis, dass die Ware tatsächlich ins EU-Ausland transportiert wurde. Wird automatisch vorgeschlagen, wenn sowohl du als auch der Kunde eine USt-IdNr. hinterlegt haben, der Kunde in einem EU-Land außer Deutschland sitzt und die Positionen als Ware erkannt werden. Schließt sich mit Reverse Charge gegenseitig aus – bei gemischten Rechnungen (Ware + Dienstleistung) bitte zwei Rechnungen erstellen." side="bottom" />
-            </span>
-          </label>
-          {zeigeMischwarnung && (istReverseCharge || istEuLieferung) && (
-            <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-              <span className="shrink-0">⚠</span>
-              <span>Diese Rechnung enthält sowohl Waren als auch Dienstleistungen. Für die korrekte steuerliche Behandlung (unterschiedliche Konten und Meldungen) bitte auf zwei Rechnungen aufteilen.</span>
-            </div>
-          )}
-          {zeigeTypMismatch && (istReverseCharge || istEuLieferung) && (
-            <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-              <span className="shrink-0">⚠</span>
-              <span>
-                {istReverseCharge
-                  ? 'Reverse Charge ist aktiv, die Positionen scheinen aber Waren zu sein.'
-                  : 'Innergemeinschaftliche Lieferung ist aktiv, die Positionen scheinen aber Dienstleistungen zu sein.'}
-                {' '}Bitte prüfen, ob das richtige Häkchen gesetzt ist.
-              </span>
-            </div>
-          )}
-          {zeig15TagesHinweis && (
-            <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-              <span className="shrink-0">⚠</span>
-              <span>
-                Für Reverse Charge/ig. Lieferung gilt eine 15-Tage-Rechnungsfrist ab dem Monat der Leistungserbringung (§14a Abs. 1 UStG) – das Rechnungsdatum liegt danach. Du entscheidest selbst, ob das in diesem Fall relevant ist.
-              </span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {typ === 'ausgang' && !istKleinunternehmer && (kundeDrittlandFaehig || istDrittlandLeistung) && (
-        <div className="space-y-2">
-          <label className="flex items-start gap-2 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              checked={istDrittlandLeistung}
-              onChange={(e) => {
-                setIstDrittlandLeistung(e.target.checked)
-                if (e.target.checked) { setIstReverseCharge(false); setIstEuLieferung(false); setIstAusfuhrlieferung(false) }
-                setSonderfallManuell(true)
-              }}
-              className="mt-0.5 rounded border-slate-300 dark:border-slate-600"
-            />
-            <span className="text-slate-600 dark:text-slate-300">
-              Drittland-Dienstleistung – nicht steuerbar (§3a Abs. 2 UStG)
-              <InfoTooltip text="Für Dienstleistungen an Unternehmer außerhalb der EU (z.B. Schweiz, Großbritannien, USA). Der Leistungsort liegt beim Empfänger - die Rechnung wird ohne USt gestellt (Rechnungsbetrag = Nettobetrag), mit Hinweis, dass der Umsatz in Deutschland nicht steuerbar ist. Anders als beim EU-Reverse-Charge-Fall gibt es keine Zusammenfassende Meldung. Gilt nur für Dienstleistungen - bei Warenlieferungen ins Drittland gilt stattdessen die Ausfuhrlieferung (siehe unten)." side="bottom" />
-            </span>
-          </label>
-          {zeigeMischwarnung && istDrittlandLeistung && (
-            <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-              <span className="shrink-0">⚠</span>
-              <span>Diese Rechnung enthält sowohl Waren als auch Dienstleistungen. Für die korrekte steuerliche Behandlung bitte auf zwei Rechnungen aufteilen.</span>
-            </div>
-          )}
-          {zeigeTypMismatch && istDrittlandLeistung && (
-            <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-              <span className="shrink-0">⚠</span>
-              <span>Drittland-Dienstleistung ist aktiv, die Positionen scheinen aber Waren zu sein. Bitte prüfen, ob das richtige Häkchen gesetzt ist.</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {typ === 'ausgang' && !istKleinunternehmer && (kundeAusfuhrFaehig || istAusfuhrlieferung) && (
-        <div className="space-y-2">
-          <label className="flex items-start gap-2 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              checked={istAusfuhrlieferung}
-              onChange={(e) => {
-                setIstAusfuhrlieferung(e.target.checked)
-                if (e.target.checked) { setIstReverseCharge(false); setIstEuLieferung(false); setIstDrittlandLeistung(false) }
-                setSonderfallManuell(true)
-              }}
-              className="mt-0.5 rounded border-slate-300 dark:border-slate-600"
-            />
-            <span className="text-slate-600 dark:text-slate-300">
-              Ausfuhrlieferung – steuerfrei (§4 Nr. 1a i.V.m. §6 UStG)
-              <InfoTooltip text="Für Warenlieferungen an Kunden außerhalb der EU (z.B. Schweiz, Großbritannien, USA). Anders als bei der innergemeinschaftlichen Lieferung (EU) ist der Kunde nicht zwingend Unternehmer - auch Privatkunden im Drittland können steuerfrei beliefert werden. Voraussetzung ist ein Ausfuhrnachweis (Zollanmeldung/Ausgangsvermerk). Die Rechnung wird ohne USt gestellt (Rechnungsbetrag = Nettobetrag). Gilt nur für Waren - bei Dienstleistungen ins Drittland gilt stattdessen die Drittland-Dienstleistung (siehe oben)." side="bottom" />
-            </span>
-          </label>
-          {zeigeMischwarnung && istAusfuhrlieferung && (
-            <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-              <span className="shrink-0">⚠</span>
-              <span>Diese Rechnung enthält sowohl Waren als auch Dienstleistungen. Für die korrekte steuerliche Behandlung bitte auf zwei Rechnungen aufteilen.</span>
-            </div>
-          )}
-          {zeigeTypMismatch && istAusfuhrlieferung && (
-            <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-              <span className="shrink-0">⚠</span>
-              <span>Ausfuhrlieferung ist aktiv, die Positionen scheinen aber Dienstleistungen zu sein. Bitte prüfen, ob das richtige Häkchen gesetzt ist.</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Issue #492: steuerfreie Leistung nach § 4 UStG - nur mit Befreiungsgrund in den Stammdaten
-          (oder wenn das Kennzeichen an dieser Rechnung schon gesetzt ist) */}
-      {typ === 'ausgang' && dokumentTyp !== 'Lieferschein' && (!!befreiung4 || steuerfrei4) && (
-        <label className="flex items-start gap-2 text-sm cursor-pointer">
-          <input
-            type="checkbox"
-            checked={steuerfrei4}
-            onChange={(e) => {
-              setSteuerfrei4(e.target.checked)
-              setSteuerfrei4Manuell(true)
-              if (e.target.checked) {
-                setIstReverseCharge(false); setIstEuLieferung(false); setIstDrittlandLeistung(false); setIstAusfuhrlieferung(false)
-              }
-            }}
-            className="mt-0.5 rounded border-slate-300 dark:border-slate-600"
-          />
-          <span className="text-slate-600 dark:text-slate-300">
-            Steuerfreie Leistung nach {befreiung4?.paragraph ?? '§ 4 UStG'}
-            <InfoTooltip text="Die Rechnung wird ohne Umsatzsteuer gestellt und trägt den Pflichthinweis auf die Steuerbefreiung. Steuerpflichtige Leistungen – z. B. ein Gutachten – bitte auf einer eigenen Rechnung ohne diesen Haken abrechnen." side="bottom" />
-          </span>
-        </label>
-      )}
-
-      {/* Einmalkunde/Freitext-Lieferant-Adresse – nur wenn kein Stammdatensatz gewählt (Freitext-Modus) */}
-      {!partnerId && partnerFreitext.trim() && (
-        <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/50 p-3 space-y-2">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {typ === 'ausgang'
-              ? 'Adresse des Einmalkunden (optional – erscheint im PDF)'
-              : 'Adresse des Lieferanten (optional – Land wichtig für die richtige Buchungskategorie bei Auslandslieferanten)'}
-          </p>
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <input
-                type="text"
-                value={partnerStrasse}
-                onChange={e => setPartnerStrasse(e.target.value)}
-                placeholder="Straße"
-                className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-              />
-            </div>
-            <div className="w-24">
-              <input
-                type="text"
-                value={partnerHausnummer}
-                onChange={e => setPartnerHausnummer(e.target.value)}
-                placeholder="Nr."
-                className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-              />
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <div className="w-28">
-              <input
-                type="text"
-                value={partnerPlz}
-                onChange={e => setPartnerPlz(e.target.value)}
-                placeholder="PLZ"
-                className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-              />
-            </div>
-            <div className="flex-1">
-              <input
-                type="text"
-                value={partnerOrt}
-                onChange={e => setPartnerOrt(e.target.value)}
-                placeholder="Ort"
-                className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-              />
-            </div>
-            <div className="w-40">
-              <LandCombobox value={partnerLand || 'DE'} onChange={(code) => setPartnerLand(code)} />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Issue #495: Adressrollen – Lieferschein: Lieferadresse im Adressfeld;
-          Rechnung/Abschlag: Rechnungsadresse im Adressfeld + Lieferadresse als eigene Zeile */}
-      {typ === 'ausgang' && dokumentTyp === 'Lieferschein' && (
-        <LieferadresseAuswahl
-          kundeId={kundeIdNum}
-          value={lieferadresseId}
-          onChange={setLieferadresseId}
-          leerText="Kunde (Stammanschrift)"
-          className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-        />
-      )}
-      {typ === 'ausgang' && dokumentTyp !== 'Lieferschein' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <RechnungsadresseAuswahl
-            kundeId={kundeIdNum}
-            value={empfaengerId}
-            onChange={setEmpfaengerId}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-          />
-          <LieferadresseAuswahl
-            kundeId={kundeIdNum}
-            value={lieferadresseId}
-            onChange={setLieferadresseId}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-          />
-        </div>
-      )}
-
-      {/* Issue #419: Verrechnung offener Abschlagsrechnungen des gewählten Kunden */}
-      {dokumentTyp === 'Rechnung' && typ === 'ausgang' && kundeIdNum && !!unternehmen?.abschlagsrechnungen_aktiv && offeneAbschlaege.length > 0 && (
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-            Offene Abschlagsrechnungen verrechnen
-          </label>
-          <div className="space-y-1 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2">
-            {offeneAbschlaege.map(abschlag => (
-              <label key={abschlag.id} className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-                <input
-                  type="checkbox"
-                  checked={verrechneteAbschlagIds.has(abschlag.id)}
-                  onChange={(e) => e.target.checked ? abschlagVerrechnen(abschlag) : abschlagEntfernen(abschlag.id)}
-                />
-                {abschlag.rechnungsnummer} vom {formatDatum(abschlag.datum)} – {formatEuro(abschlag.brutto_gesamt)}
-              </label>
+        <Hinweis titel={`Hinweise aus dem Import (${formatLabel[prefillFromAnalyse.format] ?? prefillFromAnalyse.format})`}>
+          <ul className="list-disc space-y-0.5 pl-4">
+            {prefillFromAnalyse.warnungen.filter(w => w !== 'TESSERACT_FEHLT').map((w, i) => (
+              <li key={i}>{w}</li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </Hinweis>
       )}
 
-      {/* §19-Hinweis - nur noch für Eingang: beim Ausgang ist das Steuersatz-Feld jetzt
-          komplett ausgeblendet statt nur gesperrt, es gibt also nichts mehr zu erklären. */}
-      {istKleinunternehmer && typ === 'eingang' && (
-        <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-          <span className="mt-0.5">ℹ️</span>
-          <span>
-            <strong>Kleinunternehmer §19 UStG</strong> – Trag den tatsächlich vom Lieferanten ausgewiesenen USt-Satz ein - die Vorsteuer ist als Kleinunternehmer trotzdem nicht abziehbar.
-          </span>
-        </div>
-      )}
+      <div className="flex flex-col gap-8">
+        {/* ── Allgemein ─────────────────────────────────────────────────────── */}
+        <div className="flex flex-col gap-6">
+          <FormAbschnitt titel={typ === 'ausgang' ? 'Kunde' : 'Lieferant'}>
+            <Field data-invalid={zeigeValidierung && partnerFehlt || undefined}>
+              <div className="flex gap-2">
+                <div className={cn('flex-1', pfRing('lieferant_name'), fehlerRing(partnerFehlt))}>
+                  <StammdatenCombobox
+                    items={partnerListe.map((p) => ({
+                      id: p.id as number,
+                      label: p.firmenname ?? [p.vorname, p.nachname].filter(Boolean).join(' '),
+                    }))}
+                    selectedId={partnerId ? parseInt(partnerId) : null}
+                    freitext={partnerFreitext}
+                    onChange={(id, text) => {
+                      setPartnerId(id != null ? String(id) : '')
+                      setPartnerFreitext(text)
+                      if (id != null) {
+                        setPartnerStrasse(''); setPartnerHausnummer('')
+                        setPartnerPlz(''); setPartnerOrt(''); setPartnerLand('')
+                      }
+                    }}
+                    placeholder={typ === 'ausgang' ? 'Kunde suchen oder frei eingeben…' : 'Lieferant suchen oder frei eingeben…'}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  onClick={() => typ === 'ausgang' ? setShowNeuKunde(true) : setShowNeuLieferant(true)}
+                  title={typ === 'ausgang' ? 'Neuen Kunden anlegen' : 'Neuen Lieferanten anlegen'}
+                  aria-label={typ === 'ausgang' ? 'Neuen Kunden anlegen' : 'Neuen Lieferanten anlegen'}
+                  variant="outline"
+                  size="icon-lg"
+                >
+                  <HugeiconsIcon icon={UserAdd01Icon} size={16} />
+                </Button>
+              </div>
+              {zeigeValidierung && partnerFehlt && (
+                <FieldError>
+                  {typ === 'ausgang' ? 'Bitte einen Kunden auswählen oder einen Namen eingeben.' : 'Bitte einen Lieferanten auswählen oder einen Namen eingeben.'}
+                </FieldError>
+              )}
+            </Field>
+            {typ === 'ausgang' && ausgewaehlterKundeGesperrt && (
+              <Hinweis ton="fehler" icon={LockIcon}>
+                Dieser Kunde ist wegen ausstehender Mahnungen gesperrt. Neue Dokumente können erst nach Entsperren (Kundenstamm) angelegt werden.
+              </Hinweis>
+            )}
+            {typ === 'ausgang' && ausgewaehlterKundeWarnung && (
+              <Hinweis>Dieser Kunde hat ausstehende Mahnungen. Neue Dokumente sind weiterhin möglich, bitte offene Mahnungen prüfen.</Hinweis>
+            )}
+            {showNeuLieferant && (
+              <LieferantErstellenModal
+                // Issue #438: Daten aus dem Formular übernehmen (dort ggf. aus dem PDF-Import vorbelegt
+                // und vom Nutzer bereits korrigiert) – nur wenn noch kein Stammdatensatz gewählt ist
+                initial={partnerId ? undefined : {
+                  firmenname: partnerFreitext.trim(),
+                  strasse: partnerStrasse,
+                  hausnummer: partnerHausnummer,
+                  plz: partnerPlz,
+                  ort: partnerOrt,
+                  land: partnerLand,
+                  ust_idnr: pf?.lieferant_ust_id,
+                  email: pf?.lieferant_email,
+                }}
+                onClose={() => setShowNeuLieferant(false)}
+                onSave={(neu) => {
+                  setShowNeuLieferant(false)
+                  setPartnerId(String(neu.id ?? ''))
+                  setPartnerFreitext(neu.firmenname)
+                }}
+              />
+            )}
+            {showNeuKunde && (
+              <KundeErstellenModal
+                onClose={() => setShowNeuKunde(false)}
+                onSave={(neu) => {
+                  setShowNeuKunde(false)
+                  setPartnerId(String(neu.id ?? ''))
+                  setPartnerFreitext(neu.firmenname ?? [neu.vorname, neu.nachname].filter(Boolean).join(' '))
+                }}
+              />
+            )}
 
-      {/* Positionen */}
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            {typ === 'eingang' && schnellmodus ? 'Rechnungsbetrag *' : 'Positionen *'}
-          </label>
-          <div className="flex items-center gap-3">
-            {!schnellmodus && typ === 'eingang' && positionen.length > 1 && (
-              <button
-                type="button"
-                onClick={zusammenfassenNachSteuersatz}
-                className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 underline"
-                title="Alle Positionen nach Steuersatz summieren (z.B. alle 7%-Positionen → eine Zeile)"
-              >
-                ∑ Nach Steuersatz zusammenfassen
-              </button>
+            {/* Einmalkunde/Freitext-Lieferant-Adresse – nur wenn kein Stammdatensatz gewählt (Freitext-Modus) */}
+            {!partnerId && partnerFreitext.trim() && (
+              <FieldSet className="gap-3 rounded-2xl border border-dashed border-border p-3">
+                <FieldDescription className="text-xs">
+                  {typ === 'ausgang'
+                    ? 'Adresse des Einmalkunden (optional – erscheint im PDF)'
+                    : 'Adresse des Lieferanten (optional – Land wichtig für die richtige Buchungskategorie bei Auslandslieferanten)'}
+                </FieldDescription>
+                <div className="flex gap-2">
+                  <Input value={partnerStrasse} onChange={e => setPartnerStrasse(e.target.value)} placeholder="Straße" aria-label="Straße" className="h-9 flex-1" />
+                  <Input value={partnerHausnummer} onChange={e => setPartnerHausnummer(e.target.value)} placeholder="Nr." aria-label="Hausnummer" className="h-9 w-24" />
+                </div>
+                <div className="flex gap-2">
+                  <Input value={partnerPlz} onChange={e => setPartnerPlz(e.target.value)} placeholder="PLZ" aria-label="PLZ" className="h-9 w-28" />
+                  <Input value={partnerOrt} onChange={e => setPartnerOrt(e.target.value)} placeholder="Ort" aria-label="Ort" className="h-9 flex-1" />
+                  <div className="w-40">
+                    <LandCombobox value={partnerLand || 'DE'} onChange={(code) => setPartnerLand(code)} />
+                  </div>
+                </div>
+              </FieldSet>
             )}
-            {typ === 'eingang' && (
-              <button
-                type="button"
-                onClick={() => setSchnellmodus((v) => !v)}
-                className="text-xs text-blue-600 hover:text-blue-700 underline"
-              >
-                {schnellmodus ? 'Positionen aufschlüsseln →' : '← Einfache Eingabe'}
-              </button>
+
+            {/* Issue #495: Adressrollen – Lieferschein: Lieferadresse im Adressfeld;
+                Rechnung/Abschlag: Rechnungsadresse im Adressfeld + Lieferadresse als eigene Zeile */}
+            {typ === 'ausgang' && dokumentTyp === 'Lieferschein' && (
+              <LieferadresseAuswahl
+                kundeId={kundeIdNum}
+                value={lieferadresseId}
+                onChange={setLieferadresseId}
+                leerText="Kunde (Stammanschrift)"
+                className={FORM_EINGABE}
+              />
             )}
-            {(!schnellmodus || typ === 'ausgang') && !sperreUstAufNull && dokumentTyp !== 'Lieferschein' && (
-              <button
-                type="button"
-                onClick={toggleEingabeModus}
-                className="text-xs text-blue-600 hover:text-blue-700 underline"
-                title={eingabeModus === 'netto' ? 'mit MwSt' : 'ohne MwSt'}
-              >
-                {eingabeModus === 'netto' ? 'Brutto eingeben' : 'Netto eingeben'}
-              </button>
+            {typ === 'ausgang' && dokumentTyp !== 'Lieferschein' && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <RechnungsadresseAuswahl kundeId={kundeIdNum} value={empfaengerId} onChange={setEmpfaengerId} className={FORM_EINGABE} />
+                <LieferadresseAuswahl kundeId={kundeIdNum} value={lieferadresseId} onChange={setLieferadresseId} className={FORM_EINGABE} />
+              </div>
             )}
-            {!schnellmodus && typ === 'ausgang' && (
-              <button
-                type="button"
-                onClick={() => setShowNeuArtikel(true)}
-                className="text-xs text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
-              >
-                + Neuer Artikel
-              </button>
-            )}
+          </FormAbschnitt>
+
+          <FormAbschnitt titel={dokumentTyp === 'Lieferschein' ? 'Lieferschein' : 'Rechnung'}>
+            <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="rf-nummer">
+                  {dokumentTyp === 'Lieferschein' ? 'Lieferscheinnummer' : 'Rechnungsnummer'}
+                  <span className="font-normal text-muted-foreground">(leer = auto)</span>
+                </FieldLabel>
+                <Input
+                  id="rf-nummer"
+                  value={rechnungsnummer}
+                  onChange={(e) => setRechnungsnummer(e.target.value)}
+                  placeholder="wird beim Finalisieren vergeben"
+                  className="h-9"
+                />
+              </Field>
+              <Field>
+                <FieldLabel>Rechnungsdatum *</FieldLabel>
+                <div className={pfRing('datum')}>
+                  <DateInput required value={datum} onChange={setDatum} className={FORM_EINGABE} />
+                </div>
+              </Field>
+              <Field className={leistungZeitraum ? 'sm:col-span-2' : undefined}>
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel>
+                    {leistungZeitraum ? 'Leistungszeitraum' : 'Leistungsdatum'}
+                    {!leistungManuell && !leistungZeitraum && <span className="font-normal text-muted-foreground">(= Rechnungsdatum)</span>}
+                  </FieldLabel>
+                  <ToggleGroup
+                    type="single"
+                    size="sm"
+                    variant="outline"
+                    value={leistungZeitraum ? 'zeitraum' : 'datum'}
+                    onValueChange={(v) => {
+                      if (!v) return
+                      const zeitraum = v === 'zeitraum'
+                      setLeistungZeitraum(zeitraum)
+                      if (!zeitraum) setLeistungBis('')
+                    }}
+                    aria-label="Leistungsdatum oder -zeitraum"
+                    spacing={0}
+                  >
+                    <ToggleGroupItem value="datum" className="h-6 px-2 text-xs">Datum</ToggleGroupItem>
+                    <ToggleGroupItem value="zeitraum" className="h-6 px-2 text-xs">Zeitraum</ToggleGroupItem>
+                  </ToggleGroup>
+                </div>
+                {leistungZeitraum ? (
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1">
+                      <DateInput
+                        value={leistungVon}
+                        onChange={(v) => { if (v) { setLeistungVon(v); setLeistungManuell(true) } }}
+                        className={FORM_EINGABE}
+                      />
+                    </div>
+                    <span className="text-sm text-muted-foreground">–</span>
+                    <div className="flex-1">
+                      <DateInput value={leistungBis} min={leistungVon} onChange={setLeistungBis} className={FORM_EINGABE} />
+                    </div>
+                  </div>
+                ) : (
+                  <DateInput
+                    value={leistungVon}
+                    onChange={(v) => {
+                      if (v) {
+                        setLeistungVon(v)
+                        setLeistungManuell(v !== datum)
+                      }
+                    }}
+                    className={FORM_EINGABE}
+                  />
+                )}
+              </Field>
+              <Field>
+                <FieldLabel>Fällig bis</FieldLabel>
+                <div className={pfRing('faellig_am')}>
+                  <DateInput value={faelligAm} min={datum} onChange={setFaelligAm} className={FORM_EINGABE} />
+                </div>
+              </Field>
+              {typ === 'eingang' && (
+                <Field>
+                  <FieldLabel htmlFor="rf-belegnr">
+                    Belegnr. des Lieferanten <span className="font-normal text-muted-foreground">(optional)</span>
+                  </FieldLabel>
+                  <div className={pfRing('externe_belegnr')}>
+                    <Input
+                      id="rf-belegnr"
+                      value={externeBelegnr}
+                      onChange={(e) => setExterneBelegnr(e.target.value)}
+                      placeholder="z. B. RE-2025-0042"
+                      className="h-9"
+                    />
+                  </div>
+                </Field>
+              )}
+            </FieldGroup>
+          </FormAbschnitt>
+        </div>
+
+        {/* ── Positionen ────────────────────────────────────────────────────── */}
+        <Separator />
+        <section className="flex flex-col gap-4">
+          <h4 className="text-sm font-medium">{typ === 'eingang' && schnellmodus ? 'Rechnungsbetrag' : 'Positionen'}</h4>
+          {/* §19-Hinweis - nur noch für Eingang: beim Ausgang ist das Steuersatz-Feld jetzt
+              komplett ausgeblendet statt nur gesperrt, es gibt also nichts mehr zu erklären. */}
+          {istKleinunternehmer && typ === 'eingang' && (
+            <Hinweis ton="info" titel="Kleinunternehmer §19 UStG">
+              Trag den tatsächlich vom Lieferanten ausgewiesenen USt-Satz ein - die Vorsteuer ist als Kleinunternehmer trotzdem nicht abziehbar.
+            </Hinweis>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {(!schnellmodus || typ === 'ausgang') && !sperreUstAufNull && dokumentTyp !== 'Lieferschein' && (
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  variant="outline"
+                  spacing={0}
+                  value={eingabeModus}
+                  onValueChange={(v) => { if (v && v !== eingabeModus) toggleEingabeModus() }}
+                  aria-label="Preise netto oder brutto eingeben"
+                >
+                  <ToggleGroupItem value="netto" title="ohne MwSt">Netto</ToggleGroupItem>
+                  <ToggleGroupItem value="brutto" title="mit MwSt">Brutto</ToggleGroupItem>
+                </ToggleGroup>
+              )}
+              {typ === 'eingang' && (
+                <Button type="button" onClick={() => setSchnellmodus((v) => !v)} variant="ghost-muted" size="sm">
+                  {schnellmodus ? 'Positionen aufschlüsseln' : 'Einfache Eingabe'}
+                </Button>
+              )}
+              {!schnellmodus && typ === 'eingang' && positionen.length > 1 && (
+                <Button
+                  type="button"
+                  onClick={zusammenfassenNachSteuersatz}
+                  variant="ghost-muted"
+                  size="sm"
+                  title="Alle Positionen nach Steuersatz summieren (z.B. alle 7%-Positionen → eine Zeile)"
+                >
+                  <HugeiconsIcon icon={SigmaIcon} size={14} />
+                  Nach Steuersatz zusammenfassen
+                </Button>
+              )}
+            </div>
             {!schnellmodus && (
-              <button
-                type="button"
-                onClick={addPosition}
-                className="text-xs text-blue-600 hover:text-blue-700 font-medium"
-              >
-                + Position hinzufügen
-              </button>
+              <div className="flex items-center gap-2">
+                {typ === 'ausgang' && (
+                  <Button type="button" onClick={() => setShowNeuArtikel(true)} variant="ghost-muted" size="sm">
+                    <HugeiconsIcon icon={PackageIcon} size={14} />
+                    Neuer Artikel
+                  </Button>
+                )}
+                <Button type="button" onClick={addPosition} variant="outline" size="sm">
+                  <HugeiconsIcon icon={PlusSignIcon} size={14} />
+                  Position
+                </Button>
+              </div>
             )}
           </div>
-        </div>
 
-        {zeigeDrittlandHinweis && (
-          <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-            <span className="shrink-0">⚠</span>
-            <span>
+          {zeigeDrittlandHinweis && (
+            <Hinweis>
               Lieferant sitzt außerhalb der EU. Prüfe, ob eine der Kategorien „Wareneinkauf Drittland (USt bereits in Rechnung)", „Wareneinkauf Drittland (ohne USt)" oder „Einfuhrumsatzsteuer (Zoll/DHL)" besser passt als die aktuelle Auswahl – je nachdem ob die Rechnung schon USt ausweist.
-            </span>
-          </div>
-        )}
-
-        {zeigeEuHinweis && (
-          <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-            <span className="shrink-0">⚠</span>
-            <span>
+            </Hinweis>
+          )}
+          {zeigeEuHinweis && (
+            <Hinweis>
               {partnerId && !lieferantUstIdnr ? (
                 <>Lieferant sitzt in der EU, hat aber keine USt-IdNr hinterlegt. Der innergemeinschaftliche Erwerb (§1a UStG, Kategorie „Wareneinkauf EU") setzt eine gültige USt-IdNr beim Verkäufer voraus – prüfe, ob stattdessen „Wareneinkauf EU (ohne USt-IdNr)" zutrifft (ausländische USt, in Deutschland nicht abziehbar).</>
               ) : (
                 <>Lieferant sitzt in der EU. Prüfe, ob die Kategorie „Wareneinkauf EU" (innergemeinschaftlicher Erwerb) besser passt als die aktuelle Auswahl – hat der Lieferant keine USt-IdNr, ist stattdessen „Wareneinkauf EU (ohne USt-IdNr)" richtig.</>
               )}
-            </span>
-          </div>
-        )}
-
-        {zeigeZollMischWarnung && (
-          <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-            <span className="shrink-0">⚠</span>
-            <span>
+            </Hinweis>
+          )}
+          {zeigeZollMischWarnung && (
+            <Hinweis>
               „Zoll / Einfuhrabgaben" bzw. „Einfuhrumsatzsteuer (Zoll/DHL)" zusammen mit einer anderen Kategorie beim gleichen USt-Satz auf dieser Rechnung – beim Bezahlen würden beide Beträge in einer Buchung zusammengefasst. DHL/Zoll-Rechnungen gehören als eigene Eingangsrechnung erfasst (eigener Lieferant, eigenes Datum), nicht als Position auf der Warenrechnung.
-            </span>
-          </div>
-        )}
+            </Hinweis>
+          )}
 
-        {/* Schnellmodus (nur Eingang) */}
-        {typ === 'eingang' && schnellmodus ? (
-          <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-3">
-            <div>
-              <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Beschreibung / Verwendungszweck</label>
-              <input
-                type="text"
-                value={positionen[0]?.beschreibung ?? ''}
-                onChange={(e) => updatePosition(0, 'beschreibung', e.target.value)}
-                className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-                placeholder="z. B. Lieferantenrechnung Bürobedarf"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1" title={eingabeModus === 'netto' ? 'ohne MwSt' : 'mit MwSt'}>
-                  {eingabeModus === 'netto' ? 'Nettobetrag (€)' : 'Bruttobetrag (€)'}
-                </label>
-                <div className="flex gap-2">
-                  <input
+          {/* Schnellmodus (nur Eingang) */}
+          {typ === 'eingang' && schnellmodus ? (
+            <TitleCard heading="Einfache Eingabe" headingAs="div" contentClassName="space-y-4 py-4">
+              <Field>
+                <FieldLabel htmlFor="rf-schnell-beschreibung">Beschreibung / Verwendungszweck</FieldLabel>
+                <Input
+                  id="rf-schnell-beschreibung"
+                  value={positionen[0]?.beschreibung ?? ''}
+                  onChange={(e) => updatePosition(0, 'beschreibung', e.target.value)}
+                  placeholder="z. B. Lieferantenrechnung Bürobedarf"
+                  aria-invalid={zeigeValidierung && positionenFehlen || undefined}
+                  className="h-9"
+                />
+              </Field>
+              <div className="grid grid-cols-2 gap-4">
+                <Field>
+                  <FieldLabel htmlFor="rf-schnell-betrag" title={eingabeModus === 'netto' ? 'ohne MwSt' : 'mit MwSt'}>
+                    {eingabeModus === 'netto' ? 'Nettobetrag (€)' : 'Bruttobetrag (€)'}
+                  </FieldLabel>
+                  <Input
+                    id="rf-schnell-betrag"
                     required
-                    type="text"
                     value={positionen[0]?.netto ?? ''}
                     onChange={(e) => updatePosition(0, 'netto', e.target.value)}
-                    className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
                     placeholder="0,00"
+                    className="h-9 text-right tabular-nums"
                   />
-                  {!sperreUstAufNull && (
-                    <button
-                      type="button"
-                      onClick={toggleEingabeModus}
-                      className="px-2 py-1 text-xs border border-slate-300 dark:border-slate-600 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
-                      title={eingabeModus === 'netto' ? 'mit MwSt' : 'ohne MwSt'}
+                </Field>
+                <Field>
+                  <FieldLabel>USt-Satz</FieldLabel>
+                  {sperreUstAufNull ? (
+                    <div className="flex h-9 items-center rounded-lg border border-input px-2.5 text-sm text-muted-foreground">§19 – keine USt</div>
+                  ) : (
+                    <SelectFeld
+                      value={positionen[0]?.ust_satz ?? defaultUstGlobal}
+                      onChange={(e) => updatePosition(0, 'ust_satz', e.target.value)}
+                      className="w-full"
                     >
-                      {eingabeModus === 'netto' ? '→ Brutto' : '→ Netto'}
-                    </button>
+                      {aktiveSaetze.map((s) => {
+                        const val = String(parseFloat(s.satz))
+                        return <option key={s.id} value={val}>{val} %</option>
+                      })}
+                    </SelectFeld>
                   )}
-                </div>
+                </Field>
               </div>
-              <div>
-                <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">USt-Satz</label>
-                {sperreUstAufNull ? (
-                  <div className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800">
-                    §19 – keine USt
-                  </div>
-                ) : (
-                  <select
-                    value={positionen[0]?.ust_satz ?? defaultUstGlobal}
-                    onChange={(e) => updatePosition(0, 'ust_satz', e.target.value)}
-                    className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+              <Field>
+                <FieldLabel>Kategorie</FieldLabel>
+                <div className="flex gap-2">
+                  <SelectFeld
+                    value={positionen[0]?.kategorie_id ?? ''}
+                    onChange={(e) => updatePosition(0, 'kategorie_id', e.target.value)}
+                    className="flex-1"
                   >
-                    {aktiveSaetze.map((s) => {
-                      const val = String(parseFloat(s.satz))
-                      return <option key={s.id} value={val}>{val} %</option>
-                    })}
-                  </select>
-                )}
-              </div>
-            </div>
-            {/* Kategorie */}
-            <div>
-              <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Kategorie</label>
-              <div className="flex gap-1">
-                <select
-                  value={positionen[0]?.kategorie_id ?? ''}
-                  onChange={(e) => updatePosition(0, 'kategorie_id', e.target.value)}
-                  className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-                >
-                  <option value="">— keine Kategorie —</option>
-                  <optgroup label="Betriebsausgaben">
-                    {aufwandKat.map((k) => <option key={k.id} value={String(k.id)}>{k.name}</option>)}
-                  </optgroup>
-                  {anlageKat.length > 0 && (
-                    <optgroup label="Investitionen">
-                      {anlageKat.map((k) => <option key={k.id} value={String(k.id)}>{k.name}</option>)}
+                    <option value="">— keine Kategorie —</option>
+                    <optgroup label="Betriebsausgaben">
+                      {aufwandKat.map((k) => <option key={k.id} value={String(k.id)}>{k.name}</option>)}
                     </optgroup>
-                  )}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setShowNeuKategorieForm(true)}
-                  title="Neue Kategorie anlegen"
-                  className="shrink-0 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-base leading-none"
-                >
-                  +
-                </button>
-              </div>
-              {showNeuKategorieForm && (
-                <KategorieErstellenModal
-                  kontenPflicht
-                  onClose={() => setShowNeuKategorieForm(false)}
-                  onSave={(neu) => { setShowNeuKategorieForm(false); updatePosition(0, 'kategorie_id', String(neu.id)) }}
-                />
-              )}
-            </div>
-
-            {/* Summenanzeige */}
-            {parseFloat((positionen[0]?.netto ?? '').replace(',', '.')) !== 0 && (
-              <div className="text-xs text-right text-slate-500 dark:text-slate-400 space-y-0.5 pt-1 border-t border-slate-100 dark:border-slate-700">
-                <div title="ohne MwSt">Netto{eingabeModus === 'brutto' && ' (berechnet)'}: <span className="font-medium text-slate-700 dark:text-slate-200">{formatEuro(anzeigeSummen.netto)}</span></div>
-                {anzeigeSummen.ust !== 0 && <div>USt: <span className="text-slate-600 dark:text-slate-300">{formatEuro(anzeigeSummen.ust)}</span></div>}
-                <div className="font-semibold text-slate-800 dark:text-slate-100" title="mit MwSt">Brutto{eingabeModus === 'netto' && ' (berechnet)'}: {formatEuro(anzeigeSummen.brutto)}</div>
-              </div>
-            )}
-          </div>
-        ) : (
-        /* Positionstabelle */
-        <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-          <table className="w-full text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-900">
-              <tr>
-                {zeigeDatum && <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium w-32">Datum</th>}
-                <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">Beschreibung</th>
-                <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-16">Menge</th>
-                <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium w-20">Einheit</th>
-                {dokumentTyp !== 'Lieferschein' && <>
-                  <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-24" title={eingabeModus === 'netto' ? 'ohne MwSt' : 'mit MwSt'}>
-                    {eingabeModus === 'netto' ? 'Netto (€)' : 'Brutto (€)'}
-                  </th>
-                  <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-16">Rabatt %</th>
-                  <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-16">USt %</th>
-                  {zeigeKatSpalte && (
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium w-28">
-                      {typ === 'eingang' ? 'Konto' : 'Kategorie'}
-                    </th>
-                  )}
-                </>}
-                <th className="px-3 py-2 w-8"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {positionen.map((pos, i) => (
-                pos.abschlag_rechnung_id ? (
-                  // Issue #419: eine verrechnete Abschlagsrechnung ist kein "Menge × Einzelpreis"
-                  // - Menge/Einheit sind hier bedeutungslos und würden nur verwirren (Nutzer-
-                  // Feedback: "Nenne es nicht Position, sondern Betrag"). Menge/Einheit bleiben
-                  // als "–" ausgeblendet, der tatsächliche Abzugsbetrag (bereits das fertige
-                  // Vorzeichen-Ergebnis aus Netto × Menge) steht stattdessen klar in einer Zahl.
-                  <tr key={i} className="border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400">
-                    {zeigeDatum && <td className="px-3 py-1.5"></td>}
-                    <td className="px-3 py-1.5 italic whitespace-pre-wrap">{pos.beschreibung}</td>
-                    <td className="px-3 py-1.5 text-right">–</td>
-                    <td className="px-3 py-1.5">–</td>
-                    {dokumentTyp !== 'Lieferschein' && <>
-                      <td className="px-3 py-1.5 text-right font-medium">
-                        {formatEuro(parseFloat(pos.netto || '0') * parseFloat(pos.menge || '0'))}
-                      </td>
-                      <td className="px-3 py-1.5"></td>
-                      <td className="px-3 py-1.5 text-right">{pos.ust_satz} %</td>
-                      {zeigeKatSpalte && <td className="px-3 py-1.5"></td>}
-                    </>}
-                    <td className="px-2 py-1.5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => abschlagEntfernen(pos.abschlag_rechnung_id!)}
-                        className="text-slate-300 hover:text-red-500 text-base leading-none"
-                        title="Verrechnung entfernen"
-                      >
-                        ×
-                      </button>
-                    </td>
-                  </tr>
-                ) : (
-                <tr key={i} className="border-t border-slate-100 dark:border-slate-700">
-                  {zeigeDatum && (
-                    <td className="px-2 py-1.5">
-                      <input type="date" value={pos.leistungsdatum ?? ''} aria-label="Leistungsdatum"
-                        onChange={(e) => updatePosition(i, 'leistungsdatum', e.target.value)}
-                        className="w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 text-xs" />
-                    </td>
-                  )}
-                  <td className={`px-2 py-1.5 ${fehlerRing(positionenFehlen && !pos.beschreibung.trim())}`}>
-                    <ArtikelAutocomplete
-                      value={pos.beschreibung}
-                      onChange={(v) => updatePosition(i, 'beschreibung', v)}
-                      onArtikelWahl={(a) => fillPositionFromArtikel(i, a)}
-                      placeholder="Beschreibung"
-                      inputClassName="w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 placeholder-slate-300 dark:placeholder-slate-500 text-xs"
-                    />
-                  </td>
-                  <td className="px-2 py-1.5">
-                    <div className="flex items-center gap-0.5 justify-end">
-                      <button type="button" tabIndex={-1}
-                        onClick={() => updatePosition(i, 'menge', adjustMenge(pos.menge, -stepFuerEinheit(pos.einheit)))}
-                        className="text-slate-300 hover:text-blue-500 dark:text-slate-600 dark:hover:text-blue-400 leading-none shrink-0 text-base">−</button>
-                      <input
-                        type="text"
-                        value={pos.menge}
-                        onChange={(e) => updatePosition(i, 'menge', e.target.value)}
-                        className="w-8 border-0 outline-none bg-transparent text-center text-slate-700 dark:text-slate-200"
-                      />
-                      <button type="button" tabIndex={-1}
-                        onClick={() => updatePosition(i, 'menge', adjustMenge(pos.menge, +stepFuerEinheit(pos.einheit)))}
-                        className="text-slate-300 hover:text-blue-500 dark:text-slate-600 dark:hover:text-blue-400 leading-none shrink-0 text-base">+</button>
-                    </div>
-                  </td>
-                  <td className="px-2 py-1.5">
-                    <EinheitZelle
-                      value={pos.einheit}
-                      onChange={(v) => updatePosition(i, 'einheit', v)}
-                    />
-                  </td>
-                  {dokumentTyp !== 'Lieferschein' && <>
-                    <td className="px-2 py-1.5">
-                      <input
-                        required
-                        type="text"
-                        value={editingPreisIdx === i ? pos.netto : formatPreis(pos.netto)}
-                        onChange={(e) => updatePosition(i, 'netto', e.target.value)}
-                        onFocus={() => setEditingPreisIdx(i)}
-                        onBlur={() => setEditingPreisIdx(null)}
-                        className="w-full border-0 outline-none bg-transparent text-right text-slate-700 dark:text-slate-200"
-                        placeholder="0,00"
-                      />
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <input
-                        type="text"
-                        value={pos.rabatt_prozent ?? ''}
-                        onChange={(e) => updatePosition(i, 'rabatt_prozent', e.target.value)}
-                        className="w-full border-0 outline-none bg-transparent text-right text-slate-700 dark:text-slate-200 placeholder-slate-300 dark:placeholder-slate-600"
-                        placeholder="0"
-                      />
-                    </td>
-                    <td className="px-2 py-1.5">
-                      {pos.differenzbesteuerung ? (
-                        <div className="text-right text-xs font-medium text-amber-600 dark:text-amber-400 px-1">§25a</div>
-                      ) : sperreUstAufNull ? (
-                        <div className="text-right text-xs text-slate-400 dark:text-slate-500 px-1">§19</div>
-                      ) : (
-                        <select
-                          value={pos.ust_satz}
-                          onChange={(e) => updatePosition(i, 'ust_satz', e.target.value)}
-                          className="w-full border-0 outline-none bg-transparent text-right text-slate-700 dark:text-slate-200"
-                        >
-                          {aktiveSaetze.map((s) => {
-                            const val = String(parseFloat(s.satz))
-                            return (
-                              <option key={s.id} value={val}>{val} %</option>
-                            )
-                          })}
-                        </select>
-                      )}
-                    </td>
-                    {typ === 'eingang' && (
-                      <td className="px-2 py-1.5">
-                        <select
-                          value={pos.kategorie_id ?? ''}
-                          onChange={(e) => updatePosition(i, 'kategorie_id', e.target.value)}
-                          className="w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 text-xs"
-                        >
-                          <option value="">— Hauptkategorie —</option>
-                          {(kategorien ?? []).filter((k) => k.kontenart === 'Aufwand' || k.kontenart === 'Anlage').map((k) => (
-                            <option key={k.id} value={String(k.id)}>{katLabel(k, katModus)}</option>
-                          ))}
-                        </select>
-                      </td>
+                    {anlageKat.length > 0 && (
+                      <optgroup label="Investitionen">
+                        {anlageKat.map((k) => <option key={k.id} value={String(k.id)}>{k.name}</option>)}
+                      </optgroup>
                     )}
-                    {typ === 'ausgang' && zeigeKatSpalte && (
-                      <td className="px-2 py-1.5">
-                        <select
-                          value={pos.kategorie_id ?? ''}
-                          onChange={(e) => updatePosition(i, 'kategorie_id', e.target.value)}
-                          aria-label={`Kategorie Position ${i + 1}`}
-                          title="Erlös-Kategorie für die Buchung der Zahlung – leer = automatisch (Betriebseinnahmen)"
-                          className="w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 text-xs"
-                        >
-                          <option value="">— automatisch —</option>
-                          {erloesKat.map((k) => (
-                            <option key={k.id} value={String(k.id)}>{katLabel(k, katModus)}</option>
-                          ))}
-                        </select>
-                      </td>
+                  </SelectFeld>
+                  <Button
+                    type="button"
+                    onClick={() => setShowNeuKategorieForm(true)}
+                    title="Neue Kategorie anlegen"
+                    aria-label="Neue Kategorie anlegen"
+                    variant="outline"
+                    size="icon-lg"
+                  >
+                    <HugeiconsIcon icon={PlusSignIcon} size={16} />
+                  </Button>
+                </div>
+                {showNeuKategorieForm && (
+                  <KategorieErstellenModal
+                    kontenPflicht
+                    onClose={() => setShowNeuKategorieForm(false)}
+                    onSave={(neu) => { setShowNeuKategorieForm(false); updatePosition(0, 'kategorie_id', String(neu.id)) }}
+                  />
+                )}
+              </Field>
+            </TitleCard>
+          ) : (
+            /* Positionstabelle */
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow>
+                  {zeigeDatum && <TableHead className="w-32 px-3">Datum</TableHead>}
+                  <TableHead className="px-3">Beschreibung</TableHead>
+                  <TableHead className="w-24 px-3 text-right">Menge</TableHead>
+                  <TableHead className="w-20 px-3">Einheit</TableHead>
+                  {dokumentTyp !== 'Lieferschein' && <>
+                    <TableHead className="w-24 px-3 text-right" title={eingabeModus === 'netto' ? 'ohne MwSt' : 'mit MwSt'}>
+                      {eingabeModus === 'netto' ? 'Netto (€)' : 'Brutto (€)'}
+                    </TableHead>
+                    <TableHead className="w-16 px-3 text-right">Rabatt %</TableHead>
+                    <TableHead className="w-24 px-3 text-right">USt</TableHead>
+                    {zeigeKatSpalte && (
+                      <TableHead className="w-36 px-3">{typ === 'eingang' ? 'Konto' : 'Kategorie'}</TableHead>
                     )}
                   </>}
-                  <td className="px-2 py-1.5 text-center">
-                    {positionen.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removePosition(i)}
-                        className="text-slate-300 hover:text-red-500 text-base leading-none"
-                      >
-                        ×
-                      </button>
-                    )}
-                  </td>
-                </tr>
-                )
-              ))}
-            </tbody>
-            {dokumentTyp !== 'Lieferschein' && (
-            <tfoot className="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
+                  <TableHead className="w-10 px-2"><span className="sr-only">Aktionen</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {positionen.map((pos, i) => (
+                  pos.abschlag_rechnung_id ? (
+                    // Issue #419: eine verrechnete Abschlagsrechnung ist kein "Menge × Einzelpreis"
+                    // - Menge/Einheit sind hier bedeutungslos und würden nur verwirren (Nutzer-
+                    // Feedback: "Nenne es nicht Position, sondern Betrag"). Menge/Einheit bleiben
+                    // als "–" ausgeblendet, der tatsächliche Abzugsbetrag (bereits das fertige
+                    // Vorzeichen-Ergebnis aus Netto × Menge) steht stattdessen klar in einer Zahl.
+                    <TableRow key={i} className="[&>td]:text-muted-foreground">
+                      {zeigeDatum && <TableCell className="h-10 px-3" />}
+                      <TableCell className="h-10 px-3 italic whitespace-pre-wrap">{pos.beschreibung}</TableCell>
+                      <TableCell className="h-10 px-3 text-right">–</TableCell>
+                      <TableCell className="h-10 px-3">–</TableCell>
+                      {dokumentTyp !== 'Lieferschein' && <>
+                        <TableCell className="h-10 px-3 text-right font-medium">
+                          {formatEuro(parseFloat(pos.netto || '0') * parseFloat(pos.menge || '0'))}
+                        </TableCell>
+                        <TableCell className="h-10 px-3" />
+                        <TableCell className="h-10 px-3 text-right">{pos.ust_satz} %</TableCell>
+                        {zeigeKatSpalte && <TableCell className="h-10 px-3" />}
+                      </>}
+                      <TableCell className="h-10 px-2 text-center">
+                        <Button
+                          type="button"
+                          onClick={() => abschlagEntfernen(pos.abschlag_rechnung_id!)}
+                          variant="ghost-muted"
+                          size="icon-xs"
+                          aria-label="Verrechnung entfernen"
+                          title="Verrechnung entfernen"
+                        >
+                          <HugeiconsIcon icon={Cancel01Icon} size={14} />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    <TableRow key={i}>
+                      {zeigeDatum && (
+                        <TableCell className="h-auto px-2 py-1.5">
+                          <input type="date" value={pos.leistungsdatum ?? ''} aria-label="Leistungsdatum"
+                            onChange={(e) => updatePosition(i, 'leistungsdatum', e.target.value)}
+                            className={FORM_ZELLE} />
+                        </TableCell>
+                      )}
+                      <TableCell className={cn('h-auto px-2 py-1.5', fehlerRing(positionenFehlen && !pos.beschreibung.trim()))}>
+                        <ArtikelAutocomplete
+                          value={pos.beschreibung}
+                          onChange={(v) => updatePosition(i, 'beschreibung', v)}
+                          onArtikelWahl={(a) => fillPositionFromArtikel(i, a)}
+                          placeholder="Beschreibung oder Artikel suchen"
+                          inputClassName={cn(FORM_ZELLE, 'py-1.5')}
+                        />
+                      </TableCell>
+                      <TableCell className="h-auto px-1 py-1.5">
+                        <div className="flex items-center justify-end gap-0.5">
+                          <Button type="button" tabIndex={-1}
+                            onClick={() => updatePosition(i, 'menge', adjustMenge(pos.menge, -stepFuerEinheit(pos.einheit)))}
+                            aria-label="Menge verringern"
+                            variant="ghost-muted" size="icon-xs" className="shrink-0">
+                            <HugeiconsIcon icon={MinusSignIcon} size={12} />
+                          </Button>
+                          <input
+                            type="text"
+                            value={pos.menge}
+                            onChange={(e) => updatePosition(i, 'menge', e.target.value)}
+                            aria-label="Menge"
+                            className={cn(FORM_ZELLE, 'w-10 px-1 text-center')}
+                          />
+                          <Button type="button" tabIndex={-1}
+                            onClick={() => updatePosition(i, 'menge', adjustMenge(pos.menge, +stepFuerEinheit(pos.einheit)))}
+                            aria-label="Menge erhöhen"
+                            variant="ghost-muted" size="icon-xs" className="shrink-0">
+                            <HugeiconsIcon icon={PlusSignIcon} size={12} />
+                          </Button>
+                        </div>
+                      </TableCell>
+                      <TableCell className="h-auto px-2 py-1.5">
+                        <EinheitZelle value={pos.einheit} onChange={(v) => updatePosition(i, 'einheit', v)} />
+                      </TableCell>
+                      {dokumentTyp !== 'Lieferschein' && <>
+                        <TableCell className="h-auto px-2 py-1.5">
+                          <input
+                            required
+                            type="text"
+                            value={editingPreisIdx === i ? pos.netto : formatPreis(pos.netto)}
+                            onChange={(e) => updatePosition(i, 'netto', e.target.value)}
+                            onFocus={() => setEditingPreisIdx(i)}
+                            onBlur={() => setEditingPreisIdx(null)}
+                            aria-label={eingabeModus === 'netto' ? 'Nettopreis' : 'Bruttopreis'}
+                            className={cn(FORM_ZELLE, 'text-right tabular-nums')}
+                            placeholder="0,00"
+                          />
+                        </TableCell>
+                        <TableCell className="h-auto px-2 py-1.5">
+                          <input
+                            type="text"
+                            value={pos.rabatt_prozent ?? ''}
+                            onChange={(e) => updatePosition(i, 'rabatt_prozent', e.target.value)}
+                            aria-label="Rabatt in Prozent"
+                            className={cn(FORM_ZELLE, 'text-right tabular-nums')}
+                            placeholder="0"
+                          />
+                        </TableCell>
+                        <TableCell className="h-auto px-2 py-1.5">
+                          {pos.differenzbesteuerung ? (
+                            <div className="px-1 text-right text-xs font-medium text-amber-600 dark:text-amber-400">§25a</div>
+                          ) : sperreUstAufNull ? (
+                            <div className="px-1 text-right text-xs text-muted-foreground">§19</div>
+                          ) : (
+                            <SelectFeld
+                              value={pos.ust_satz}
+                              onChange={(e) => updatePosition(i, 'ust_satz', e.target.value)}
+                              aria-label="USt-Satz"
+                              className="h-7 w-full text-xs"
+                            >
+                              {aktiveSaetze.map((s) => {
+                                const val = String(parseFloat(s.satz))
+                                return <option key={s.id} value={val}>{val} %</option>
+                              })}
+                            </SelectFeld>
+                          )}
+                        </TableCell>
+                        {typ === 'eingang' && (
+                          <TableCell className="h-auto px-2 py-1.5">
+                            <SelectFeld
+                              value={pos.kategorie_id ?? ''}
+                              onChange={(e) => updatePosition(i, 'kategorie_id', e.target.value)}
+                              aria-label={`Konto Position ${i + 1}`}
+                              className="h-7 w-full text-xs"
+                            >
+                              <option value="">— Hauptkategorie —</option>
+                              {(kategorien ?? []).filter((k) => k.kontenart === 'Aufwand' || k.kontenart === 'Anlage').map((k) => (
+                                <option key={k.id} value={String(k.id)}>{katLabel(k, katModus)}</option>
+                              ))}
+                            </SelectFeld>
+                          </TableCell>
+                        )}
+                        {typ === 'ausgang' && zeigeKatSpalte && (
+                          <TableCell className="h-auto px-2 py-1.5">
+                            <SelectFeld
+                              value={pos.kategorie_id ?? ''}
+                              onChange={(e) => updatePosition(i, 'kategorie_id', e.target.value)}
+                              aria-label={`Kategorie Position ${i + 1}`}
+                              title="Erlös-Kategorie für die Buchung der Zahlung – leer = automatisch (Betriebseinnahmen)"
+                              className="h-7 w-full text-xs"
+                            >
+                              <option value="">— automatisch —</option>
+                              {erloesKat.map((k) => (
+                                <option key={k.id} value={String(k.id)}>{katLabel(k, katModus)}</option>
+                              ))}
+                            </SelectFeld>
+                          </TableCell>
+                        )}
+                      </>}
+                      <TableCell className="h-auto px-2 py-1.5 text-center">
+                        {positionen.length > 1 && (
+                          <Button
+                            type="button"
+                            onClick={() => removePosition(i)}
+                            variant="ghost-muted"
+                            size="icon-xs"
+                            className="hover:text-destructive"
+                            aria-label="Position entfernen"
+                          >
+                            <HugeiconsIcon icon={Delete02Icon} size={14} />
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )
+                ))}
+              </TableBody>
+            </Table>
+          )}
+
+          {ausgangKatGesperrt && dokumentTyp !== 'Lieferschein' && (
+            <p className="text-xs text-muted-foreground">Die Erlös-Kategorie legt RechnungsFee bei diesem Steuerfall automatisch fest.</p>
+          )}
+          {zeigeValidierung && positionenFehlen && (
+            <FieldError>Bitte mindestens eine Position mit Beschreibung eingeben.</FieldError>
+          )}
+
+          {/* Summen */}
+          {dokumentTyp !== 'Lieferschein' && (!(typ === 'eingang' && schnellmodus) || parseFloat((positionen[0]?.netto ?? '').replace(',', '.')) !== 0) && (
+            <div className="ml-auto w-full max-w-xs space-y-1.5 rounded-2xl border border-table-card-border bg-table-card p-4 text-sm shadow-table-card">
               {!sperreUstAufNull && (
                 <>
-                  <tr>
-                    <td colSpan={(zeigeKatSpalte ? 6 : 5) + (zeigeDatum ? 1 : 0)} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs" title="ohne MwSt">
-                      Netto{eingabeModus === 'brutto' && <span className="text-slate-400 dark:text-slate-500"> (berechnet)</span>}
-                    </td>
-                    <td colSpan={2} className="px-3 py-2 text-right font-medium text-slate-700 dark:text-slate-200">{formatEuro(anzeigeSummen.netto)}</td>
-                  </tr>
-                  <tr>
-                    <td colSpan={(zeigeKatSpalte ? 6 : 5) + (zeigeDatum ? 1 : 0)} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">USt</td>
-                    <td colSpan={2} className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">{formatEuro(anzeigeSummen.ust)}</td>
-                  </tr>
+                  <SummenZeile label={<>Netto{eingabeModus === 'brutto' && <span className="text-muted-foreground"> (berechnet)</span>}</>} wert={formatEuro(anzeigeSummen.netto)} />
+                  <SummenZeile label="USt" wert={formatEuro(anzeigeSummen.ust)} />
                 </>
               )}
               {rechnungRabattNum > 0 && (
-                <tr>
-                  <td colSpan={(zeigeKatSpalte ? 6 : 5) + (zeigeDatum ? 1 : 0)} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">
-                    Zwischensumme Brutto
-                  </td>
-                  <td colSpan={2} className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">{formatEuro(summen.brutto)}</td>
-                </tr>
-              )}
-              {rechnungRabattNum > 0 && (
-                <tr>
-                  <td colSpan={(zeigeKatSpalte ? 6 : 5) + (zeigeDatum ? 1 : 0)} className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">
-                    {rechnungRabattModus === 'betrag' ? 'Abzug' : `Rabatt ${rechnungRabattNum} %`}
-                  </td>
-                  <td colSpan={2} className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">
-                    − {formatEuro(rechnungRabattModus === 'betrag'
+                <>
+                  <SummenZeile label="Zwischensumme Brutto" wert={formatEuro(summen.brutto)} />
+                  <SummenZeile
+                    label={rechnungRabattModus === 'betrag' ? 'Abzug' : `Rabatt ${rechnungRabattNum} %`}
+                    wert={`− ${formatEuro(rechnungRabattModus === 'betrag'
                       ? rechnungRabattNum.toFixed(2)
-                      : (summen.brutto * rechnungRabattNum / 100).toFixed(2))}
-                  </td>
-                </tr>
+                      : (summen.brutto * rechnungRabattNum / 100).toFixed(2))}`}
+                  />
+                </>
               )}
-              <tr>
-                <td colSpan={(zeigeKatSpalte ? 6 : 5) + (zeigeDatum ? 1 : 0)} className="px-3 py-2 text-right font-semibold text-slate-700 dark:text-slate-200" title="mit MwSt">
-                  Brutto{eingabeModus === 'netto' && <span className="text-slate-400 dark:text-slate-500 font-normal"> (berechnet)</span>}
-                </td>
-                <td colSpan={2} className="px-3 py-2 text-right font-bold text-slate-800 dark:text-slate-100">{formatEuro(anzeigeSummen.brutto)}</td>
-              </tr>
-            </tfoot>
-            )}
-          </table>
-        </div>
-        )}
-        {ausgangKatGesperrt && dokumentTyp !== 'Lieferschein' && (
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-            Die Erlös-Kategorie legt RechnungsFee bei diesem Steuerfall automatisch fest.
-          </p>
-        )}
-        {zeigeValidierung && positionenFehlen && (
-          <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-            Bitte mindestens eine Position mit Beschreibung eingeben.
-          </p>
-        )}
-      </div>
-
-      {/* Lager-Warnungen – nur bei Ausgangsrechnungen */}
-      {(() => {
-        const warnungen = typ === 'eingang' ? [] : positionen.filter(p =>
-          p.art_lager_aktiv && p.art_minusbestand_erlaubt === false &&
-          parseFloat(p.menge || '1') > parseFloat(p.art_bestand || '0')
-        )
-        if (warnungen.length === 0) return null
-        return (
-          <div className="p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-xl text-xs text-red-700 dark:text-red-300 space-y-1">
-            <p className="font-semibold">Bestand nicht ausreichend – Finalisierung wird blockiert:</p>
-            {warnungen.map((p, i) => (
-              <p key={i}>• {p.beschreibung}: benötigt {p.menge} {p.einheit}, verfügbar {parseFloat(p.art_bestand || '0').toLocaleString('de-DE', { maximumFractionDigits: 3 })} {p.einheit}</p>
-            ))}
-            <p className="text-red-500 dark:text-red-400 pt-0.5">Bestand anpassen oder Minusbestand im Artikelstamm erlauben.</p>
-          </div>
-        )
-      })()}
-
-      {showNeuArtikel && (
-        <ArtikelFormModal
-          onClose={() => setShowNeuArtikel(false)}
-          onSuccess={() => setShowNeuArtikel(false)}
-          onSaveArtikel={(neu) => {
-            setShowNeuArtikel(false)
-            const istDiff = neu.differenzbesteuerung
-            const ust_satz = (sperreUstAufNull || istDiff || istReverseCharge || istEuLieferung || istDrittlandLeistung || istAusfuhrlieferung || steuerfrei4) ? '0' : String(parseInt(neu.steuersatz))
-            const preis = istDiff ? neu.vk_brutto : (eingabeModus === 'netto' ? neu.vk_netto : neu.vk_brutto)
-            setPositionen(prev => {
-              const letzteIdx = prev.length - 1
-              const lagerFelder = { art_lager_aktiv: neu.lager_aktiv, art_bestand: neu.bestand_aktuell, art_minusbestand_erlaubt: neu.minusbestand_erlaubt, art_typ: neu.typ }
-              if (letzteIdx >= 0 && !prev[letzteIdx].beschreibung) {
-                return prev.map((p, idx) => idx === letzteIdx
-                  ? { ...p, beschreibung: neu.beschreibung ? `${neu.bezeichnung}\n${neu.beschreibung}` : neu.bezeichnung, einheit: neu.einheit, ust_satz, netto: preis.replace('.', ','), artikel_id: neu.id, differenzbesteuerung: istDiff, ...lagerFelder }
-                  : p)
-              }
-              return [...prev, { beschreibung: neu.beschreibung ? `${neu.bezeichnung}\n${neu.beschreibung}` : neu.bezeichnung, menge: '1', einheit: neu.einheit, ust_satz, netto: preis.replace('.', ','), artikel_id: neu.id, differenzbesteuerung: istDiff, ...lagerFelder }]
-            })
-          }}
-        />
-      )}
-
-      {typ === 'ausgang' && (
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Einleitungstext</label>
-          <MarkdownTextfeld
-            value={einleitungstext}
-            onChange={setEinleitungstext}
-            vorschau
-            aria-label="Einleitungstext"
-            rows={3}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-            placeholder="Erscheint vor der Positionstabelle. Leer = Standard aus den Einstellungen für diesen Dokumenttyp."
-          />
-        </div>
-      )}
-
-      {/* Issue #474: nur mit Schalter sichtbar - oder wenn schon ein Wert drinsteht, damit er nicht unsichtbar mitläuft */}
-      {typ === 'ausgang' && (!!unternehmen?.bt22_bemerkung_aktiv || !!bemerkungErechnung) && (
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-            Bemerkung für die E-Rechnung <span className="text-slate-400 font-normal">(optional, BT-22)</span>
-          </label>
-          <textarea
-            value={bemerkungErechnung}
-            onChange={(e) => setBemerkungErechnung(e.target.value)}
-            rows={2}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-            placeholder="Genau so, wie dein Kunde es vorgibt. Leer = die Notizen gehen wie bisher in die E-Rechnung."
-          />
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-            Steht auch im PDF unter dem Einleitungstext. Ist das Feld gefüllt, erscheinen die Notizen nur noch im PDF.
-          </p>
-        </div>
-      )}
-
-      {typ === 'ausgang' && (
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Schlusstext</label>
-          <MarkdownTextfeld
-            value={schlusstext}
-            onChange={setSchlusstext}
-            vorschau
-            aria-label="Schlusstext"
-            rows={3}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-            placeholder="Erscheint nach den Positionen/Summen. Leer = Standard aus den Einstellungen für diesen Dokumenttyp."
-          />
-        </div>
-      )}
-
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Notizen</label>
-        <textarea
-          value={notizen}
-          onChange={(e) => setNotizen(e.target.value)}
-          rows={2}
-          className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-          placeholder={typ === 'ausgang' && !bemerkungErechnung.trim() ? 'Erscheint als Fußtext auf dem PDF und als Bemerkung (BT-22) in der E-Rechnung' : 'Erscheint als Fußtext auf dem PDF'}
-        />
-      </div>
-
-      {typ === 'eingang' && (
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-            Belegnr. des Lieferanten
-            <span className="text-slate-400 dark:text-slate-500 font-normal ml-1">(optional)</span>
-          </label>
-          <div className={pfRing('externe_belegnr')}>
-            <input
-              type="text"
-              value={externeBelegnr}
-              onChange={(e) => setExterneBelegnr(e.target.value)}
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-              placeholder="z. B. RE-2025-0042"
-            />
-          </div>
-        </div>
-      )}
-
-      {typ === 'ausgang' && (
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-            Bestellnummer des Kunden
-            <span className="text-slate-400 dark:text-slate-500 font-normal ml-1">(optional, in der E-Rechnung BT-13)</span>
-          </label>
-          <input
-            type="text"
-            value={kundenBestellnummer}
-            onChange={(e) => setKundenBestellnummer(e.target.value)}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-            placeholder="Bestell-/Referenznummer des Kunden"
-          />
-        </div>
-      )}
-
-      {/* Issue #477: nur wenn überhaupt ein aktives Paket existiert (oder schon eins gewählt ist) */}
-      {typ === 'ausgang' && dokumentTyp !== 'Lieferschein' && (!!paketId || !!pakete?.some(p => p.aktiv)) && (
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-            Dokumentenpaket
-            <span className="text-slate-400 dark:text-slate-500 font-normal ml-1">(optional, geht beim Mailversand mit)</span>
-          </label>
-          <select
-            value={paketId}
-            onChange={(e) => setPaketId(e.target.value)}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-          >
-            <option value="">— Kein Paket —</option>
-            {pakete?.filter(p => p.aktiv || p.id.toString() === paketId).map(p => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {/* Datenübernahme: Altrechnung, die außerhalb von RechnungsFee geschrieben und verschickt wurde.
-          Nur beim Neuanlegen - danach gilt die gleiche Sperre wie beim CSV-Import. */}
-      {typ === 'ausgang' && !initial && dokumentTyp === 'Rechnung' && unternehmen?.datenmigration_aktiv && (
-        <label className="flex items-start gap-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 p-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={externErstellt}
-            onChange={(e) => setExternErstellt(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
-          />
-          <span className="text-sm text-slate-700 dark:text-slate-200">
-            Extern erstellte Rechnung (Altbestand)
-            <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Für Rechnungen, die außerhalb von RechnungsFee geschrieben und verschickt wurden – z. B. beim Umstieg
-              mit Originalnummer und -datum. Maßgeblich bleibt das Original: RechnungsFee erzeugt dafür kein eigenes
-              PDF und versendet sie nicht. Zahlungen, Umsatzsteuer, offene Posten und Mahnungen laufen normal.
-              Original und ggf. Berichtigung kannst du danach als Beleg anhängen.
-            </span>
-          </span>
-        </label>
-      )}
-
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-300"
-        >
-          Abbrechen
-        </button>
-        <button
-          type="button"
-          onClick={(e) => handleSubmit(e, true)}
-          className="flex-1 px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700"
-        >
-          📝 Entwurf speichern
-        </button>
-        <button
-          type="button"
-          onClick={(e) => handleSubmit(e, false)}
-          disabled={typ !== 'eingang' && positionen.some(p =>
-            p.art_lager_aktiv && p.art_minusbestand_erlaubt === false &&
-            parseFloat(p.menge || '1') > parseFloat(p.art_bestand || '0')
+              <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2">
+                <span className="font-medium">Brutto{eingabeModus === 'netto' && <span className="font-normal text-muted-foreground"> (berechnet)</span>}</span>
+                <span className="text-lg font-semibold tracking-tight tabular-nums">{formatEuro(anzeigeSummen.brutto)}</span>
+              </div>
+            </div>
           )}
-          className="flex-1 px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          ✓ {initial ? 'Speichern & Finalisieren' : 'Finalisieren'}
-        </button>
+
+          {/* Issue #419: Verrechnung offener Abschlagsrechnungen des gewählten Kunden */}
+          {dokumentTyp === 'Rechnung' && typ === 'ausgang' && kundeIdNum && !!unternehmen?.abschlagsrechnungen_aktiv && offeneAbschlaege.length > 0 && (
+            <FieldSet className="gap-2">
+              <FieldLegend variant="label">Offene Abschlagsrechnungen verrechnen</FieldLegend>
+              <div className="space-y-2 rounded-2xl border border-border p-3">
+                {offeneAbschlaege.map(abschlag => (
+                  <Field key={abschlag.id} orientation="horizontal">
+                    <Checkbox
+                      id={`rf-abschlag-${abschlag.id}`}
+                      checked={verrechneteAbschlagIds.has(abschlag.id)}
+                      onCheckedChange={(an) => an === true ? abschlagVerrechnen(abschlag) : abschlagEntfernen(abschlag.id)}
+                    />
+                    <FieldLabel htmlFor={`rf-abschlag-${abschlag.id}`} className="font-normal">
+                      {abschlag.rechnungsnummer} vom {formatDatum(abschlag.datum)} – {formatEuro(abschlag.brutto_gesamt)}
+                    </FieldLabel>
+                  </Field>
+                ))}
+              </div>
+            </FieldSet>
+          )}
+
+          {showNeuArtikel && (
+            <ArtikelFormModal
+              onClose={() => setShowNeuArtikel(false)}
+              onSuccess={() => setShowNeuArtikel(false)}
+              onSaveArtikel={(neu) => {
+                setShowNeuArtikel(false)
+                const istDiff = neu.differenzbesteuerung
+                const ust_satz = (sperreUstAufNull || istDiff || istReverseCharge || istEuLieferung || istDrittlandLeistung || istAusfuhrlieferung || steuerfrei4) ? '0' : String(parseInt(neu.steuersatz))
+                const preis = istDiff ? neu.vk_brutto : (eingabeModus === 'netto' ? neu.vk_netto : neu.vk_brutto)
+                setPositionen(prev => {
+                  const letzteIdx = prev.length - 1
+                  const lagerFelder = { art_lager_aktiv: neu.lager_aktiv, art_bestand: neu.bestand_aktuell, art_minusbestand_erlaubt: neu.minusbestand_erlaubt, art_typ: neu.typ }
+                  if (letzteIdx >= 0 && !prev[letzteIdx].beschreibung) {
+                    return prev.map((p, idx) => idx === letzteIdx
+                      ? { ...p, beschreibung: neu.beschreibung ? `${neu.bezeichnung}\n${neu.beschreibung}` : neu.bezeichnung, einheit: neu.einheit, ust_satz, netto: preis.replace('.', ','), artikel_id: neu.id, differenzbesteuerung: istDiff, ...lagerFelder }
+                      : p)
+                  }
+                  return [...prev, { beschreibung: neu.beschreibung ? `${neu.bezeichnung}\n${neu.beschreibung}` : neu.bezeichnung, menge: '1', einheit: neu.einheit, ust_satz, netto: preis.replace('.', ','), artikel_id: neu.id, differenzbesteuerung: istDiff, ...lagerFelder }]
+                })
+              }}
+            />
+          )}
+        </section>
+
+        {/* ── Konditionen ───────────────────────────────────────────────────── */}
+        {zeigeKonditionen && (
+          <>
+          <Separator />
+          <div className="flex flex-col gap-6">
+            {dokumentTyp !== 'Lieferschein' && (
+              <FormAbschnitt titel="Rabatt & Skonto">
+                <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <Field>
+                    <div className="flex items-center justify-between gap-2">
+                      <FieldLabel htmlFor="rf-rabatt">Rechnungsrabatt</FieldLabel>
+                      <ToggleGroup
+                        type="single"
+                        size="sm"
+                        variant="outline"
+                        spacing={0}
+                        value={rechnungRabattModus}
+                        onValueChange={(v) => { if (v) { setRechnungRabattModus(v as 'prozent' | 'betrag'); setRechnungRabatt('') } }}
+                        aria-label="Rabatt in Prozent oder Euro"
+                      >
+                        <ToggleGroupItem value="prozent" className="h-6 px-2 text-xs">%</ToggleGroupItem>
+                        <ToggleGroupItem value="betrag" className="h-6 px-2 text-xs">€</ToggleGroupItem>
+                      </ToggleGroup>
+                    </div>
+                    <Input
+                      id="rf-rabatt"
+                      type="number"
+                      min="0"
+                      max={rechnungRabattModus === 'prozent' ? 100 : undefined}
+                      step={rechnungRabattModus === 'prozent' ? 0.5 : 0.01}
+                      value={rechnungRabatt}
+                      onChange={(e) => setRechnungRabatt(e.target.value)}
+                      placeholder={rechnungRabattModus === 'prozent' ? 'z. B. 5' : 'z. B. 50,00'}
+                      className="h-9"
+                    />
+                    <FieldDescription className="text-xs">Optional, auf den Gesamtbetrag.</FieldDescription>
+                  </Field>
+                  {/* Skonto – Ausgangs- und Eingangsrechnungen (Issue #343-Folgefund: Skonto war im
+                      Zahlungsdialog nur für Ausgangsrechnungen verfügbar, obwohl das Backend eigene
+                      "Erhaltene Skonti"-Konten für Eingangsrechnungen längst unterstützt) */}
+                  <Field>
+                    <FieldLabel htmlFor="rf-skonto">Skonto %</FieldLabel>
+                    <Input id="rf-skonto" type="number" min="0" max="100" step="0.5" value={skontoProzent}
+                      onChange={(e) => setSkontoProzent(e.target.value)} placeholder="z. B. 2" className="h-9" />
+                    <FieldDescription className="text-xs">Optional.</FieldDescription>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="rf-skonto-tage">Skonto-Frist</FieldLabel>
+                    <Input id="rf-skonto-tage" type="number" min="1" max="365" step="1" value={skontoTage}
+                      onChange={(e) => setSkontoTage(e.target.value)} placeholder="z. B. 7" className="h-9" />
+                    <FieldDescription className="text-xs">In Tagen ab Rechnungsdatum.</FieldDescription>
+                  </Field>
+                </FieldGroup>
+              </FormAbschnitt>
+            )}
+
+            {zeigeSonderfaelle && (
+              <FormAbschnitt
+                titel="Steuerlicher Sonderfall"
+                beschreibung="Wird anhand von Kunde und Positionen vorgeschlagen. Es kann nur ein Sonderfall aktiv sein."
+              >
+                <div className="flex flex-col gap-2">
+                  {zeigeEuSonderfall && (
+                    <>
+                      <SonderfallOption
+                        id="rf-rc"
+                        checked={istReverseCharge}
+                        onChange={(an) => {
+                          setIstReverseCharge(an)
+                          if (an) { setIstEuLieferung(false); setIstDrittlandLeistung(false); setIstAusfuhrlieferung(false) }
+                          setSonderfallManuell(true)
+                        }}
+                        titel="Innergemeinschaftliche Dienstleistung – Reverse Charge (§13b UStG)"
+                        info="Für Dienstleistungen an Unternehmer mit gültiger USt-IdNr. in einem anderen EU-Land. Die Rechnung wird ohne USt gestellt (Rechnungsbetrag = Nettobetrag), mit Hinweis auf die Steuerschuldnerschaft des Leistungsempfängers. Wird automatisch vorgeschlagen, wenn sowohl du als auch der Kunde eine USt-IdNr. hinterlegt haben, der Kunde in einem EU-Land außer Deutschland sitzt und die Positionen als Dienstleistung erkannt werden."
+                      />
+                      <SonderfallOption
+                        id="rf-eu"
+                        checked={istEuLieferung}
+                        onChange={(an) => {
+                          setIstEuLieferung(an)
+                          if (an) { setIstReverseCharge(false); setIstDrittlandLeistung(false); setIstAusfuhrlieferung(false) }
+                          setSonderfallManuell(true)
+                        }}
+                        titel="Innergemeinschaftliche Lieferung (§4 Nr. 1b UStG)"
+                        info="Für Warenlieferungen an Unternehmer mit gültiger USt-IdNr. in einem anderen EU-Land. Die Rechnung wird ohne USt gestellt (Rechnungsbetrag = Nettobetrag). Voraussetzung ist eine Gelangensbestätigung als Nachweis, dass die Ware tatsächlich ins EU-Ausland transportiert wurde. Wird automatisch vorgeschlagen, wenn sowohl du als auch der Kunde eine USt-IdNr. hinterlegt haben, der Kunde in einem EU-Land außer Deutschland sitzt und die Positionen als Ware erkannt werden. Schließt sich mit Reverse Charge gegenseitig aus – bei gemischten Rechnungen (Ware + Dienstleistung) bitte zwei Rechnungen erstellen."
+                      />
+                      {zeigeMischwarnung && (istReverseCharge || istEuLieferung) && (
+                        <Hinweis>Diese Rechnung enthält sowohl Waren als auch Dienstleistungen. Für die korrekte steuerliche Behandlung (unterschiedliche Konten und Meldungen) bitte auf zwei Rechnungen aufteilen.</Hinweis>
+                      )}
+                      {zeigeTypMismatch && (istReverseCharge || istEuLieferung) && (
+                        <Hinweis>
+                          {istReverseCharge
+                            ? 'Reverse Charge ist aktiv, die Positionen scheinen aber Waren zu sein.'
+                            : 'Innergemeinschaftliche Lieferung ist aktiv, die Positionen scheinen aber Dienstleistungen zu sein.'}
+                          {' '}Bitte prüfen, ob das richtige Häkchen gesetzt ist.
+                        </Hinweis>
+                      )}
+                      {zeig15TagesHinweis && (
+                        <Hinweis>
+                          Für Reverse Charge/ig. Lieferung gilt eine 15-Tage-Rechnungsfrist ab dem Monat der Leistungserbringung (§14a Abs. 1 UStG) – das Rechnungsdatum liegt danach. Du entscheidest selbst, ob das in diesem Fall relevant ist.
+                        </Hinweis>
+                      )}
+                    </>
+                  )}
+
+                  {zeigeDrittlandSonderfall && (
+                    <>
+                      <SonderfallOption
+                        id="rf-drittland"
+                        checked={istDrittlandLeistung}
+                        onChange={(an) => {
+                          setIstDrittlandLeistung(an)
+                          if (an) { setIstReverseCharge(false); setIstEuLieferung(false); setIstAusfuhrlieferung(false) }
+                          setSonderfallManuell(true)
+                        }}
+                        titel="Drittland-Dienstleistung – nicht steuerbar (§3a Abs. 2 UStG)"
+                        info="Für Dienstleistungen an Unternehmer außerhalb der EU (z.B. Schweiz, Großbritannien, USA). Der Leistungsort liegt beim Empfänger - die Rechnung wird ohne USt gestellt (Rechnungsbetrag = Nettobetrag), mit Hinweis, dass der Umsatz in Deutschland nicht steuerbar ist. Anders als beim EU-Reverse-Charge-Fall gibt es keine Zusammenfassende Meldung. Gilt nur für Dienstleistungen - bei Warenlieferungen ins Drittland gilt stattdessen die Ausfuhrlieferung (siehe unten)."
+                      />
+                      {zeigeMischwarnung && istDrittlandLeistung && (
+                        <Hinweis>Diese Rechnung enthält sowohl Waren als auch Dienstleistungen. Für die korrekte steuerliche Behandlung bitte auf zwei Rechnungen aufteilen.</Hinweis>
+                      )}
+                      {zeigeTypMismatch && istDrittlandLeistung && (
+                        <Hinweis>Drittland-Dienstleistung ist aktiv, die Positionen scheinen aber Waren zu sein. Bitte prüfen, ob das richtige Häkchen gesetzt ist.</Hinweis>
+                      )}
+                    </>
+                  )}
+
+                  {zeigeAusfuhrSonderfall && (
+                    <>
+                      <SonderfallOption
+                        id="rf-ausfuhr"
+                        checked={istAusfuhrlieferung}
+                        onChange={(an) => {
+                          setIstAusfuhrlieferung(an)
+                          if (an) { setIstReverseCharge(false); setIstEuLieferung(false); setIstDrittlandLeistung(false) }
+                          setSonderfallManuell(true)
+                        }}
+                        titel="Ausfuhrlieferung – steuerfrei (§4 Nr. 1a i.V.m. §6 UStG)"
+                        info="Für Warenlieferungen an Kunden außerhalb der EU (z.B. Schweiz, Großbritannien, USA). Anders als bei der innergemeinschaftlichen Lieferung (EU) ist der Kunde nicht zwingend Unternehmer - auch Privatkunden im Drittland können steuerfrei beliefert werden. Voraussetzung ist ein Ausfuhrnachweis (Zollanmeldung/Ausgangsvermerk). Die Rechnung wird ohne USt gestellt (Rechnungsbetrag = Nettobetrag). Gilt nur für Waren - bei Dienstleistungen ins Drittland gilt stattdessen die Drittland-Dienstleistung (siehe oben)."
+                      />
+                      {zeigeMischwarnung && istAusfuhrlieferung && (
+                        <Hinweis>Diese Rechnung enthält sowohl Waren als auch Dienstleistungen. Für die korrekte steuerliche Behandlung bitte auf zwei Rechnungen aufteilen.</Hinweis>
+                      )}
+                      {zeigeTypMismatch && istAusfuhrlieferung && (
+                        <Hinweis>Ausfuhrlieferung ist aktiv, die Positionen scheinen aber Dienstleistungen zu sein. Bitte prüfen, ob das richtige Häkchen gesetzt ist.</Hinweis>
+                      )}
+                    </>
+                  )}
+
+                  {/* Issue #492: steuerfreie Leistung nach § 4 UStG - nur mit Befreiungsgrund in den Stammdaten
+                      (oder wenn das Kennzeichen an dieser Rechnung schon gesetzt ist) */}
+                  {zeigeSteuerfrei4 && (
+                    <SonderfallOption
+                      id="rf-steuerfrei4"
+                      checked={steuerfrei4}
+                      onChange={(an) => {
+                        setSteuerfrei4(an)
+                        setSteuerfrei4Manuell(true)
+                        if (an) {
+                          setIstReverseCharge(false); setIstEuLieferung(false); setIstDrittlandLeistung(false); setIstAusfuhrlieferung(false)
+                        }
+                      }}
+                      titel={`Steuerfreie Leistung nach ${befreiung4?.paragraph ?? '§ 4 UStG'}`}
+                      info="Die Rechnung wird ohne Umsatzsteuer gestellt und trägt den Pflichthinweis auf die Steuerbefreiung. Steuerpflichtige Leistungen – z. B. ein Gutachten – bitte auf einer eigenen Rechnung ohne diesen Haken abrechnen."
+                    />
+                  )}
+                </div>
+              </FormAbschnitt>
+            )}
+          </div>
+          </>
+        )}
+
+        {/* ── Texte ─────────────────────────────────────────────────────────── */}
+        <Separator />
+        <section className="flex flex-col gap-5">
+          <h4 className="text-sm font-medium">Texte</h4>
+          {typ === 'ausgang' && (
+            <Field>
+              <FieldLabel>Einleitungstext</FieldLabel>
+              <MarkdownTextfeld
+                value={einleitungstext}
+                onChange={setEinleitungstext}
+                vorschau
+                aria-label="Einleitungstext"
+                rows={3}
+                className={FORM_TEXTFELD}
+                placeholder="Erscheint vor der Positionstabelle. Leer = Standard aus den Einstellungen für diesen Dokumenttyp."
+              />
+            </Field>
+          )}
+
+          {/* Issue #474: nur mit Schalter sichtbar - oder wenn schon ein Wert drinsteht, damit er nicht unsichtbar mitläuft */}
+          {typ === 'ausgang' && (!!unternehmen?.bt22_bemerkung_aktiv || !!bemerkungErechnung) && (
+            <Field>
+              <FieldLabel htmlFor="rf-bt22">
+                Bemerkung für die E-Rechnung <span className="font-normal text-muted-foreground">(optional, BT-22)</span>
+              </FieldLabel>
+              <Textarea
+                id="rf-bt22"
+                value={bemerkungErechnung}
+                onChange={(e) => setBemerkungErechnung(e.target.value)}
+                rows={2}
+                placeholder="Genau so, wie dein Kunde es vorgibt. Leer = die Notizen gehen wie bisher in die E-Rechnung."
+              />
+              <FieldDescription className="text-xs">
+                Steht auch im PDF unter dem Einleitungstext. Ist das Feld gefüllt, erscheinen die Notizen nur noch im PDF.
+              </FieldDescription>
+            </Field>
+          )}
+
+          {typ === 'ausgang' && (
+            <Field>
+              <FieldLabel>Schlusstext</FieldLabel>
+              <MarkdownTextfeld
+                value={schlusstext}
+                onChange={setSchlusstext}
+                vorschau
+                aria-label="Schlusstext"
+                rows={3}
+                className={FORM_TEXTFELD}
+                placeholder="Erscheint nach den Positionen/Summen. Leer = Standard aus den Einstellungen für diesen Dokumenttyp."
+              />
+            </Field>
+          )}
+
+          <Field>
+            <FieldLabel htmlFor="rf-notizen">Notizen</FieldLabel>
+            <Textarea
+              id="rf-notizen"
+              value={notizen}
+              onChange={(e) => setNotizen(e.target.value)}
+              rows={2}
+              placeholder={typ === 'ausgang' && !bemerkungErechnung.trim() ? 'Erscheint als Fußtext auf dem PDF und als Bemerkung (BT-22) in der E-Rechnung' : 'Erscheint als Fußtext auf dem PDF'}
+            />
+          </Field>
+        </section>
+
+        {/* ── Weiteres ──────────────────────────────────────────────────────── */}
+        {zeigeWeiteres && (
+          <>
+          <Separator />
+          <section className="flex flex-col gap-5">
+          <h4 className="text-sm font-medium">Weiteres</h4>
+            <Field>
+              <FieldLabel htmlFor="rf-bestellnr">
+                Bestellnummer des Kunden <span className="font-normal text-muted-foreground">(optional)</span>
+              </FieldLabel>
+              <Input
+                id="rf-bestellnr"
+                value={kundenBestellnummer}
+                onChange={(e) => setKundenBestellnummer(e.target.value)}
+                placeholder="Bestell-/Referenznummer des Kunden"
+                className="h-9"
+              />
+              <FieldDescription className="text-xs">Steht in der E-Rechnung als BT-13.</FieldDescription>
+            </Field>
+
+            {/* Issue #477: nur wenn überhaupt ein aktives Paket existiert (oder schon eins gewählt ist) */}
+            {dokumentTyp !== 'Lieferschein' && (!!paketId || !!pakete?.some(p => p.aktiv)) && (
+              <Field>
+                <FieldLabel>
+                  Dokumentenpaket <span className="font-normal text-muted-foreground">(optional)</span>
+                </FieldLabel>
+                <SelectFeld value={paketId} onChange={(e) => setPaketId(e.target.value)} className="w-full">
+                  <option value="">— Kein Paket —</option>
+                  {pakete?.filter(p => p.aktiv || p.id.toString() === paketId).map(p => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </SelectFeld>
+                <FieldDescription className="text-xs">Geht beim Mailversand mit.</FieldDescription>
+              </Field>
+            )}
+
+            {/* Datenübernahme: Altrechnung, die außerhalb von RechnungsFee geschrieben und verschickt wurde.
+                Nur beim Neuanlegen - danach gilt die gleiche Sperre wie beim CSV-Import. */}
+            {!initial && dokumentTyp === 'Rechnung' && unternehmen?.datenmigration_aktiv && (
+              <FieldLabel htmlFor="rf-extern">
+                <Field orientation="horizontal">
+                  <Checkbox id="rf-extern" checked={externErstellt} onCheckedChange={(an) => setExternErstellt(an === true)} />
+                  <FieldContent>
+                    <FieldTitle>Extern erstellte Rechnung (Altbestand)</FieldTitle>
+                    <FieldDescription className="text-xs">
+                      Für Rechnungen, die außerhalb von RechnungsFee geschrieben und verschickt wurden – z. B. beim Umstieg
+                      mit Originalnummer und -datum. Maßgeblich bleibt das Original: RechnungsFee erzeugt dafür kein eigenes
+                      PDF und versendet sie nicht. Zahlungen, Umsatzsteuer, offene Posten und Mahnungen laufen normal.
+                      Original und ggf. Berichtigung kannst du danach als Beleg anhängen.
+                    </FieldDescription>
+                  </FieldContent>
+                </Field>
+              </FieldLabel>
+            )}
+          </section>
+          </>
+        )}
+      </div>
+
+      </div>
+
+      {/* ── Aktionen ──────────────────────────────────────────────────────── */}
+      <div className="sticky bottom-0 -mx-6 -mb-6 mt-auto border-t border-border bg-neutral-50/95 px-6 py-4 backdrop-blur dark:bg-black/90">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+        {/* Lager-Warnungen – nur bei Ausgangsrechnungen */}
+        {lagerWarnungen.length > 0 && (
+          <Hinweis ton="fehler" titel="Bestand nicht ausreichend – Finalisierung wird blockiert">
+            <ul className="list-disc space-y-0.5 pl-4">
+              {lagerWarnungen.map((p, i) => (
+                <li key={i}>{p.beschreibung}: benötigt {p.menge} {p.einheit}, verfügbar {parseFloat(p.art_bestand || '0').toLocaleString('de-DE', { maximumFractionDigits: 3 })} {p.einheit}</li>
+              ))}
+            </ul>
+            <p className="pt-1">Bestand anpassen oder Minusbestand im Artikelstamm erlauben.</p>
+          </Hinweis>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" onClick={onCancel} variant="ghost" size="lg">
+            Abbrechen
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            loading={entwurfLaeuft}
+            onClick={async () => {
+              setEntwurfLaeuft(true)
+              try { await absenden(true) } catch { /* Fehler zeigt die Seite an */ } finally { setEntwurfLaeuft(false) }
+            }}
+          >
+            <HugeiconsIcon icon={FloppyDiskIcon} size={16} />
+            Entwurf speichern
+          </Button>
+          <FunSlider
+            className="min-w-64 flex-1"
+            disabled={finalisierenGesperrt || entwurfLaeuft}
+            label={finalisierenLabel}
+            hint="Bis zum Ende schieben oder Enter drücken"
+            pendingLabel="Wird finalisiert…"
+            successLabel="Finalisiert"
+            errorLabel="Nicht finalisiert – bitte Angaben prüfen"
+            onConfirm={async () => {
+              const ok = await absenden(false)
+              if (!ok) throw new Error('Finalisieren abgebrochen')
+            }}
+          />
+        </div>
+        </div>
       </div>
     </form>
+  )
+}
+
+const FORM_EINGABE =
+  'h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+
+const FORM_TEXTFELD =
+  'min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 resize-y dark:bg-input/30'
+
+/** Eingabe in einer Tabellenzelle: randlos, erst beim Fokus sichtbar umrandet. */
+const FORM_ZELLE =
+  'w-full min-w-0 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-xs text-foreground outline-none placeholder:text-muted-foreground/70 hover:border-input focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40'
+
+function FormAbschnitt({ titel, beschreibung, children }: { titel: string; beschreibung?: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div>
+        <h4 className="text-sm font-medium">{titel}</h4>
+        {beschreibung && <p className="text-xs text-muted-foreground">{beschreibung}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function Hinweis({ ton = 'warnung', titel, icon, children }: {
+  ton?: 'warnung' | 'fehler' | 'info'
+  titel?: ReactNode
+  icon?: IconSvgElement
+  children: ReactNode
+}) {
+  return (
+    <Alert
+      className={cn(
+        'text-xs',
+        ton === 'warnung' && 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300',
+        ton === 'fehler' && 'border-destructive/30 bg-destructive/10 text-destructive',
+        ton === 'info' && 'border-border bg-muted/50 text-foreground',
+      )}
+    >
+      <HugeiconsIcon icon={icon ?? (ton === 'info' ? InformationCircleIcon : Alert02Icon)} size={16} />
+      {titel && <AlertTitle className="text-xs font-medium">{titel}</AlertTitle>}
+      <AlertDescription className="text-xs text-current/90">{children}</AlertDescription>
+    </Alert>
+  )
+}
+
+function SonderfallOption({ id, checked, onChange, titel, info }: {
+  id: string
+  checked: boolean
+  onChange: (an: boolean) => void
+  titel: string
+  info: string
+}) {
+  return (
+    <FieldLabel htmlFor={id}>
+      <Field orientation="horizontal">
+        <Checkbox id={id} checked={checked} onCheckedChange={(an) => onChange(an === true)} />
+        <FieldContent>
+          <FieldTitle className="font-normal">
+            {titel}
+            <InfoTooltip text={info} side="bottom" />
+          </FieldTitle>
+        </FieldContent>
+      </Field>
+    </FieldLabel>
+  )
+}
+
+function SummenZeile({ label, wert }: { label: ReactNode; wert: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 text-muted-foreground">
+      <span>{label}</span>
+      <span className="tabular-nums text-foreground">{wert}</span>
+    </div>
   )
 }
 
@@ -5177,16 +5079,18 @@ function PostfachDialog({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
-          <h3 className="font-semibold text-slate-800 dark:text-slate-100">📬 Rechnungspostfach</h3>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        className="sm:max-w-3xl p-0 gap-0 flex flex-col max-h-[85vh] overflow-hidden"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <div className="px-6 py-4 pr-12 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
+          <DialogTitle>📬 Rechnungspostfach</DialogTitle>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => abrufMut.mutate()} disabled={abrufMut.isPending}
-              className="px-4 py-1.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50">
+            <Button type="button" onClick={() => abrufMut.mutate()} disabled={abrufMut.isPending}>
               {abrufMut.isPending ? 'Rufe ab…' : 'Postfach abrufen'}
-            </button>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none px-1">×</button>
+            </Button>
           </div>
         </div>
 
@@ -5231,23 +5135,23 @@ function PostfachDialog({
                     {verwerfenId === e.id ? (
                       <>
                         <span className="text-xs text-slate-500 dark:text-slate-400">Wirklich verwerfen?</span>
-                        <button onClick={() => verwerfenMut.mutate(e.id)} disabled={verwerfenMut.isPending}
-                          className="px-2.5 py-1 text-xs bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:opacity-50">Ja</button>
-                        <button onClick={() => setVerwerfenId(null)}
-                          className="px-2.5 py-1 text-xs border border-slate-300 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300">Nein</button>
+                        <Button onClick={() => verwerfenMut.mutate(e.id)} disabled={verwerfenMut.isPending}
+                          variant="destructive" size="sm">Ja</Button>
+                        <Button onClick={() => setVerwerfenId(null)}
+                          variant="outline" size="sm">Nein</Button>
                       </>
                     ) : (
                       <>
                         {istXmlDatei(e.mime_type, e.original_name) && (
-                          <button onClick={() => lesbarAnsehen(e)} title="E-Rechnung lesbar anzeigen"
-                            className="px-2.5 py-1 text-xs border border-slate-300 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">Lesbar</button>
+                          <Button onClick={() => lesbarAnsehen(e)} title="E-Rechnung lesbar anzeigen"
+                            variant="outline" size="sm">Lesbar</Button>
                         )}
-                        <button onClick={() => ansehen(e)}
-                          className="px-2.5 py-1 text-xs border border-slate-300 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">{istXmlDatei(e.mime_type, e.original_name) ? 'XML' : 'Ansehen'}</button>
-                        <button onClick={() => setVerwerfenId(e.id)}
-                          className="px-2.5 py-1 text-xs border border-slate-300 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">Verwerfen</button>
-                        <button onClick={() => uebernehmen(e)} disabled={ladeId === e.id}
-                          className="px-3 py-1 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50">Übernehmen</button>
+                        <Button onClick={() => ansehen(e)}
+                          variant="outline" size="sm">{istXmlDatei(e.mime_type, e.original_name) ? 'XML' : 'Ansehen'}</Button>
+                        <Button onClick={() => setVerwerfenId(e.id)}
+                          variant="outline" size="sm">Verwerfen</Button>
+                        <Button onClick={() => uebernehmen(e)} disabled={ladeId === e.id}
+                          size="sm">Übernehmen</Button>
                       </>
                     )}
                   </div>
@@ -5264,8 +5168,8 @@ function PostfachDialog({
             hilft meist ein Neustart des Mailprogramms.
           </p>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -5366,14 +5270,17 @@ function ImportDialog({
   const felder = ergebnis?.felder
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-lg">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-          <h3 className="font-semibold text-slate-800 dark:text-slate-100">Rechnung importieren</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl">×</button>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        className="sm:max-w-lg p-0 gap-0 flex flex-col max-h-[90vh] overflow-hidden"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <div className="px-6 py-4 pr-12 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+          <DialogTitle>Rechnung importieren</DialogTitle>
         </div>
 
-        <div className="p-6">
+        <div className="p-6 overflow-y-auto">
           {schritt === 'upload' && (
             <>
               <div
@@ -5424,10 +5331,10 @@ function ImportDialog({
                       : 'Keine Daten erkannt – bitte manuell ausfüllen'}
                 </span>
                 {(ergebnis.format === 'zugferd' || ergebnis.format === 'xrechnung') && ergebnis.temp_url && (
-                  <button type="button" onClick={handleLesbarOeffnen}
-                    className="ml-auto text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                  <Button type="button" onClick={handleLesbarOeffnen}
+                    variant="link" size="xs" className="ml-auto h-auto p-0">
                     🧾 Lesbar anzeigen
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -5506,27 +5413,30 @@ function ImportDialog({
               )}
 
               <div className="flex gap-3 pt-2">
-                <button
+                <Button
                   onClick={() => { setSchritt('upload'); setErgebnis(null); setDatei(null) }}
-                  className="flex-1 px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-300"
+                  variant="outline"
+                  size="lg"
+                  className="flex-1"
                 >
                   Andere Datei
-                </button>
-                <button
+                </Button>
+                <Button
                   onClick={() => {
                     handlePdfOeffnen()   // öffnet PDF zur Kontrolle – kein-op wenn kein temp_url
                     if (datei) onWeiter(ergebnis, datei)
                   }}
-                  className="flex-1 px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  size="lg"
+                  className="flex-1"
                 >
                   Rechnung erstellen →
-                </button>
+                </Button>
               </div>
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -5538,11 +5448,11 @@ function ImportDialog({
 type FilterModus = 'monat' | 'datum' | 'zeitraum' | 'jahr' | 'alle'
 
 export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' | 'lieferscheine' | 'abschlag' } = {}) {
+  const mxAuto = useMxAuto()
   const qc = useQueryClient()
-  const { einstellungen } = useAnsicht()
-  const manuell = einstellungen.splitter === 'manuell'
-  const [splitterBreite, startSplitterDrag] = useSplitterBreite('rechnungen', 33)
-  const detailBreite = useDetailBreite('rechnungen')
+  const detailBreite = useDetailBreite('rechnungen', 512, 'w-[32rem]')
+  // Formular-Panel: ohne manuelle Breite doppelt so breit wie die Liste
+  const formularBreite = useDetailBreite('rechnungen-formular', 720, 'flex-[2]')
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [typ, setTyp] = useState<'eingang' | 'ausgang'>('ausgang')
@@ -5923,6 +5833,152 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [listeSortiert, selectedId, formModus])
 
+  const ueberfaellig = (r: Rechnung) =>
+    !!r.faellig_am && r.zahlungsstatus !== 'bezahlt' && !r.storniert && !r.verrechnet_in_rechnung_id && r.faellig_am < heuteIso()
+
+  const rechnungsSpalten: TableColumn<Rechnung>[] = [
+    {
+      key: 'datum',
+      header: 'Datum',
+      width: '7rem',
+      verticalAlign: 'middle',
+      // data-rechnung-id: Ziel für das Scrollen bei Pfeiltasten-Navigation
+      cell: (r) => <span data-rechnung-id={r.id} className="text-muted-foreground tabular-nums">{formatDatum(r.datum)}</span>,
+    },
+    {
+      key: 'nummer',
+      header: 'Nummer',
+      width: '1.4fr',
+      verticalAlign: 'middle',
+      cell: (r) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-mono text-xs text-muted-foreground">{r.rechnungsnummer ?? (r.ist_entwurf ? 'Entwurf' : '—')}</span>
+          {r.dokument_typ === 'Gutschrift' && <Badge size="sm" shape="rounded" variant="merged">Gutschrift</Badge>}
+          {r.dokument_typ === 'Lieferschein' && (
+            lieferscheinModus
+              ? (r.herkunft_angebot_nr ?? r.herkunft_auftrag_nr)
+                ? <Badge size="sm" shape="rounded" variant="outline">aus {r.herkunft_angebot_nr ?? r.herkunft_auftrag_nr}</Badge>
+                : null
+              : <Badge size="sm" shape="rounded" variant={!r.lieferschein_zu_rechnung_id ? 'info' : r.lieferschein_rechnung_ist_entwurf ? 'warning' : 'success'}>
+                  {!r.lieferschein_zu_rechnung_id ? 'Lieferschein' : r.lieferschein_rechnung_ist_entwurf ? 'Entwurf' : '✓ abgerechnet'}
+                </Badge>
+          )}
+          {!lieferscheinModus && r.dokument_typ !== 'Lieferschein' && r.dokument_typ !== 'Gutschrift' && (r.herkunft_auftrag_nr ?? r.herkunft_proforma_nr) && (
+            <Badge size="sm" shape="rounded" variant="outline">aus {r.herkunft_auftrag_nr ?? r.herkunft_proforma_nr}</Badge>
+          )}
+          {r.dokument_typ === 'Abschlagsrechnung' && r.abschlag_zu_dokument_nr && (
+            <Badge size="sm" shape="rounded" variant="outline">aus {r.abschlag_zu_dokument_nr}</Badge>
+          )}
+          {r.ist_entwurf && <Badge size="sm" shape="rounded" variant="warning">Entwurf</Badge>}
+          {r.storniert && <Badge size="sm" shape="rounded" variant="secondary">Storniert</Badge>}
+          {r.rechnungs_kette.length > 1 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="h-5 px-1.5 text-[11px]"
+              title="Nur die Ersatzrechnungs-Kette dieser Rechnung anzeigen"
+              onClick={(ev) => { ev.stopPropagation(); setKetteFilterId(r.id) }}
+            >
+              🔗 Kette anzeigen
+            </Button>
+          )}
+          {r.typ === 'eingang' && r.externe_belegnr && (
+            // Issue #581: Rechnungsnummer des Lieferanten sichtbar (war nur durchsuchbar)
+            <div className="w-full text-[11px] text-muted-foreground" title="Rechnungsnummer des Lieferanten">
+              Lief.-Nr. {r.externe_belegnr}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'partner',
+      header: 'Partner',
+      width: '1.2fr',
+      verticalAlign: 'middle',
+      cell: (r) => (
+        <span className="text-foreground">
+          {r.typ === 'ausgang' ? (r.kunde_name ?? r.partner_freitext ?? '—') : (r.lieferant_name ?? r.partner_freitext ?? '—')}
+        </span>
+      ),
+    },
+    ...(lieferscheinModus
+      ? [{
+          key: 'rechnung',
+          header: 'Rechnung',
+          width: '8rem',
+          verticalAlign: 'middle',
+          cell: (r: Rechnung) => r.lieferschein_zu_rechnung_nr
+            ? <span className={cn('font-mono text-xs', r.lieferschein_rechnung_ist_entwurf ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400')}>{r.lieferschein_zu_rechnung_nr}</span>
+            : <span className="text-muted-foreground/60">—</span>,
+        } satisfies TableColumn<Rechnung>]
+      : [
+          {
+            key: 'faellig',
+            header: 'Fällig bis',
+            width: '9.5rem',
+            sortable: true,
+            verticalAlign: 'middle',
+            collapsePriority: 2,
+            cell: (r: Rechnung) => r.faellig_am ? (
+              <span className={cn('inline-flex flex-wrap items-center gap-1.5 tabular-nums', ueberfaellig(r) ? 'font-medium text-red-600 dark:text-red-400' : 'text-muted-foreground')}>
+                {formatDatum(r.faellig_am)}
+                {ueberfaellig(r) && (
+                  mahnwesenEinst?.aktiv && r.mahnstufe_aktuell > 0
+                    ? <Badge size="sm" shape="rounded" variant="warning">{mahnstufeBezeichnung(r.mahnstufe_aktuell)}</Badge>
+                    : <Badge size="sm" shape="rounded" variant="destructive">Überfällig</Badge>
+                )}
+              </span>
+            ) : <span className="text-muted-foreground/60">—</span>,
+          } satisfies TableColumn<Rechnung>,
+          {
+            key: 'brutto',
+            header: 'Brutto',
+            hint: 'mit MwSt',
+            width: '8rem',
+            align: 'right',
+            verticalAlign: 'middle',
+            cell: (r: Rechnung) => <span className="font-medium text-foreground tabular-nums">{formatEuro(r.brutto_gesamt)}</span>,
+          } satisfies TableColumn<Rechnung>,
+        ]),
+    {
+      key: 'status',
+      header: 'Status',
+      width: '9.5rem',
+      verticalAlign: 'middle',
+      cell: (r) => <RechnungStatusBadge r={r} />,
+    },
+    ...(typ !== 'eingang'
+      ? [{
+          key: 'versand',
+          header: 'Versand',
+          hint: 'Zuletzt gedruckt oder versendet',
+          width: '5.5rem',
+          align: 'center',
+          verticalAlign: 'middle',
+          collapsePriority: 1,
+          cell: (r: Rechnung) => r.typ === 'ausgang' && !r.ist_entwurf ? <VersandSymbol eintrag={r.letzter_versand} /> : null,
+        } satisfies TableColumn<Rechnung>]
+      : []),
+    ...(typ !== 'ausgang'
+      ? [{
+          key: 'beleg',
+          header: <span className="sr-only">Beleg</span>,
+          hint: 'Beleg angehängt',
+          width: '3.5rem',
+          align: 'center',
+          verticalAlign: 'middle',
+          cell: (r: Rechnung) => r.typ === 'eingang' && r.beleg ? (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto size-3.5 text-muted-foreground">
+              <title>{r.beleg.original_name}</title>
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
+            </svg>
+          ) : null,
+        } satisfies TableColumn<Rechnung>]
+      : []),
+  ]
+
   // Summen (Entwürfe + Stornierte werden aus dem offenen Saldo ausgeschlossen)
   const gesamt = liste.reduce(
     (acc, r) => ({
@@ -5970,59 +6026,58 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
           }}
         />
       )}
-      {/* Linke Spalte */}
+      {/* Linke Spalte – Inhalt wie auf dem Dashboard begrenzt und ausgerichtet */}
       <div
-        className={`${formModus ? (manuell ? 'shrink-0' : 'w-1/3 min-w-[260px] shrink-0') : 'flex-1'} flex flex-col border-e border-slate-200 dark:border-slate-700 min-w-0 min-h-0 transition-all`}
-        style={formModus && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
+        className={cn('flex min-h-0 w-full min-w-0 max-w-4xl flex-1 flex-col', mxAuto)}
       >
         <div className="p-6 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{lieferscheinModus ? 'Lieferscheine' : istAbschlagSeite ? 'Abschlagsrechnungen' : 'Rechnungen'}</h2>
+            <h2 className="text-3xl font-medium tracking-tight text-foreground">{lieferscheinModus ? 'Lieferscheine' : istAbschlagSeite ? 'Abschlagsrechnungen' : 'Rechnungen'}</h2>
             <div className="flex gap-2">
-              {!lieferscheinModus && (
-                <div className="flex rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600">
-                  <button
-                    onClick={() => handleRechnungenExport('pdf')}
-                    disabled={exportLaedt}
-                    title="Rechnungsliste als PDF exportieren"
-                    className="px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
-                  >
-                    {exportLaedt ? '⏳' : '📄'} PDF
-                  </button>
-                  <div className="w-px bg-slate-300 dark:bg-slate-600" />
-                  <button
-                    onClick={() => handleRechnungenExport('csv')}
-                    disabled={exportLaedt}
-                    title="Rechnungsliste als CSV exportieren"
-                    className="px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
-                  >
-                    CSV
-                  </button>
-                </div>
-              )}
               {typ === 'eingang' && postfachAktiv && (
-                <button
+                <Button
                   onClick={() => setZeigPostfach(true)}
                   title="Rechnungen aus dem Mailpostfach übernehmen"
-                  className="px-4 py-2 text-sm font-medium border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950 transition-colors"
+                  variant="outline"
+                  size="lg"
                 >
                   📬 Postfach{postfachOffen > 0 && <span className="ml-1.5 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 text-xs font-semibold bg-blue-600 text-white rounded-full">{postfachOffen}</span>}
-                </button>
+                </Button>
               )}
               {typ === 'eingang' && (
-                <button
+                <Button
                   onClick={() => { setImportPostfachId(null); setImportStartDatei(null); setZeigImport(true) }}
-                  className="px-4 py-2 text-sm font-medium border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950 transition-colors"
+                  variant="outline"
+                  size="lg"
                 >
                   ↑ Importieren
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 onClick={() => { setFormModus('neu'); setSelectedId(null); setImportPrefill(null); setImportPostfachId(null) }}
-                className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors"
+                size="lg"
               >
                 {lieferscheinModus ? '+ Neuer Lieferschein' : istAbschlagSeite ? '+ Neue Abschlagsrechnung' : '+ Neue Rechnung'}
-              </button>
+              </Button>
+              {!lieferscheinModus && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon-lg" loading={exportLaedt} aria-label="Weitere Aktionen" title="Weitere Aktionen">
+                      <HugeiconsIcon icon={MoreHorizontalIcon} size={18} />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-auto min-w-max">
+                    <DropdownMenuItem className="whitespace-nowrap" onSelect={() => handleRechnungenExport('pdf')}>
+                      <HugeiconsIcon icon={Pdf01Icon} size={16} />
+                      Als PDF exportieren
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="whitespace-nowrap" onSelect={() => handleRechnungenExport('csv')}>
+                      <HugeiconsIcon icon={Csv01Icon} size={16} />
+                      Als CSV exportieren
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           </div>
 
@@ -6030,37 +6085,29 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
           <div className="flex flex-wrap items-center gap-3">
             {/* Eingang/Ausgang – nur auf Rechnungen-Seite */}
             {!istLieferscheinSeite && !istAbschlagSeite && (
-              <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden text-sm">
-                {(['ausgang', 'eingang'] as const).map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => { setTyp(t); setSelectedId(null); setSelectedLsIds(new Set()); setLsFilterRechnungId(null) }}
-                    className={`px-4 py-1.5 transition-colors ${
-                      typ === t ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    {t === 'ausgang' ? 'Ausgang' : 'Eingang'}
-                  </button>
-                ))}
-              </div>
+              <SegmentTabs<'eingang' | 'ausgang'>
+                value={typ}
+                onChange={(t) => { setTyp(t); setSelectedId(null); setSelectedLsIds(new Set()); setLsFilterRechnungId(null) }}
+                aria-label="Rechnungstyp"
+                tabs={[
+                  { value: 'ausgang', label: 'Ausgang', icon: ArrowUpRight01Icon },
+                  { value: 'eingang', label: 'Eingang', icon: ArrowDownLeft01Icon },
+                ]}
+              />
             )}
 
             {/* Zeitraum-Modus */}
-            <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden text-sm">
-              {(['monat', 'datum', 'zeitraum', 'alle'] as FilterModus[]).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => setFilterModus(m)}
-                  className={`px-3 py-1.5 transition-colors ${
-                    filterModus === m
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  {m === 'monat' ? 'Monat' : m === 'datum' ? 'Tag' : m === 'zeitraum' ? 'Zeitraum' : 'Jahr'}
-                </button>
-              ))}
-            </div>
+            <SegmentTabs<FilterModus>
+              value={filterModus}
+              onChange={setFilterModus}
+              aria-label="Filtermodus"
+              tabs={[
+                { value: 'monat', label: 'Monat', icon: Calendar03Icon },
+                { value: 'datum', label: 'Tag', icon: Calendar01Icon },
+                { value: 'zeitraum', label: 'Zeitraum', icon: CalendarAdd01Icon },
+                { value: 'alle', label: 'Jahr', icon: Calendar04Icon },
+              ]}
+            />
 
             {/* Datums-Eingabe je nach Modus */}
             {filterModus === 'monat' && (
@@ -6107,7 +6154,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
 
             {/* Status-Filter */}
             {lieferscheinModus ? (
-              <select
+              <SelectFeld
                 value={lsAbrechnungFilter}
                 onChange={(e) => setLsAbrechnungFilter(e.target.value as typeof lsAbrechnungFilter)}
                 className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
@@ -6116,7 +6163,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
                 <option value="offen">Nicht abgerechnet</option>
                 <option value="entwurf">Rechnungsentwurf</option>
                 <option value="abgerechnet">Abgerechnet</option>
-              </select>
+              </SelectFeld>
             ) : (
               <StatusMultiSelect value={zahlungsstatus} onChange={setZahlungsstatus} />
             )}
@@ -6138,49 +6185,32 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
           {fehler && (
             <div className="mt-3 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-xl px-4 py-2.5 text-sm text-red-700 dark:text-red-300 flex items-center justify-between">
               <span>{fehler}</span>
-              <button onClick={() => setFehler(null)} className="text-red-400 hover:text-red-600 dark:text-red-500 dark:hover:text-red-300">×</button>
+              <Button onClick={() => setFehler(null)} variant="ghost-muted" size="icon-xs" aria-label="Fehlermeldung schließen">×</Button>
             </div>
           )}
         </div>
 
         {/* Kennzahlen */}
         {liste.length > 0 && (
-          <div className="px-6 pb-3 grid grid-cols-3 gap-3">
-            {lieferscheinModus ? (
-              <>
-                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Lieferscheine</p>
-                  <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{liste.length}</p>
-                </div>
-                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Nicht abgerechnet</p>
-                  <p className="text-lg font-bold text-amber-600 dark:text-amber-400">
-                    {liste.filter(r => !r.lieferschein_zu_rechnung_id).length}
-                  </p>
-                </div>
-                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Abgerechnet</p>
-                  <p className="text-lg font-bold text-green-600 dark:text-green-400">
-                    {liste.filter(r => r.lieferschein_zu_rechnung_id != null && !r.lieferschein_rechnung_ist_entwurf).length}
-                  </p>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Rechnungen</p>
-                  <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{liste.length}</p>
-                </div>
-                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Gesamt</p>
-                  <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{formatEuro(gesamt.brutto)}</p>
-                </div>
-                <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Offen</p>
-                  <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{formatEuro(gesamt.offen)}</p>
-                </div>
-              </>
-            )}
+          <div className="shrink-0 px-6 pb-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {(lieferscheinModus
+                ? [
+                    { label: 'Lieferscheine', wert: String(liste.length) },
+                    { label: 'Nicht abgerechnet', wert: String(liste.filter(r => !r.lieferschein_zu_rechnung_id).length), farbe: 'text-amber-600 dark:text-amber-400' },
+                    { label: 'Abgerechnet', wert: String(liste.filter(r => r.lieferschein_zu_rechnung_id != null && !r.lieferschein_rechnung_ist_entwurf).length), farbe: 'text-emerald-600 dark:text-emerald-400' },
+                  ]
+                : [
+                    { label: 'Rechnungen', wert: String(liste.length) },
+                    { label: 'Gesamt', wert: formatEuro(gesamt.brutto) },
+                    { label: 'Offen', wert: formatEuro(gesamt.offen), farbe: 'text-amber-600 dark:text-amber-400' },
+                  ]
+              ).map(k => (
+                <TitleCard key={k.label} heading={k.label} headingAs="h2" contentClassName="px-4 py-3">
+                  <p className={cn('text-2xl leading-none font-semibold tracking-tight tabular-nums', k.farbe ?? 'text-foreground')}>{k.wert}</p>
+                </TitleCard>
+              ))}
+            </div>
           </div>
         )}
 
@@ -6189,9 +6219,9 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
             <div className="flex items-center gap-3 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg px-4 py-2.5 text-sm text-blue-800 dark:text-blue-300">
               <span className="shrink-0">🔗</span>
               <span>Zeigt nur die Ersatzrechnungs-Kette dieser Rechnung – andere Filter sind währenddessen deaktiviert.</span>
-              <button onClick={() => setKetteFilterId(null)} className="ml-auto text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 font-medium">
+              <Button onClick={() => setKetteFilterId(null)} variant="ghost" size="sm" className="ml-auto">
                 Zurücksetzen ✕
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -6203,10 +6233,10 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
               <span className="text-sm text-teal-700 dark:text-teal-300 flex-1">
                 Filter: Lieferscheine zu <span className="font-mono font-semibold">{lsFilterLabel}</span>
               </span>
-              <button type="button" onClick={() => setLsFilterRechnungId(null)}
-                className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-800">
+              <Button type="button" onClick={() => setLsFilterRechnungId(null)}
+                variant="ghost" size="xs">
                 Filter aufheben ×
-              </button>
+              </Button>
             </div>
           )}
           {lieferscheinModus && selectedLsIds.size > 0 && (
@@ -6214,11 +6244,11 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
               <span className="text-sm text-blue-700 dark:text-blue-300 font-medium flex-1">
                 {selectedLsIds.size} Lieferschein{selectedLsIds.size !== 1 ? 'e' : ''} ausgewählt
               </span>
-              <button type="button" onClick={() => setSelectedLsIds(new Set())}
-                className="text-xs text-blue-500 dark:text-blue-400 hover:text-blue-700">
+              <Button type="button" onClick={() => setSelectedLsIds(new Set())}
+                variant="ghost" size="xs">
                 Auswahl aufheben
-              </button>
-              <button type="button"
+              </Button>
+              <Button type="button"
                 onClick={() => {
                   const selectedLs = (rechnungen ?? []).filter(r => selectedLsIds.has(r.id))
                   const dates = selectedLs.map(r => r.datum).sort()
@@ -6227,216 +6257,46 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
                   setSrLeistungBis(dates[dates.length - 1] ?? '')
                   setZeigSammelrechnung(true)
                 }}
-                className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 font-medium">
+                size="sm">
                 Sammelrechnung erstellen →
-              </button>
+              </Button>
             </div>
           )}
-          <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
-            {isLoading ? (
-              <p className="p-5 text-slate-400 dark:text-slate-500 text-sm">Lade Rechnungen…</p>
-            ) : listeSortiert.length === 0 ? (
-              <p className="p-5 text-slate-400 dark:text-slate-500 text-sm">Keine Rechnungen im gewählten Zeitraum.</p>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-700">
-                    {lieferscheinModus && (
-                      <th className="pl-4 py-3 w-8">
-                        <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
-                          checked={listeSortiert.filter(r => !r.lieferschein_zu_rechnung_id).length > 0
-                            && listeSortiert.filter(r => !r.lieferschein_zu_rechnung_id).every(r => selectedLsIds.has(r.id))}
-                          onChange={(e) => {
-                            const ids = listeSortiert.filter(r => !r.lieferschein_zu_rechnung_id).map(r => r.id)
-                            setSelectedLsIds(e.target.checked ? new Set(ids) : new Set())
-                          }}
-                        />
-                      </th>
-                    )}
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Datum</th>
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Nummer</th>
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Partner</th>
-                    {lieferscheinModus ? (
-                      <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Rechnung</th>
-                    ) : (
-                      <>
-                        <th
-                          className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide cursor-pointer select-none hover:text-slate-700 dark:hover:text-slate-200"
-                          onClick={() => setSortFaellig(s => s === 'asc' ? 'desc' : s === 'desc' ? null : 'asc')}
-                        >
-                          Fällig bis {sortFaellig === 'asc' ? '↑' : sortFaellig === 'desc' ? '↓' : ''}
-                        </th>
-                        <th className="px-5 py-3 text-right text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide" title="mit MwSt">Brutto</th>
-                      </>
-                    )}
-                    <th className="px-5 py-3 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Status</th>
-                    {typ !== 'eingang' && (
-                      <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide w-16" title="Zuletzt gedruckt oder versendet">Versand</th>
-                    )}
-                    {typ !== 'ausgang' && (
-                      <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide w-8" title="Beleg angehängt">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 mx-auto">
-                          <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
-                        </svg>
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {listeSortiert.map((r) => (
-                    <tr
-                      key={r.id}
-                      data-rechnung-id={r.id}
-                      tabIndex={0}
-                      onClick={() => { setSelectedId(r.id); setFormModus(null) }}
-                      className={`border-b border-slate-50 dark:border-slate-700 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none cursor-pointer transition-colors ${
-                        selectedId === r.id ? 'bg-blue-100 dark:bg-slate-600 border-l-2 border-l-blue-500' : ''
-                      } ${selectedLsIds.has(r.id) ? 'bg-blue-50 dark:bg-blue-950' : ''} ${r.storniert ? 'opacity-50' : ''}`}
-                    >
-                      {lieferscheinModus && (
-                        <td className="pl-4 py-3 w-8" onClick={e => e.stopPropagation()}>
-                          {!r.lieferschein_zu_rechnung_id && (
-                            <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
-                              checked={selectedLsIds.has(r.id)}
-                              onChange={e => setSelectedLsIds(prev => {
-                                const next = new Set(prev)
-                                if (e.target.checked) next.add(r.id)
-                                else next.delete(r.id)
-                                return next
-                              })}
-                            />
-                          )}
-                        </td>
-                      )}
-                      <td className="px-5 py-3 text-slate-500 dark:text-slate-400">{formatDatum(r.datum)}</td>
-                      <td className="px-5 py-3 font-mono text-xs text-slate-400 dark:text-slate-500">
-                        {r.rechnungsnummer ?? (r.ist_entwurf ? 'Entwurf' : '—')}
-                        {r.dokument_typ === 'Gutschrift' && <span className="ml-1.5 text-[10px] text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950 border border-purple-200 dark:border-purple-800 rounded px-1">Gutschrift</span>}
-                        {r.dokument_typ === 'Lieferschein' && (
-                          lieferscheinModus
-                            ? (r.herkunft_angebot_nr ?? r.herkunft_auftrag_nr)
-                              ? <span className="ml-1.5 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1">
-                                  aus {r.herkunft_angebot_nr ?? r.herkunft_auftrag_nr}
-                                </span>
-                              : null
-                            : <span className="ml-1.5 text-[10px] text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950 border border-teal-200 dark:border-teal-800 rounded px-1">
-                                {!r.lieferschein_zu_rechnung_id ? 'Lieferschein' : r.lieferschein_rechnung_ist_entwurf ? 'Entwurf' : '✓ abgerechnet'}
-                              </span>
-                        )}
-                        {!lieferscheinModus && r.dokument_typ !== 'Lieferschein' && r.dokument_typ !== 'Gutschrift' && (r.herkunft_auftrag_nr ?? r.herkunft_proforma_nr) && (
-                          <span className="ml-1.5 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1">
-                            aus {r.herkunft_auftrag_nr ?? r.herkunft_proforma_nr}
-                          </span>
-                        )}
-                        {r.dokument_typ === 'Abschlagsrechnung' && r.abschlag_zu_dokument_nr && (
-                          <span className="ml-1.5 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1">
-                            aus {r.abschlag_zu_dokument_nr}
-                          </span>
-                        )}
-                        {r.ist_entwurf && <span className="ml-1.5 text-[10px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded px-1">Entwurf</span>}
-                        {r.storniert && <span className="ml-1.5 text-[10px] text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded px-1">Storniert</span>}
-                        {r.rechnungs_kette.length > 1 && (
-                          <button
-                            type="button"
-                            title="Nur die Ersatzrechnungs-Kette dieser Rechnung anzeigen"
-                            onClick={(ev) => { ev.stopPropagation(); setKetteFilterId(r.id) }}
-                            className="ml-1.5 text-[10px] bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 rounded px-1.5 py-0.5 hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors"
-                          >
-                            🔗 Kette anzeigen
-                          </button>
-                        )}
-                        {r.typ === 'eingang' && r.externe_belegnr && (
-                          // Issue #581: Rechnungsnummer des Lieferanten sichtbar (war nur durchsuchbar)
-                          <div className="mt-0.5 font-sans text-[11px] text-slate-500 dark:text-slate-400" title="Rechnungsnummer des Lieferanten">
-                            Lief.-Nr. {r.externe_belegnr}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-5 py-3 text-slate-700 dark:text-slate-200">
-                        {r.typ === 'ausgang'
-                          ? (r.kunde_name ?? r.partner_freitext ?? '—')
-                          : (r.lieferant_name ?? r.partner_freitext ?? '—')}
-                      </td>
-                      {lieferscheinModus ? (
-                        <td className="px-5 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">
-                          {r.lieferschein_zu_rechnung_nr
-                            ? <span className={r.lieferschein_rechnung_ist_entwurf ? 'text-amber-600 dark:text-amber-400' : 'text-teal-700 dark:text-teal-400'}>{r.lieferschein_zu_rechnung_nr}</span>
-                            : <span className="text-slate-300 dark:text-slate-600">—</span>}
-                        </td>
-                      ) : (
-                        <>
-                          <td className="px-5 py-3 whitespace-nowrap">
-                            {r.faellig_am ? (
-                              <span className={`text-sm font-medium ${
-                                r.zahlungsstatus !== 'bezahlt' && !r.storniert && !r.verrechnet_in_rechnung_id && r.faellig_am < heuteIso()
-                                  ? 'text-red-600 dark:text-red-400'
-                                  : 'text-slate-500 dark:text-slate-400'
-                              }`}>
-                                {formatDatum(r.faellig_am)}
-                                {r.zahlungsstatus !== 'bezahlt' && !r.storniert && !r.verrechnet_in_rechnung_id && r.faellig_am < heuteIso() && (
-                                  mahnwesenEinst?.aktiv && r.mahnstufe_aktuell > 0 ? (
-                                    <span className="ml-1.5 text-[10px] bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 rounded px-1">
-                                      {mahnstufeBezeichnung(r.mahnstufe_aktuell)}
-                                    </span>
-                                  ) : (
-                                    <span className="ml-1.5 text-[10px] bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded px-1">Überfällig</span>
-                                  )
-                                )}
-                              </span>
-                            ) : <span className="text-slate-300 dark:text-slate-600">—</span>}
-                          </td>
-                          <td className="px-5 py-3 text-right font-medium text-slate-800 dark:text-slate-100">
-                            {formatEuro(r.brutto_gesamt)}
-                          </td>
-                        </>
-                      )}
-                      <td className="px-5 py-3 text-center">
-                        {r.storniert
-                          ? <span className="text-xs px-2 py-0.5 rounded border bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-700 dark:text-slate-400 dark:border-slate-600">Storniert</span>
-                          : r.ist_entwurf
-                            ? <span className="text-xs px-2 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">Entwurf</span>
-                            : r.dokument_typ === 'Lieferschein'
-                              ? <LieferscheinStatusBadge r={r} />
-                              : r.dokument_typ === 'Abschlagsrechnung' && r.verrechnet_in_rechnung_id
-                                ? <span className="text-xs px-2 py-0.5 rounded border bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800" title={`Verrechnet in ${r.verrechnet_in_rechnung_nr ?? ''}`}>Verrechnet</span>
-                                : <StatusBadge status={r.zahlungsstatus as 'offen' | 'teilweise' | 'bezahlt' | 'uneinbringlich'} />}
-                      </td>
-                      {typ !== 'eingang' && (
-                        <td className="px-3 py-3 text-center">
-                          {r.typ === 'ausgang' && !r.ist_entwurf && <VersandSymbol eintrag={r.letzter_versand} />}
-                        </td>
-                      )}
-                      {typ !== 'ausgang' && (
-                        <td className="px-3 py-3 text-center">
-                          {r.typ === 'eingang' && r.beleg && (
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 mx-auto text-slate-400 dark:text-slate-500">
-                              <title>{r.beleg.original_name}</title>
-                              <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
-                            </svg>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <DataTable<Rechnung>
+            data={listeSortiert}
+            columns={rechnungsSpalten}
+            getRowId={(r) => String(r.id)}
+            rowSizing="content"
+            autoHeight
+            height={320}
+            loading={isLoading}
+            onRowClick={(r) => { setSelectedId(r.id); setFormModus(null) }}
+            getRowClassName={(r) => cn(
+              selectedId === r.id && 'bg-muted hover:bg-muted',
+              r.storniert && 'opacity-50',
             )}
-          </div>
+            selectable={lieferscheinModus}
+            selectedRowIds={[...selectedLsIds].map(String)}
+            onSelectionChange={(ids) => {
+              // Abgerechnete Lieferscheine können nicht in eine Sammelrechnung
+              const erlaubt = new Set(listeSortiert.filter(r => !r.lieferschein_zu_rechnung_id).map(r => r.id))
+              setSelectedLsIds(new Set(ids.map(Number).filter(id => erlaubt.has(id))))
+            }}
+            manualSort
+            sort={sortFaellig ? { key: 'faellig', direction: sortFaellig } : null}
+            onSortChange={(sort) => setSortFaellig(sort?.key === 'faellig' ? sort.direction : null)}
+            emptyState={<p className="p-5 text-sm text-muted-foreground">Keine Rechnungen im gewählten Zeitraum.</p>}
+          />
         </div>
       </div>
 
-      {formModus && manuell && (
-        <div
-          className="w-1 shrink-0 bg-slate-200 dark:bg-slate-700 hover:bg-indigo-400 dark:hover:bg-indigo-500 cursor-col-resize transition-colors select-none"
-          onMouseDown={startSplitterDrag}
-        />
-      )}
-
-      {/* Rechte Spalte: Detail oder Formular */}
+      {/* Formular als eigene Karte rechts neben dem Seitenbereich */}
       {formModus && (
-        <div className="flex-1 border-l border-slate-200 dark:border-slate-700 overflow-auto">
-          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100">
+        <SeitenPanel breite={formularBreite}>
+        <div className="min-h-0 flex-1 overflow-auto">
+          <div className="px-6 pt-6 pb-2">
+            <div className="mx-auto flex w-full max-w-4xl items-center justify-between">
+            <h3 className="text-2xl font-normal tracking-tight text-foreground">
               {formModus === 'neu'
                 ? lieferscheinModus
                   ? 'Neuer Lieferschein'
@@ -6447,7 +6307,10 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
                     ? 'Lieferschein bearbeiten'
                     : 'Rechnung bearbeiten'}
             </h3>
-            <button onClick={() => setFormModus(null)} className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl">×</button>
+            <ShadcnButton onClick={() => setFormModus(null)} variant="ghost" size="icon" aria-label="Schließen">
+              <XIcon />
+            </ShadcnButton>
+            </div>
           </div>
           <div className="p-6">
             <RechnungForm
@@ -6464,21 +6327,21 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
               onSave={(data) => {
                 setPendingEditRechnung(null)
                 if (formModus === 'bearbeiten' && selectedId) {
-                  updateMutation.mutate({ id: selectedId, data })
-                } else {
-                  createMutation.mutate(data)
+                  return updateMutation.mutateAsync({ id: selectedId, data })
                 }
+                return createMutation.mutateAsync(data)
               }}
               onCancel={() => { setPendingEditRechnung(null); setFormModus(null) }}
             />
           </div>
         </div>
+        </SeitenPanel>
       )}
 
-      {/* Detail-Panel nur bei Auswahl, sonst Liste durchgehend (wie die übrigen Listen) */}
-      {!formModus && selectedRechnung && <DetailTrennlinie detail={detailBreite} />}
+      {/* Detail-Panel nur bei Auswahl, als eigene Karte rechts neben dem Seitenbereich */}
       {!formModus && selectedRechnung && (
-        <div className={`${detailBreite.breiteKlasse} shrink-0 h-full overflow-hidden`} style={detailBreite.style}>
+        <SeitenPanel breite={detailBreite} className="shrink-0">
+        <div className="min-h-0 flex-1 overflow-hidden">
             <RechnungDetail
               key={`${selectedId ?? 0}-${detailVersion}`}
               rechnung={selectedRechnung}
@@ -6520,19 +6383,21 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
               onLieferscheinAusRechnung={lieferscheinAktiv ? (id) => lieferscheinAusRechnungMutation.mutate(id) : undefined}
             />
         </div>
+        </SeitenPanel>
       )}
 
-      {/* Sammelrechnung-Dialog – fixed, daher position innerhalb des flex-Containers kein Problem */}
-      {zeigSammelrechnung && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl w-full max-w-sm mx-4 p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-slate-800 dark:text-slate-100">Sammelrechnung erstellen</h3>
-              <button onClick={() => setZeigSammelrechnung(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-xl">×</button>
+      {/* Sammelrechnung-Dialog */}
+      <Dialog open={zeigSammelrechnung} onOpenChange={(open) => { if (!open) setZeigSammelrechnung(false) }}>
+          <DialogContent
+            className="sm:max-w-sm p-6 gap-0 space-y-4"
+            onInteractOutside={(e) => e.preventDefault()}
+          >
+            <div className="flex items-center justify-between pr-8">
+              <DialogTitle>Sammelrechnung erstellen</DialogTitle>
             </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <DialogDescription className="text-sm text-slate-500 dark:text-slate-400">
               Aus {selectedLsIds.size} Lieferschein{selectedLsIds.size !== 1 ? 'en' : ''} wird eine Sammelrechnung (Entwurf) erstellt.
-            </p>
+            </DialogDescription>
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Rechnungsdatum *</label>
@@ -6556,7 +6421,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
               <p className="text-sm text-red-600 dark:text-red-400">{(sammelrechnungMutation.error as Error).message}</p>
             )}
             <div className="flex gap-2 pt-1">
-              <button
+              <Button
                 onClick={() => sammelrechnungMutation.mutate({
                   lieferschein_ids: Array.from(selectedLsIds),
                   datum: srDatum,
@@ -6564,18 +6429,18 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
                   leistung_bis: srLeistungBis || undefined,
                 })}
                 disabled={!srDatum || sammelrechnungMutation.isPending}
-                className="flex-1 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 disabled:opacity-50"
+                size="lg"
+                className="flex-1"
               >
                 {sammelrechnungMutation.isPending ? '…' : 'Sammelrechnung erstellen'}
-              </button>
-              <button onClick={() => setZeigSammelrechnung(false)}
-                className="px-4 py-2 border border-slate-300 dark:border-slate-600 text-sm rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+              </Button>
+              <Button onClick={() => setZeigSammelrechnung(false)}
+                variant="outline" size="lg">
                 Abbrechen
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </DialogContent>
+      </Dialog>
     </div>
   )
 }

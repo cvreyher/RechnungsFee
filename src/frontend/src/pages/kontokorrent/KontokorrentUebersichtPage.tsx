@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { getKontokorrentUebersicht, type PartnerSaldo } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { Coins01Icon, DeliveryTruck01Icon, LeftToRightListBulletIcon, UserGroupIcon, UserIcon, Wallet01Icon } from '@hugeicons/core-free-icons'
 
 function formatEuro(val: number): string {
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(val)
@@ -37,7 +39,7 @@ export function KontokorrentUebersichtPage() {
 
   return (
     <div className={`max-w-3xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-foreground mb-1">
+      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">
         Kontokorrent-Übersicht
       </h1>
       <p className="text-sm text-foreground mb-6">
@@ -56,35 +58,26 @@ export function KontokorrentUebersichtPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        {(['alle', 'offen', 'guthaben'] as Filter[]).map(f => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => setFilter(f)}
-            className={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${
-              filter === f
-                ? 'bg-blue-600 border-blue-600 text-white'
-                : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-            }`}
-          >
-            {f === 'alle' ? 'Alle' : f === 'offen' ? 'Offen' : 'Guthaben'}
-          </button>
-        ))}
-        <span className="w-px h-4 bg-slate-200 dark:bg-slate-600 mx-1" />
-        {(['alle', 'kunde', 'lieferant'] as TypFilter[]).map(t => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTypFilter(t)}
-            className={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${
-              typFilter === t
-                ? 'bg-blue-600 border-blue-600 text-white'
-                : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-            }`}
-          >
-            {t === 'alle' ? 'Alle Typen' : t === 'kunde' ? 'Kunden' : 'Lieferanten'}
-          </button>
-        ))}
+        <SegmentTabs<Filter>
+          value={filter}
+          onChange={setFilter}
+          aria-label="Saldo-Filter"
+          tabs={[
+            { value: 'alle', label: 'Alle', icon: LeftToRightListBulletIcon },
+            { value: 'offen', label: 'Offen', icon: Coins01Icon },
+            { value: 'guthaben', label: 'Guthaben', icon: Wallet01Icon },
+          ]}
+        />
+        <SegmentTabs<TypFilter>
+          value={typFilter}
+          onChange={setTypFilter}
+          aria-label="Partnertyp"
+          tabs={[
+            { value: 'alle', label: 'Alle Typen', icon: UserGroupIcon },
+            { value: 'kunde', label: 'Kunden', icon: UserIcon },
+            { value: 'lieferant', label: 'Lieferanten', icon: DeliveryTruck01Icon },
+          ]}
+        />
       </div>
 
       <div className="karte bg-card text-card-foreground border border-border rounded-xl overflow-hidden">

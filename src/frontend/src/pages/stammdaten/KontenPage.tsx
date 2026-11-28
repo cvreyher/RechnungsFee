@@ -8,6 +8,9 @@ import { getKontenAlle, createKonto, updateKonto, deleteKonto, getUnternehmen, t
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { InfoTooltip } from '../../components/InfoTooltip'
 import { validiereIban, ladeOpenIbanDaten, OPEN_IBAN_BANK_FALLBACK, OPEN_IBAN_BIC_FALLBACK, openIbanBankdatenFehlgeschlagen, OPEN_IBAN_LAND_TOOLTIP } from '../../utils/iban'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 const KONTOARTEN: Record<Konto['kontoart'], { label: string; cls: string }> = {
   bank:                  { label: 'Bankkonto',             cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300' },
@@ -160,16 +163,19 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
   const err = (msg?: string) => msg ? <p className="text-xs text-red-500 mt-0.5">{msg}</p> : null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl shadow-2xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        className="sm:max-w-md p-0 gap-0 flex flex-col max-h-[90vh] overflow-hidden"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader className="px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700">
+          <DialogTitle>
             {konto ? 'Konto bearbeiten' : 'Neues Konto'}
-          </h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl p-1">✕</button>
-        </div>
+          </DialogTitle>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="px-6 py-5 space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="px-6 py-5 space-y-4 overflow-y-auto">
 
           {/* Kontoart */}
           <div>
@@ -270,14 +276,16 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
               {bicFehler && <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 inline-flex items-center gap-1">{bicFehler}{bicFehler.startsWith('Für IBANs') && <InfoTooltip text={OPEN_IBAN_LAND_TOOLTIP} />}</p>}
             </div>
           </div>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="lg"
                 onClick={handleOpenIbanLookup}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
+                className="w-full"
               >
                 <span>↗</span>
                 <span>Bankname und BIC aus IBAN per Web</span>
-              </button>
+              </Button>
               <p className="text-xs text-slate-400 dark:text-slate-500 text-center">Sendet deine IBAN an openiban.com (Fremdanbieter) zur Abfrage</p>
             </>
           )}
@@ -296,11 +304,11 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
           {/* Kontotyp */}
           <div>
             <label className="block text-xs text-slate-500 dark:text-slate-400 mb-0.5">Verwendung</label>
-            <select {...register('kontotyp')} className={inp}>
+            <SelectFeld {...register('kontotyp')} className={inp}>
               <option value="geschaeftlich">Geschäftlich</option>
               <option value="mischkonto">Mischkonto (privat &amp; geschäftlich)</option>
               <option value="privat">Privat (nicht für Bank-Import verfügbar)</option>
-            </select>
+            </SelectFeld>
           </div>
 
           {/* DATEV-Kontonummer */}
@@ -327,16 +335,16 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
           {serverFehler && <p className="text-sm text-red-600 dark:text-red-400">{serverFehler}</p>}
 
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors">
+            <Button type="button" variant="ghost" size="lg" onClick={onClose}>
               Abbrechen
-            </button>
-            <button type="submit" disabled={mutation.isPending} className="px-5 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg transition-colors">
-              {mutation.isPending ? 'Speichert…' : 'Speichern'}
-            </button>
+            </Button>
+            <Button type="submit" size="lg" loading={mutation.isPending}>
+              Speichern
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -383,17 +391,17 @@ export function KontenPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Bankkonten</h2>
+          <h2 className="text-3xl font-medium tracking-tight text-foreground">Bankkonten</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Bankkonten und Zahlungsdienstleister für den Bank-Import
           </p>
         </div>
-        <button
+        <Button
+          size="lg"
           onClick={() => setModal('neu')}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
         >
           + Neues Konto
-        </button>
+        </Button>
       </div>
 
       {isLoading && <p className="text-slate-400 text-sm">Lade…</p>}
@@ -448,21 +456,27 @@ export function KontenPage() {
               )}
             </div>
             <div className="flex items-center gap-1 shrink-0 pt-0.5">
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => setModal(k)}
                 title="Bearbeiten"
-                className="p-1.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-              >✏️</button>
-              <button
+                aria-label="Bearbeiten"
+              >✏️</Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => toggleAktiv.mutate(k)}
                 title={k.aktiv ? 'Deaktivieren' : 'Aktivieren'}
-                className="p-1.5 text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-              >{k.aktiv ? '🔒' : '🔓'}</button>
-              <button
+                aria-label={k.aktiv ? 'Deaktivieren' : 'Aktivieren'}
+              >{k.aktiv ? '🔒' : '🔓'}</Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => { setZuLoeschen(k); setLoeschFehler(null) }}
                 title="Löschen"
-                className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-              >🗑️</button>
+                aria-label="Löschen"
+              >🗑️</Button>
             </div>
           </div>
         ))}
@@ -479,28 +493,33 @@ export function KontenPage() {
 
       {/* Löschen-Bestätigung */}
       {zuLoeschen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div className="w-full max-w-sm bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-2">Konto löschen?</h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">
+        <Dialog open onOpenChange={(open) => { if (!open) setZuLoeschen(null) }}>
+          <DialogContent
+            className="sm:max-w-sm p-6 gap-0 block"
+            showCloseButton={false}
+            onInteractOutside={(e) => e.preventDefault()}
+          >
+            <DialogTitle className="mb-2">Konto löschen?</DialogTitle>
+            <DialogDescription className="text-sm text-slate-600 dark:text-slate-400 mb-1">
               <strong>{zuLoeschen.name}</strong> wird unwiderruflich gelöscht.
-            </p>
+            </DialogDescription>
             <p className="text-xs text-slate-400 dark:text-slate-500 mb-4">
               Konten mit verknüpften Transaktionen können nicht gelöscht werden – deaktiviere sie stattdessen.
             </p>
             {loeschFehler && <p className="text-sm text-red-600 dark:text-red-400 mb-3">{loeschFehler}</p>}
             <div className="flex justify-end gap-3">
-              <button onClick={() => setZuLoeschen(null)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors">
+              <Button variant="ghost" size="lg" onClick={() => setZuLoeschen(null)}>
                 Abbrechen
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="destructive"
+                size="lg"
                 onClick={() => loeschen.mutate(zuLoeschen.id!)}
                 disabled={loeschen.isPending}
-                className="px-4 py-2 text-sm font-medium bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white rounded-lg transition-colors"
-              >{loeschen.isPending ? 'Löscht…' : 'Löschen'}</button>
+              >{loeschen.isPending ? 'Löscht…' : 'Löschen'}</Button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   )

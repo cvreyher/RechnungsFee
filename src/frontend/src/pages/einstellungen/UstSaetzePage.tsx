@@ -5,6 +5,7 @@ import {
   type UstSatz,
 } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { Button } from '@/components/button/components/button'
 
 function formatSatz(satz: string): string {
   return parseFloat(satz).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' %'
@@ -66,7 +67,7 @@ export function UstSaetzePage() {
   return (
     <div className={`max-w-xl ${mxAuto} p-6 space-y-6`}>
       <div>
-        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Steuersätze</h2>
+        <h2 className="text-3xl font-medium tracking-tight text-foreground">Steuersätze</h2>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
           Aktive Sätze erscheinen im Rechnungsformular und im Artikelbereich. Der Standard-Satz wird automatisch vorausgefüllt.
         </p>
@@ -96,18 +97,16 @@ export function UstSaetzePage() {
             </div>
 
             {/* Default-Button */}
-            <button
+            <Button
+              variant={s.ist_default ? 'default' : 'outline'}
+              size="sm"
               type="button"
               title={s.ist_default ? 'Ist der Standard-Satz' : 'Als Standard festlegen'}
               onClick={() => !s.ist_default && setDefault(s.id)}
-              className={`text-sm px-2 py-1 rounded-lg border transition-colors ${
-                s.ist_default
-                  ? 'bg-blue-100 text-blue-700 border-blue-200 cursor-default dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800'
-                  : 'border-slate-200 text-slate-400 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:text-slate-500 dark:hover:border-blue-700 dark:hover:text-blue-400'
-              }`}
+              className={s.ist_default ? 'cursor-default' : undefined}
             >
               {s.ist_default ? '★ Standard' : '☆ Standard'}
-            </button>
+            </Button>
 
             {/* Aktiv-Toggle */}
             <button
@@ -126,7 +125,9 @@ export function UstSaetzePage() {
             </button>
 
             {/* Löschen (nur nicht-Standard) */}
-            <button
+            <Button
+              variant="ghost-muted"
+              size="icon-xs"
               type="button"
               onClick={() => {
                 if (!window.confirm(`Steuersatz ${formatSatz(s.satz)} wirklich löschen?`)) return
@@ -134,10 +135,11 @@ export function UstSaetzePage() {
               }}
               disabled={s.ist_standard}
               title={s.ist_standard ? 'Standard-Sätze können nicht gelöscht werden' : 'Löschen'}
-              className="text-slate-300 hover:text-red-500 disabled:opacity-30 disabled:cursor-not-allowed text-lg leading-none"
+              aria-label="Löschen"
+              className="text-lg leading-none hover:text-destructive"
             >
               ×
-            </button>
+            </Button>
           </div>
         ))}
       </div>
@@ -164,14 +166,15 @@ export function UstSaetzePage() {
             onChange={(e) => setNeueBez(e.target.value)}
             className="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
           />
-          <button
+          <Button
+            size="lg"
             type="button"
             onClick={handleAdd}
-            disabled={!neuerSatz || createMut.isPending}
-            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50"
+            disabled={!neuerSatz}
+            loading={createMut.isPending}
           >
-            {createMut.isPending ? '…' : '+ Hinzufügen'}
-          </button>
+            + Hinzufügen
+          </Button>
         </div>
         {fehler && <p className="text-xs text-red-600">{fehler}</p>}
       </div>

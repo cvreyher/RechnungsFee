@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
+import { Badge } from '@/components/ui/badge'
 import {
   Collapsible,
   CollapsibleContent,
@@ -17,24 +18,13 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { AKTIV_KLASSEN, istAktiv, type NavPunkt } from '@/lib/navigation'
+import { NavIcon } from '@/components/nav-icon'
+import { istAktiv, type NavPunkt } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 
-export function NavIcon({ name, className }: { name: string; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn('material-symbols-outlined shrink-0', className)}
-      style={{ fontSize: '18px', fontVariationSettings: "'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20" }}
-    >
-      {name}
-    </span>
-  )
-}
-
-function Punkt({ badge }: { badge?: boolean }) {
+function Faellig({ badge }: { badge?: boolean }) {
   if (!badge) return null
-  return <span className="ml-auto size-2 shrink-0 rounded-full bg-orange-500" aria-label="Fällig" />
+  return <Badge variant="secondary" className="ml-auto">fällig</Badge>
 }
 
 /** Schließt die Sidebar auf kleinen Bildschirmen nach einem Klick (Sheet-Modus). */
@@ -65,16 +55,11 @@ export function NavMain({
       <SidebarMenu>
         {items.map((item) => (
           <SidebarMenuItem key={item.to}>
-            <SidebarMenuButton
-              asChild
-              tooltip={item.label}
-              isActive={istAktiv(item.to, pathname)}
-              className={AKTIV_KLASSEN}
-            >
+            <SidebarMenuButton asChild tooltip={item.label} isActive={istAktiv(item.to, pathname)}>
               <NavLink to={item.to} end={item.to === '/'} onClick={schliessen}>
                 <NavIcon name={item.icon} />
                 <span>{item.label}</span>
-                <Punkt badge={item.badge} />
+                <Faellig badge={item.badge} />
               </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -125,15 +110,15 @@ function NavBereich({ label, icon, items, badge, akzent }: NavBereichDaten) {
 
   return (
     <Collapsible asChild open={offen} onOpenChange={umschalten} className="group/collapsible">
-      <SidebarMenuItem className={cn(akzent && `border-l-2 ${akzent} rounded-none`)}>
+      <SidebarMenuItem className={cn(akzent && `border-l-2 ${akzent}`)}>
         <CollapsibleTrigger asChild>
-          <SidebarMenuButton tooltip={label} className={cn(offen && 'text-indigo-600 dark:text-indigo-400')}>
+          <SidebarMenuButton tooltip={label}>
             <NavIcon name={icon} />
             <span>{label}</span>
-            {badge && <span className="size-2 shrink-0 rounded-full bg-orange-500" aria-label="Fällig" />}
+            <Faellig badge={badge} />
             <NavIcon
               name="chevron_right"
-              className="ml-auto text-sidebar-foreground/60 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
+              className={cn('transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90', !badge && 'ml-auto')}
             />
           </SidebarMenuButton>
         </CollapsibleTrigger>
@@ -141,10 +126,10 @@ function NavBereich({ label, icon, items, badge, akzent }: NavBereichDaten) {
           <SidebarMenuSub>
             {items.map((item) => (
               <SidebarMenuSubItem key={item.to}>
-                <SidebarMenuSubButton asChild isActive={istAktiv(item.to, pathname)} className={AKTIV_KLASSEN}>
+                <SidebarMenuSubButton asChild isActive={istAktiv(item.to, pathname)}>
                   <NavLink to={item.to} onClick={schliessen}>
                     <span>{item.label}</span>
-                    <Punkt badge={item.badge} />
+                    <Faellig badge={item.badge} />
                   </NavLink>
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>

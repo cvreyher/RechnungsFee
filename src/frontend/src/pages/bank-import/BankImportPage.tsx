@@ -32,6 +32,11 @@ import { betragPasst, jahresAuswahl } from '../../utils/betragssuche'
 import { BuchungsHinweisDialog } from '../../components/BuchungsHinweisDialog'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { Stepper } from '@/components/stepper/components/stepper'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { BankIcon, Calendar01Icon, Calendar03Icon, Calendar04Icon, CalendarAdd01Icon } from '@hugeicons/core-free-icons'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
 
 const IMPORT_SCHRITTE = [
   { id: 'datei', title: 'Datei' },
@@ -71,7 +76,7 @@ function KontoSelect({ konten, value, mitLeerOption = false, onWahl }: {
   return (
     <div>
       <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Konto</label>
-      <select
+      <SelectFeld
         value={value || ''}
         onChange={e => onWahl(Number(e.target.value))}
         className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"
@@ -82,7 +87,7 @@ function KontoSelect({ konten, value, mitLeerOption = false, onWahl }: {
             {k.name} ({k.anbieter}){k.kontotyp === 'mischkonto' ? ' – Mischkonto' : ''}
           </option>
         ))}
-      </select>
+      </SelectFeld>
     </div>
   )
 }
@@ -283,13 +288,16 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
   const navigate = useNavigate()
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        className="sm:max-w-3xl p-0 gap-0 flex flex-col max-h-[90vh] overflow-hidden"
+        aria-describedby={undefined}
+      >
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex flex-1 min-w-0 items-center gap-6 me-4">
-            <h2 className="shrink-0 text-lg font-semibold text-slate-800 dark:text-slate-100">CSV-Import</h2>
+        <div className="flex items-center justify-between px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700">
+          <div className="flex flex-1 min-w-0 items-center gap-6">
+            <DialogTitle className="shrink-0">CSV-Import</DialogTitle>
             <Stepper
               aria-label="Fortschritt"
               steps={IMPORT_SCHRITTE}
@@ -297,11 +305,10 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
               loading={importMut.isPending}
             />
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none">×</button>
         </div>
 
         {/* Inhalt */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5">
 
           {fehler && (
             <div className="mb-4 p-3 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-300">
@@ -345,7 +352,7 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
               {/* Template (immer sichtbar, klein) */}
               <div>
                 <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Template</label>
-                <select
+                <SelectFeld
                   value={templateId}
                   onChange={e => setTemplateId(e.target.value)}
                   className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"
@@ -354,7 +361,7 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                   {templates.map(t => (
                     <option key={t.id} value={t.id}>{t.name} ({t.bank})</option>
                   ))}
-                </select>
+                </SelectFeld>
               </div>
 
               {/* Analyse-Ergebnis */}
@@ -388,18 +395,19 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <button
+                    <Button
                       onClick={() => { navigate(`/konten?iban=${encodeURIComponent(analyseStatus.iban)}`); onClose() }}
-                      className="flex-1 px-3 py-2 text-sm font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
+                      className="flex-1"
                     >
                       Ja, Konto anlegen
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="outline"
                       onClick={onClose}
-                      className="flex-1 px-3 py-2 text-sm border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/30 transition-colors"
+                      className="flex-1"
                     >
                       Abbrechen
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -413,16 +421,18 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                         Konto „{analyseStatus.kontoName}“ über {analyseStatus.email} erkannt.
                       </p>
                       {!freieKontoauswahl && (
-                        <button
+                        <Button
+                          variant="link"
+                          size="xs"
                           type="button"
                           onClick={() => {
                             setManuellKontoId(analyseStatus.kontoId)
                             setFreieKontoauswahl(true)
                           }}
-                          className="mt-1 text-xs font-medium text-green-700 dark:text-green-300 underline hover:no-underline"
+                          className="mt-1"
                         >
                           Anderes Konto wählen
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -452,13 +462,14 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                     </p>
                   </div>
                   {analyseStatus.art === 'email_auswahl' && !freieKontoauswahl && (
-                    <button
+                    <Button
+                      variant="link"
+                      size="xs"
                       type="button"
                       onClick={() => setFreieKontoauswahl(true)}
-                      className="text-xs font-medium text-green-700 dark:text-green-300 underline hover:no-underline"
                     >
                       Anderes Konto wählen
-                    </button>
+                    </Button>
                   )}
                   <KontoSelect
                     konten={sichtbareKonten}
@@ -488,12 +499,13 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                   {txDuplikate > 0 && <span className="text-amber-600 dark:text-amber-400"> · {txDuplikate} Duplikat{txDuplikate > 1 ? 'e' : ''}</span>}
                 </p>
                 <div className="flex gap-2">
-                  <button
+                  <Button
+                    variant="link"
+                    size="xs"
                     onClick={() => setAuswahl(new Set(vorschau.transaktionen.filter(t => !t.ist_duplikat).map(t => t.dedupe_hash)))}
-                    className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
-                  >Alle</button>
+                  >Alle</Button>
                   <span className="text-slate-300 dark:text-slate-600">|</span>
-                  <button onClick={() => setAuswahl(new Set())} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">Keine</button>
+                  <Button variant="link" size="xs" onClick={() => setAuswahl(new Set())}>Keine</Button>
                 </div>
               </div>
 
@@ -609,26 +621,26 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
 
           {schritt === 1 && (
             <>
-              <button onClick={onClose} className="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+              <Button variant="ghost" onClick={onClose}>
                 Abbrechen
-              </button>
+              </Button>
               <div className="flex gap-2">
                 {analyseStatus.art === 'idle' || analyseStatus.art === 'laden' ? (
-                  <button
+                  <Button
+                    size="lg"
                     disabled={!datei || analyseStatus.art === 'laden'}
                     onClick={analysiere}
-                    className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-40"
                   >
                     {analyseStatus.art === 'laden' ? 'Analysiere…' : 'Analysieren'}
-                  </button>
+                  </Button>
                 ) : analyseStatus.art === 'iban_match' || analyseStatus.art === 'kein_iban' || analyseStatus.art === 'email_match' || analyseStatus.art === 'email_auswahl' ? (
-                  <button
+                  <Button
+                    size="lg"
                     disabled={!aktuellesKontoId}
                     onClick={() => setSchritt(2)}
-                    className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-40"
                   >
                     Zur Vorschau →
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             </>
@@ -636,30 +648,31 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
 
           {schritt === 2 && (
             <>
-              <button onClick={() => setSchritt(1)} className="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+              <Button variant="ghost" onClick={() => setSchritt(1)}>
                 ← Zurück
-              </button>
-              <button
+              </Button>
+              <Button
+                size="lg"
                 disabled={txAuswahl.length === 0 || importMut.isPending}
                 onClick={() => importMut.mutate()}
-                className="px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-40"
               >
                 {importMut.isPending ? 'Importiere…' : `${txAuswahl.length} Transaktionen importieren`}
-              </button>
+              </Button>
             </>
           )}
 
           {schritt === 3 && (
-            <button
+            <Button
+              size="lg"
               onClick={() => onErfolg(aktuellesKontoId!)}
-              className="ml-auto px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              className="ml-auto"
             >
               {autoBuchenMut.isPending ? 'Zur Transaktionsliste (läuft noch…)' : 'Zur Transaktionsliste'}
-            </button>
+            </Button>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -686,32 +699,35 @@ function KlassifizierungAktionen({ tx, onSetzen, pending }: KlassifizierungAktio
 
   if (!tx.ist_geschaeftlich || tx.ignoriert) {
     return (
-      <button
+      <Button
+        variant="link"
+        size="xs"
         onClick={() => onSetzen(tx, { ist_geschaeftlich: true, ignoriert: false })}
         disabled={pending}
-        className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-40"
       >
         Zurücksetzen
-      </button>
+      </Button>
     )
   }
 
   return (
     <div className="flex items-center gap-2 mt-1">
-      <button
+      <Button
+        variant="ghost-muted"
+        size="xs"
         onClick={() => onSetzen(tx, { ist_geschaeftlich: false, ignoriert: false })}
         disabled={pending}
-        className="text-[11px] text-slate-500 dark:text-slate-400 hover:underline disabled:opacity-40"
       >
         Privat
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="ghost-muted"
+        size="xs"
         onClick={() => onSetzen(tx, { ist_geschaeftlich: true, ignoriert: true })}
         disabled={pending}
-        className="text-[11px] text-slate-500 dark:text-slate-400 hover:underline disabled:opacity-40"
       >
         Ignorieren
-      </button>
+      </Button>
     </div>
   )
 }
@@ -789,30 +805,28 @@ function AbgleichDialog({ tx, vorschlaege, onZuordnen, onOhneRechnung, onClose, 
             </label>
           </fieldset>
         )}
-        <button
+        <Button
+          size="sm"
           onClick={() => onZuordnen(v.rechnung_id, zeigeRestWahl && privat)}
           disabled={buchePending}
-          className="w-full mt-1 px-3 py-1.5 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-40 font-medium transition-colors"
+          className="w-full mt-1"
         >
           {buchePending ? 'Buche…' : 'Als bezahlt markieren'}
-        </button>
+        </Button>
       </div>
     )
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-          <div>
-            <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">Zahlungsabgleich</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {euroFmt(tx.betrag)} · {tx.partner_name ?? '–'}
-            </p>
-          </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none">×</button>
-        </div>
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-lg p-0 gap-0 flex flex-col max-h-[90vh] overflow-hidden">
+        <DialogHeader className="px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700">
+          <DialogTitle>Zahlungsabgleich</DialogTitle>
+          <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            {euroFmt(tx.betrag)} · {tx.partner_name ?? '–'}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
           {guteMatches.length === 1 && schwacheMatches.length === 0 && (
             <p className="text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 rounded-lg px-3 py-2">
               1 eindeutiger Treffer gefunden – bitte bestätigen.
@@ -835,16 +849,18 @@ function AbgleichDialog({ tx, vorschlaege, onZuordnen, onOhneRechnung, onClose, 
           )}
         </div>
         <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700">
-          <button
+          <Button
+            variant="outline"
+            size="lg"
             onClick={onOhneRechnung}
             disabled={buchePending}
-            className="w-full py-2 text-sm text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 transition-colors"
+            className="w-full"
           >
             Ohne Rechnungsbezug buchen
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -863,17 +879,16 @@ function KategorieWahlDialog({ onBuchen, onClose, pending }: {
   const aufwandKat = (kategorien ?? []).filter(k => k.kontenart === 'Aufwand')
   const anlageKat = (kategorien ?? []).filter(k => k.kontenart === 'Anlage')
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="kat-wahl-titel"
-        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md px-6 py-5 space-y-4">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent showCloseButton={false} className="sm:max-w-md px-6 py-5 block space-y-4">
         <div>
-          <h2 id="kat-wahl-titel" className="text-base font-semibold text-slate-800 dark:text-slate-100">Kategorie wählen</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+          <DialogTitle>Kategorie wählen</DialogTitle>
+          <DialogDescription className="text-sm text-slate-600 dark:text-slate-300 mt-1">
             Die Rechnung hat noch keine Kategorie. Wähle aus, worauf die Zahlung gebucht wird –
             die Kategorie wird auch an der Rechnung gespeichert.
-          </p>
+          </DialogDescription>
         </div>
-        <select
+        <SelectFeld
           value={kategorieId}
           onChange={e => setKategorieId(e.target.value)}
           aria-label="Kategorie"
@@ -888,19 +903,17 @@ function KategorieWahlDialog({ onBuchen, onClose, pending }: {
               {anlageKat.map(k => <option key={k.id} value={String(k.id)}>{k.name}</option>)}
             </optgroup>
           )}
-        </select>
+        </SelectFeld>
         <div className="flex justify-end gap-2">
-          <button onClick={onClose}
-            className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700">
+          <Button variant="outline" size="lg" onClick={onClose}>
             Abbrechen
-          </button>
-          <button onClick={() => onBuchen(Number(kategorieId))} disabled={!kategorieId || pending}
-            className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-40 font-medium">
+          </Button>
+          <Button size="lg" onClick={() => onBuchen(Number(kategorieId))} disabled={!kategorieId || pending}>
             {pending ? 'Buche…' : 'Buchen'}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -920,20 +933,25 @@ interface UeberzahlungDialogProps {
 
 function UeberzahlungDialog({ rechnungsnummer, partner, ueberzahlung, onGutschrift, onSpaeter, onKeinHandlungsbedarf }: UeberzahlungDialogProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md">
+    <Dialog open>
+      <DialogContent
+        showCloseButton={false}
+        className="sm:max-w-md p-0 block"
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
         <div className="px-6 py-5 space-y-4">
           <div className="flex items-start gap-3">
             <span className="text-2xl leading-none mt-0.5">⚠️</span>
             <div>
-              <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">Überzahlung erkannt</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              <DialogTitle>Überzahlung erkannt</DialogTitle>
+              <DialogDescription className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 <span className="font-medium text-slate-700 dark:text-slate-200">{partner}</span> hat{' '}
                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                   {new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(ueberzahlung)}
                 </span>{' '}
                 mehr gezahlt als Rechnung {rechnungsnummer} ausweist.
-              </p>
+              </DialogDescription>
             </div>
           </div>
           <div className="space-y-2 pt-1">
@@ -951,8 +969,8 @@ function UeberzahlungDialog({ rechnungsnummer, partner, ueberzahlung, onGutschri
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -999,13 +1017,14 @@ function BuchungsCelle({ tx, ladendeTxId, buchePending, onBuchen }: BuchungsCell
         <span className="text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 rounded px-1.5 py-0.5 shrink-0">
           Zuordnung nötig
         </span>
-        <button
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => onBuchen(tx)}
           disabled={ladendeTxId === tx.id || buchePending}
-          className="text-xs px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-700 rounded hover:bg-blue-100 dark:hover:bg-blue-900/50 disabled:opacity-40 transition-colors whitespace-nowrap"
         >
           {ladendeTxId === tx.id ? 'Suche…' : 'Abgleichen'}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -1265,31 +1284,27 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
             onChange={e => setSuche(e.target.value)}
             className="flex-1 min-w-[180px] text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder:text-slate-400"
           />
-          <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden text-sm">
-            {(['alle', 'jahr', 'monat', 'datum', 'zeitraum'] as BankImportFilterModus[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setFilterModus(m)}
-                className={`px-3 py-1.5 capitalize transition-colors ${
-                  filterModus === m
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                }`}
-              >
-                {m === 'alle' ? 'Alle' : m === 'jahr' ? 'Jahr' : m === 'monat' ? 'Monat' : m === 'datum' ? 'Tag' : 'Zeitraum'}
-              </button>
-            ))}
-          </div>
+          <SegmentTabs<BankImportFilterModus>
+            value={filterModus}
+            onChange={setFilterModus}
+            aria-label="Zeitfilter"
+            tabs={[
+              { value: 'alle', label: 'Alle', icon: Calendar04Icon },
+              { value: 'jahr', label: 'Jahr', icon: Calendar04Icon },
+              { value: 'monat', label: 'Monat', icon: Calendar03Icon },
+              { value: 'datum', label: 'Tag', icon: Calendar01Icon },
+              { value: 'zeitraum', label: 'Zeitraum', icon: CalendarAdd01Icon },
+            ]}
+          />
           {filterModus === 'jahr' && (
-            <select
+            <SelectFeld
               value={jahr}
               onChange={e => setJahr(Number(e.target.value))}
               aria-label="Jahr"
               className="text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
             >
               {jahresAuswahl(bebuchteJahre, jahr).map(j => <option key={j} value={j}>{j}</option>)}
-            </select>
+            </SelectFeld>
           )}
           {filterModus === 'monat' && (
             <input
@@ -1322,7 +1337,7 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
               />
             </div>
           )}
-          <select
+          <SelectFeld
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
             className="text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
@@ -1332,17 +1347,19 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
             <option value="gebucht">Gebucht</option>
             <option value="privat">Privat</option>
             <option value="ignoriert">Ignoriert</option>
-          </select>
-          <button
+          </SelectFeld>
+          <Button
+            variant={zahnradOffen ? 'default' : 'outline'}
+            size="icon-sm"
             onClick={() => setZahnradOffen(v => !v)}
             title="Bereinigungseinstellungen"
-            className={`p-1.5 rounded-lg border transition-colors ${zahnradOffen ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400' : 'border-slate-200 dark:border-slate-600 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 bg-white dark:bg-slate-800'}`}
+            aria-label="Bereinigungseinstellungen"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-          </button>
+          </Button>
         </div>
         {!isLoading && txs.length > 0 && (
         <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
@@ -1350,12 +1367,13 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
           {gebuchte > 0 && <span className="text-green-600 dark:text-green-400">{gebuchte} gebucht</span>}
           {offene.length > 0 && <span className="text-amber-600 dark:text-amber-400">{offene.length} offen</span>}
           {txs.length < txsGesamt && (
-            <button
+            <Button
+              variant="link"
+              size="xs"
               onClick={() => setLimit(l => l + 200)}
-              className="text-blue-600 dark:text-blue-400 hover:underline"
             >
               Weitere laden ({txsGesamt - txs.length})
-            </button>
+            </Button>
           )}
         </div>
         )}
@@ -1393,23 +1411,23 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
               </p>
             )}
             <div className="flex gap-2 flex-wrap">
-              <button
+              <Button
+                variant="outline"
                 disabled={bereinigenAnzahl === 0 || bereinigeMut.isPending}
                 onClick={() => bereinigeMut.mutate(
                   (berKonfig.tage || berKonfig.maxN !== null) ? berVorschauIds : gebuchteList.map(t => t.id)
                 )}
-                className="text-sm px-3 py-1.5 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-40 transition-colors"
               >
                 {bereinigeMut.isPending ? 'Bereinige…' : `Jetzt bereinigen (${bereinigenAnzahl} Einträge)`}
-              </button>
+              </Button>
               {ungebuchteAnzahl > 0 && (
-                <button
+                <Button
+                  variant="destructive"
                   disabled={loescheUngebuechteMut.isPending}
                   onClick={() => loescheUngebuechteMut.mutate()}
-                  className="text-sm px-3 py-1.5 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-700 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 disabled:opacity-40 transition-colors"
                 >
                   {loescheUngebuechteMut.isPending ? 'Lösche…' : `Ungebuchte löschen (${ungebuchteAnzahl})`}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -1563,16 +1581,16 @@ export function BankImportPage() {
     <div className={`max-w-5xl ${mxAuto} px-6 py-8`}>
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-foreground mb-1">Bank CSV-Import</h1>
+          <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">Bank CSV-Import</h1>
           <p className="text-sm text-foreground">Kontoauszüge importieren und als Journal-Buchungen übernehmen.</p>
         </div>
-        <button
+        <Button
+          size="lg"
           onClick={() => setDialogOffen(true)}
           disabled={geschaeftskonten.length === 0}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-40"
         >
           <span>+</span> CSV importieren
-        </button>
+        </Button>
       </div>
 
       {geschaeftskonten.length === 0 ? (
@@ -1582,22 +1600,22 @@ export function BankImportPage() {
       ) : (
         <>
           {geschaeftskonten.length > 1 && (
-            <div className="flex gap-2 mb-4 flex-wrap">
-              {geschaeftskonten.map(k => (
-                <button
-                  key={k.id}
-                  onClick={() => setAktivesKontoId(k.id!)}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                    aktivesKonto?.id === k.id
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
-                  }`}
-                >
-                  {k.name}
-                  {k.kontotyp === 'mischkonto' && <span className="ml-1 text-xs opacity-70">Mischkonto</span>}
-                </button>
-              ))}
-            </div>
+            <SegmentTabs<number>
+              value={aktivesKonto?.id ?? -1}
+              onChange={setAktivesKontoId}
+              aria-label="Konto"
+              className="mb-4"
+              tabs={geschaeftskonten.map(k => ({
+                value: k.id!,
+                label: (
+                  <>
+                    {k.name}
+                    {k.kontotyp === 'mischkonto' && <span className="ml-1 text-xs opacity-70">Mischkonto</span>}
+                  </>
+                ),
+                icon: BankIcon,
+              }))}
+            />
           )}
           {aktivesKonto && <Transaktionsliste konto={aktivesKonto} />}
         </>

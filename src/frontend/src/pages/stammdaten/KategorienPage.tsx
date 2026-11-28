@@ -9,6 +9,9 @@ import {
 import { InfoTooltip } from '../../components/InfoTooltip'
 import { EuerZeileSelect } from '../../components/EuerZeileSelect'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Dialog, DialogContent, DialogTitle } from '@/components/dialog/components/dialog'
+import { Button } from '@/components/button/components/button'
 
 const KONTENART_META: Record<string, { label: string; cls: string; beschreibung: string }> = {
   Erlös:   { label: 'Erlöse',   cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300', beschreibung: 'Betriebseinnahmen' },
@@ -67,28 +70,31 @@ function BeschreibungEditor({
             className="w-full text-sm border border-sky-300 dark:border-sky-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-400 resize-y"
           />
           <div className="flex gap-2">
-            <button
+            <Button
+              size="sm"
               type="button"
               onClick={() => { handleBlurOrSave(); onClose() }}
-              className="px-3 py-1.5 text-xs bg-sky-600 text-white rounded-lg hover:bg-sky-700"
             >
               Speichern
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 text-xs border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700"
             >
               Schließen
-            </button>
+            </Button>
             {kategorie.beschreibung && (
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => { onSave(null); onClose() }}
-                className="px-3 py-1.5 text-xs text-red-400 hover:text-red-600 dark:hover:text-red-300 ml-auto"
+                className="ml-auto text-destructive"
               >
                 Löschen
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -134,12 +140,12 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
     setForm(f => ({ ...f, [k]: v }))
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
-      <div
-        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-lg p-6 space-y-4"
-        onClick={e => e.stopPropagation()}
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        className="sm:max-w-lg p-6 block space-y-4 max-h-[90vh] overflow-y-auto"
+        aria-describedby={undefined}
       >
-        <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">{bearbeiten ? 'Kategorie bearbeiten' : 'Neue Kategorie'}</h3>
+        <DialogTitle className="pr-8">{bearbeiten ? 'Kategorie bearbeiten' : 'Neue Kategorie'}</DialogTitle>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
@@ -154,7 +160,7 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
 
           <div>
             <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Kontenart *</label>
-            <select
+            <SelectFeld
               className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm"
               value={form.kontenart}
               onChange={e => set('kontenart', e.target.value)}
@@ -164,12 +170,12 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
               <option>Anlage</option>
               <option>Privat</option>
               <option value="Neutral">Neutral (durchlaufend)</option>
-            </select>
+            </SelectFeld>
           </div>
 
           <div>
             <label className="text-xs font-medium text-slate-500 dark:text-slate-400">USt-Satz Standard</label>
-            <select
+            <SelectFeld
               className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm"
               value={form.ust_satz_standard}
               onChange={e => set('ust_satz_standard', Number(e.target.value))}
@@ -177,7 +183,7 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
               <option value={0}>0 % (§19 / steuerfrei)</option>
               <option value={7}>7 %</option>
               <option value={19}>19 %</option>
-            </select>
+            </SelectFeld>
           </div>
 
           <div>
@@ -220,7 +226,7 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
               <label className="text-xs font-medium text-slate-500 dark:text-slate-400" htmlFor="kat-steuerfrei">
                 Steuerfrei nach § 3 EStG
               </label>
-              <select
+              <SelectFeld
                 id="kat-steuerfrei"
                 className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm"
                 value={form.steuerfrei_paragraf ?? ''}
@@ -229,7 +235,7 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
                 <option value="">nein</option>
                 <option value="3_26">§ 3 Nr. 26 – Übungsleiter, Ausbilder, Betreuer (Übungsleiterfreibetrag)</option>
                 <option value="3_26a">§ 3 Nr. 26a – andere ehrenamtliche Tätigkeit (Ehrenamtspauschale)</option>
-              </select>
+              </SelectFeld>
               {/* Issue #567: Einnahmen bleiben Betriebseinnahmen, der steuerfreie Teil mindert den Gewinn */}
               <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                 Die Einnahmen zählen weiter zu den Betriebseinnahmen. Bis zum Freibetrag (2025: 3.000 € bzw. 840 €, ab 2026: 3.300 € bzw. 960 €) zieht die EÜR sie in der Gewinnermittlung wieder ab, und die Anlage S zeigt sie in Zeile 57.
@@ -275,14 +281,16 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
         {err && <p className="text-xs text-red-500">{err}</p>}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button
+          <Button
+            variant="outline"
+            size="lg"
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
           >
             Abbrechen
-          </button>
-          <button
+          </Button>
+          <Button
+            size="lg"
             type="button"
             disabled={!form.name || mut.isPending}
             onClick={() => mut.mutate({
@@ -290,13 +298,12 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
               // Issue #567: Steuerbefreiung nur bei Erlös-Kategorien
               steuerfrei_paragraf: form.kontenart === 'Erlös' ? (form.steuerfrei_paragraf ?? null) : null,
             })}
-            className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {bearbeiten ? 'Speichern' : 'Anlegen'}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -330,14 +337,16 @@ function KontoCellEdit({
         onKeyDown={e => { if (e.key === 'Enter') { e.currentTarget.blur() } }}
       />
       {isModified && (
-        <button
+        <Button
+          variant="ghost"
+          size="icon-xs"
           type="button"
           title={`Zurück auf Standard (${defaultValue ?? '—'})`}
+          aria-label="Zurück auf Standard"
           onClick={onReset}
-          className="text-amber-500 hover:text-amber-700 dark:hover:text-amber-300 text-xs"
         >
           ↩
-        </button>
+        </Button>
       )}
     </div>
   )
@@ -441,7 +450,7 @@ export function KategorienPage() {
 
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Kategorien</h2>
+        <h2 className="text-3xl font-medium tracking-tight text-foreground">Kategorien</h2>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
           {kategorien.length} Buchungskategorien mit SKR03/04-Konten und EÜR-Zuordnung
         </p>
@@ -457,44 +466,40 @@ export function KategorienPage() {
           placeholder={`Name, SKR-Konto${hatEks ? ', EKS' : ''} oder Beschreibung suchen …`}
           className="w-full max-w-sm border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
-        <button
+        <Button
+          variant={nurAktive ? 'default' : 'outline'}
+          size="lg"
           type="button"
           onClick={() => setNurAktive(v => !v)}
-          className={`shrink-0 text-sm px-3 py-2 rounded-lg border transition-colors ${
-            nurAktive
-              ? 'bg-blue-600 text-white border-blue-600'
-              : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-          }`}
+          className="shrink-0"
         >
           {nurAktive ? 'Nur aktive' : 'Alle'}
-        </button>
+        </Button>
         <div className="ml-auto flex items-center gap-2">
-          <button
+          <Button
+            variant="outline"
+            size="lg"
             type="button"
             onClick={() => downloadKategorienPdf()}
-            className="text-sm px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
             title="Alle Kategorien als PDF exportieren (ohne Kontonummern)"
           >
             📄 PDF
-          </button>
-          <button
+          </Button>
+          <Button
+            variant={editModus ? 'default' : 'outline'}
+            size="lg"
             type="button"
             onClick={() => { setEditModus(v => !v); setExpandedId(null) }}
-            className={`text-sm px-3 py-2 rounded-lg border transition-colors ${
-              editModus
-                ? 'bg-amber-50 border-amber-400 text-amber-700 dark:bg-amber-900/30 dark:border-amber-500 dark:text-amber-300'
-                : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-            }`}
           >
             {editModus ? '✏️ Bearbeiten – aktiv' : 'Bearbeiten'}
-          </button>
-          <button
+          </Button>
+          <Button
+            size="lg"
             type="button"
             onClick={() => setNeuDialog(true)}
-            className="text-sm px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
           >
             + Neue Kategorie
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -547,20 +552,16 @@ export function KategorienPage() {
                           <td className="px-4 py-2 sticky left-0 bg-white dark:bg-slate-800 z-10">
                             <div className="flex items-center gap-2">
                               {editModus && (
-                                <button
+                                <Button
+                                  variant={expandedId === k.id ? 'outline' : 'ghost'}
+                                  size="icon-xs"
                                   type="button"
                                   title={k.beschreibung ? 'Verwendungsbeispiel bearbeiten' : 'Verwendungsbeispiel hinzufügen'}
+                                  aria-label={k.beschreibung ? 'Verwendungsbeispiel bearbeiten' : 'Verwendungsbeispiel hinzufügen'}
                                   onClick={() => setExpandedId(expandedId === k.id ? null : k.id)}
-                                  className={`shrink-0 text-sm leading-none transition-colors ${
-                                    expandedId === k.id
-                                      ? 'text-sky-500 dark:text-sky-400'
-                                      : k.beschreibung
-                                        ? 'text-sky-400 dark:text-sky-500 hover:text-sky-600'
-                                        : 'text-slate-300 dark:text-slate-600 hover:text-slate-400 dark:hover:text-slate-400'
-                                  }`}
                                 >
                                   💬
-                                </button>
+                                </Button>
                               )}
                               <span className="text-slate-800 dark:text-slate-100">{k.name}</span>
                               {k.beschreibung && expandedId !== k.id && (
@@ -651,76 +652,80 @@ export function KategorienPage() {
                           <td className="px-3 py-2 text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               {editModus && (k.user_modified_skr03 || k.user_modified_skr04) && (
-                                <button
+                                <Button
+                                  variant="outline"
+                                  size="xs"
                                   type="button"
                                   title="Kontonummern auf Standardwerte zurücksetzen"
                                   onClick={() => resetMutation.mutate(k.id)}
-                                  className="text-xs px-2 py-1 rounded border border-amber-300 text-amber-600 hover:bg-amber-50 dark:border-amber-600 dark:text-amber-400 dark:hover:bg-amber-950"
                                 >
                                   Reset
-                                </button>
+                                </Button>
                               )}
                               {editModus && !k.ist_system && loeschenId !== k.id && (
-                                <button
+                                <Button
+                                  variant="outline"
+                                  size="xs"
                                   type="button"
                                   onClick={() => setBearbeitenKat(k)}
-                                  className="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400"
                                 >
                                   Bearbeiten
-                                </button>
+                                </Button>
                               )}
                               {editModus && !k.ist_system && (
                                 loeschenId === k.id ? (
                                   <div className="flex items-center gap-1">
                                     <span className="text-xs text-red-500 dark:text-red-400">Löschen?</span>
-                                    <button
+                                    <Button
+                                      variant="destructive"
+                                      size="xs"
                                       type="button"
                                       onClick={() => { deleteMutation.mutate(k.id); setLoeschenId(null) }}
-                                      className="text-xs px-2 py-1 rounded border border-red-400 bg-red-50 text-red-600 hover:bg-red-100 dark:border-red-600 dark:bg-red-950 dark:text-red-400"
                                     >
                                       Ja
-                                    </button>
-                                    <button
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="xs"
                                       type="button"
                                       onClick={() => { setLoeschenId(null); setLoeschFehler(null) }}
-                                      className="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700"
                                     >
                                       Nein
-                                    </button>
+                                    </Button>
                                   </div>
                                 ) : loeschFehler?.id === k.id ? (
                                   <div className="flex items-center gap-1.5">
                                     <span className="text-xs text-red-600 dark:text-red-400 max-w-xs">{loeschFehler.msg}</span>
-                                    <button
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-xs"
                                       type="button"
                                       onClick={() => setLoeschFehler(null)}
-                                      className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                                       title="Schließen"
-                                    >✕</button>
+                                      aria-label="Schließen"
+                                    >✕</Button>
                                   </div>
                                 ) : (
-                                  <button
+                                  <Button
+                                    variant="destructive"
+                                    size="xs"
                                     type="button"
                                     onClick={() => { setLoeschenId(k.id); setLoeschFehler(null) }}
-                                    className="text-xs px-2 py-1 rounded border border-red-200 text-red-400 hover:border-red-400 hover:text-red-600 dark:border-red-800 dark:text-red-500 dark:hover:text-red-400"
                                   >
                                     Löschen
-                                  </button>
+                                  </Button>
                                 )
                               )}
                               {!editModus && (
-                                <button
+                                <Button
+                                  variant="outline"
+                                  size="xs"
                                   type="button"
                                   title={k.aktiv ? 'Deaktivieren' : 'Aktivieren'}
                                   onClick={() => toggleMutation.mutate(k.id)}
-                                  className={`text-xs px-2 py-1 rounded border transition-colors ${
-                                    k.aktiv
-                                      ? 'border-slate-200 dark:border-slate-600 text-slate-400 hover:border-red-300 hover:text-red-500 dark:hover:text-red-400'
-                                      : 'border-green-300 text-green-600 hover:bg-green-50 dark:border-green-700 dark:text-green-400 dark:hover:bg-green-950'
-                                  }`}
                                 >
                                   {k.aktiv ? 'Aus' : 'Ein'}
-                                </button>
+                                </Button>
                               )}
                             </div>
                           </td>

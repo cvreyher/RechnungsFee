@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -14,6 +14,15 @@ import { LandCombobox } from '../../components/LandCombobox'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { validiereIban, ladeOpenIbanDaten, OPEN_IBAN_BANK_FALLBACK, OPEN_IBAN_BIC_FALLBACK, openIbanBankdatenFehlgeschlagen, OPEN_IBAN_LAND_TOOLTIP } from '../../utils/iban'
 import MarkdownTextfeld from '../../components/MarkdownTextfeld'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { Dialog, DialogContent, DialogTitle } from '@/components/dialog/components/dialog'
+import type { IconSvgElement } from '@hugeicons/react'
+import {
+  Building03Icon, LegalHammerIcon, Settings02Icon, PackageIcon, Mail01Icon, SignatureIcon,
+  PenTool01Icon, Upload01Icon, Invoice01Icon, FileEditIcon, Invoice03Icon, Task01Icon, Alert02Icon,
+} from '@hugeicons/core-free-icons'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Hilfskomponenten
@@ -43,35 +52,14 @@ const ZAHLUNGSHINWEIS_STANDARD ="Bitte überweisen Sie {betrag} bis {faellig_am}
 
 type TabId = 'firma' | 'steuer' | 'rechnungen' | 'artikel' | 'email' | 'unterschrift'
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'firma',        label: 'Firma' },
-  { id: 'steuer',       label: 'Steuer & Recht' },
-  { id: 'rechnungen',   label: 'Funktionen' },
-  { id: 'artikel',      label: 'Artikel' },
-  { id: 'email',        label: 'E-Mail' },
-  { id: 'unterschrift', label: 'Unterschrift' },
+const TABS: { id: TabId; label: string; icon: IconSvgElement }[] = [
+  { id: 'firma',        label: 'Firma',          icon: Building03Icon },
+  { id: 'steuer',       label: 'Steuer & Recht', icon: LegalHammerIcon },
+  { id: 'rechnungen',   label: 'Funktionen',     icon: Settings02Icon },
+  { id: 'artikel',      label: 'Artikel',        icon: PackageIcon },
+  { id: 'email',        label: 'E-Mail',         icon: Mail01Icon },
+  { id: 'unterschrift', label: 'Unterschrift',   icon: SignatureIcon },
 ]
-
-function TabNav({ active, onChange }: { active: TabId; onChange: (t: TabId) => void }) {
-  return (
-    <div className="flex gap-0 border-b border-slate-200 dark:border-slate-700 overflow-x-auto">
-      {TABS.map(t => (
-        <button
-          key={t.id}
-          type="button"
-          onClick={() => onChange(t.id)}
-          className={`px-5 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
-            active === t.id
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
-          }`}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 // ---------------------------------------------------------------------------
 // Logo-Sektion
@@ -156,23 +144,25 @@ function LogoSektion({
           className="hidden"
           onChange={handleDatei}
         />
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="lg"
           onClick={() => fileRef.current?.click()}
           disabled={uploadMut.isPending}
-          className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-50"
         >
           {uploadMut.isPending ? 'Lädt…' : logoVorhanden ? 'Logo ändern' : 'Logo hochladen'}
-        </button>
+        </Button>
         {logoVorhanden && (
-          <button
+          <Button
             type="button"
+            variant="destructive"
+            size="lg"
             onClick={() => deleteMut.mutate()}
-            disabled={deleteMut.isPending}
-            className="px-4 py-2 text-sm border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950 text-red-600 dark:text-red-400 disabled:opacity-50"
+            loading={deleteMut.isPending}
           >
-            {deleteMut.isPending ? '…' : 'Entfernen'}
-          </button>
+            Entfernen
+          </Button>
         )}
         <p className="text-xs text-slate-400 dark:text-slate-500">PNG, JPEG, WEBP oder SVG · max. 2 MB</p>
         {logoFehlt && (
@@ -537,14 +527,16 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
               className={inputCls}
             />
           </Field>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
             onClick={handleBankLookup}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
+            className="w-full"
           >
             <span>↗</span>
             <span>Bankname und BIC aus IBAN per Web</span>
-          </button>
+          </Button>
           <p className="text-xs text-slate-400 dark:text-slate-500 text-center">Sendet deine IBAN an openiban.com (Fremdanbieter) zur Abfrage</p>
           <div className="grid grid-cols-2 gap-4">
             <Field label="BIC">
@@ -642,7 +634,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
 
         {/* Issue #492: steuerfreie Umsätze nach § 4 UStG */}
         <Field label={<>Steuerfreie Umsätze nach § 4 UStG <InfoTooltip text="Für Heilberufe oder Unterricht: Neue Rechnungen werden als steuerfrei vorbelegt (Hinweis auf der Rechnung, 0 % USt). Einzelne steuerpflichtige Leistungen – z. B. ein Gutachten – stellst du auf einer eigenen Rechnung ohne den Haken aus." side="bottom" /></>}>
-          <select
+          <SelectFeld
             value={form.steuerbefreiung_4 ?? ''}
             onChange={ev => set('steuerbefreiung_4', ev.target.value || null)}
             className={selectCls}
@@ -651,7 +643,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
             {STEUERBEFREIUNGEN_4.map(s => (
               <option key={s.wert} value={s.wert}>{s.paragraph} – {s.label}</option>
             ))}
-          </select>
+          </SelectFeld>
         </Field>
 
         <label className="flex items-start gap-3 cursor-pointer">
@@ -691,7 +683,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
               {inp('jobcenter_name', 'z.B. Jobcenter Berlin-Mitte')}
             </Field>
             <Field label={<>Abrechnungszeitraum Beginn <InfoTooltip text="Startmonat deines 6-Monats-Abrechnungszeitraums aus dem Leistungsbescheid. RechnungsFee berechnet den aktuellen Zeitraum daraus automatisch." /></>}>
-              <select
+              <SelectFeld
                 value={form.leistungsbescheid_monat?.match(/^\d{4}-(\d{2})$/) ? form.leistungsbescheid_monat.split('-')[1] : ''}
                 onChange={e => {
                   const y = new Date().getFullYear()
@@ -703,7 +695,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
                 {['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'].map((m, i) => (
                   <option key={i} value={String(i + 1).padStart(2, '0')}>{m}</option>
                 ))}
-              </select>
+              </SelectFeld>
             </Field>
           </div>
         )}
@@ -711,7 +703,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
         <hr className="border-slate-100 dark:border-slate-700" />
 
         <Field label={<>Voranmeldungsrhythmus <InfoTooltip text="Monatlich: wenn deine Jahres-USt-Zahllast im Vorjahr über 9.000 € lag (§18 Abs. 2 UStG). Vierteljährlich: bei Zahllast ≤ 9.000 €. Keine USt-VA: vom Finanzamt befreit, Vorjahressteuer ≤ 2.000 € (§18 Abs. 2 Satz 3 UStG). Kleinunternehmer §19 sind von der UStVA befreit." /></>}>
-          <select
+          <SelectFeld
             value={form.voranmeldungsrhythmus ?? 'quartal'}
             onChange={ev => set('voranmeldungsrhythmus', ev.target.value)}
             className={selectCls}
@@ -719,7 +711,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
             <option value="quartal">Vierteljährlich</option>
             <option value="monat">Monatlich</option>
             <option value="keine">Keine USt-VA (vom Finanzamt befreit)</option>
-          </select>
+          </SelectFeld>
         </Field>
 
         <hr className="border-slate-100 dark:border-slate-700" />
@@ -733,7 +725,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
         </div>
 
         <Field label={<>Bundesland <InfoTooltip text="Aktiviert die Steuer-Fristenliste. Solange kein Bundesland gesetzt ist, werden keine Fristen berechnet und der Dashboard-Banner bleibt ausgeblendet. Bundesländer haben unterschiedliche Feiertage, die Abgabefristen verschieben können." /></>}>
-          <select
+          <SelectFeld
             value={form.bundesland ?? ''}
             onChange={ev => set('bundesland', ev.target.value || null)}
             className={selectCls}
@@ -755,7 +747,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
             <option value="SN">Sachsen</option>
             <option value="ST">Sachsen-Anhalt</option>
             <option value="TH">Thüringen</option>
-          </select>
+          </SelectFeld>
         </Field>
 
         <div className={`flex items-center gap-3 ${!form.bundesland ? 'opacity-40 pointer-events-none' : ''}`}>
@@ -829,7 +821,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
         </label>
         {form.wirtschaftsjahr_abweichend_aktiv && (
           <Field label="Beginn Wirtschaftsjahr">
-            <select
+            <SelectFeld
               value={form.geschaeftsjahr_beginn ?? 1}
               onChange={ev => set('geschaeftsjahr_beginn', Number(ev.target.value))}
               className={inputCls}
@@ -837,13 +829,13 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
               {['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'].map((m, i) => (
                 <option key={i} value={i + 1}>{m}</option>
               ))}
-            </select>
+            </SelectFeld>
           </Field>
         )}
 
         <div className="grid grid-cols-2 gap-4">
           <Field label={<>Kontenrahmen <InfoTooltip text="Empfehlungen – du kannst jeden Kontenrahmen unabhängig von deiner Tätigkeit verwenden. SKR03: Freiberufler, Dienstleister & Gewerbetreibende (Handwerk, Handel, kleine Betriebe). SKR04: Handels- & Industrieunternehmen (prozessorientiert). SKR49: Vereine & Non-Profits." /></>}>
-            <select
+            <SelectFeld
               value={form.kontenrahmen ?? 'SKR03'}
               onChange={ev => set('kontenrahmen', ev.target.value)}
               className={selectCls}
@@ -851,10 +843,10 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
               <option value="SKR03">SKR03 – Freiberufler & Gewerbe</option>
               <option value="SKR04">SKR04 – Handel/Industrie</option>
               <option value="SKR49">SKR49 – Vereine</option>
-            </select>
+            </SelectFeld>
           </Field>
           <Field label="Rechtsform">
-            <select
+            <SelectFeld
               value={form.rechtsform ?? 'Einzelunternehmer'}
               onChange={ev => set('rechtsform', ev.target.value)}
               className={selectCls}
@@ -868,12 +860,12 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
               <option>e.K.</option>
               <option>Eingetragener Verein (e.V.)</option>
               <option>Sonstige</option>
-            </select>
+            </SelectFeld>
           </Field>
         </div>
 
         <Field label="Tätigkeitsart">
-          <select
+          <SelectFeld
             value={form.taetigkeitsart ?? 'freiberuflich'}
             onChange={ev => set('taetigkeitsart', ev.target.value)}
             className={selectCls}
@@ -881,7 +873,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
             <option value="freiberuflich">Freiberuflich</option>
             <option value="gewerbe">Gewerblich</option>
             <option value="gemischt">Gemischt</option>
-          </select>
+          </SelectFeld>
         </Field>
 
         <hr className="border-slate-100 dark:border-slate-700" />
@@ -1001,13 +993,15 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
               {!form.zahlungshinweis_text && form.zahlungshinweis_aktiv !== false && (
                 <>
                   {' '}
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
+                    size="xs"
                     onClick={() => set('zahlungshinweis_text', ZAHLUNGSHINWEIS_STANDARD)}
-                    className="text-blue-600 dark:text-blue-400 hover:underline"
+                    className="h-auto p-0"
                   >
                     Standardsatz als Vorlage übernehmen
-                  </button>
+                  </Button>
                 </>
               )}
               {' '}Wird nur verwendet, wenn „Zahlungshinweis anzeigen" eingeschaltet ist.
@@ -1375,13 +1369,13 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
         <>
           {fehler && <p className="text-sm text-red-600 dark:text-red-400">{fehler}</p>}
           <div className="flex items-center gap-3 pt-1">
-            <button
+            <Button
               type="submit"
-              disabled={mut.isPending}
-              className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg disabled:opacity-50 transition-colors"
+              size="lg"
+              loading={mut.isPending}
             >
-              {mut.isPending ? 'Speichern…' : 'Speichern'}
-            </button>
+              Speichern
+            </Button>
             {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
           </div>
         </>
@@ -1474,18 +1468,19 @@ function MailVorlageSektion({ data }: { data: Unternehmen }) {
   })
 
   const typen: VorlagenTyp[] = ['Rechnung', 'Angebot', 'Proforma', 'Auftrag', 'Mahnung']
+  const TYP_ICONS: Record<VorlagenTyp, IconSvgElement> = {
+    Rechnung: Invoice01Icon, Angebot: FileEditIcon, Proforma: Invoice03Icon, Auftrag: Task01Icon, Mahnung: Alert02Icon,
+  }
   const platzhalter = aktTyp === 'Mahnung' ? PLATZHALTER_MAHNUNG : PLATZHALTER
 
   return (
     <div className="space-y-5">
-      <div className="flex gap-1">
-        {typen.map(t => (
-          <button key={t} onClick={() => ladeTyp(t)}
-            className={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${aktTyp === t ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
-            {t}
-          </button>
-        ))}
-      </div>
+      <SegmentTabs
+        value={aktTyp}
+        onChange={ladeTyp}
+        tabs={typen.map(t => ({ value: t, label: t, icon: TYP_ICONS[t] }))}
+        aria-label="Vorlagentyp"
+      />
 
       <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-xl p-4">
         <p className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-2">Verfügbare Platzhalter</p>
@@ -1517,14 +1512,12 @@ function MailVorlageSektion({ data }: { data: Unternehmen }) {
       {fehler && <p className="text-sm text-red-600 dark:text-red-400">{fehler}</p>}
 
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => mut.mutate()} disabled={mut.isPending}
-          className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg disabled:opacity-50 transition-colors">
-          {mut.isPending ? 'Speichern…' : 'Vorlage speichern'}
-        </button>
-        <button type="button" onClick={() => { setBetreff(def.betreff); setText(def.text) }}
-          className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+        <Button type="button" size="lg" onClick={() => mut.mutate()} loading={mut.isPending}>
+          Vorlage speichern
+        </Button>
+        <Button type="button" variant="outline" size="lg" onClick={() => { setBetreff(def.betreff); setText(def.text) }}>
           Zurücksetzen
-        </button>
+        </Button>
         {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
       </div>
     </div>
@@ -1673,11 +1666,11 @@ function SmtpSektion({ data }: { data: Unternehmen }) {
               {fingerprint ? (
                 <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <span>Akzeptiertes Zertifikat: <span className="font-mono">{fingerprint.slice(0, 16)}…</span></span>
-                  <button type="button" onClick={() => zertifikatZuruecksetzenMut.mutate()}
+                  <Button type="button" variant="link" size="xs" onClick={() => zertifikatZuruecksetzenMut.mutate()}
                     disabled={zertifikatZuruecksetzenMut.isPending}
-                    className="text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50">
+                    className="h-auto p-0">
                     Zurücksetzen
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <span className="text-slate-400 dark:text-slate-500">Noch kein Zertifikat gemerkt – wird beim nächsten Testversand/Senden akzeptiert.</span>
@@ -1726,10 +1719,9 @@ function SmtpSektion({ data }: { data: Unternehmen }) {
       {fehler && <p className="text-sm text-red-600 dark:text-red-400">{fehler}</p>}
 
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => mut.mutate()} disabled={mut.isPending}
-          className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg disabled:opacity-50 transition-colors">
-          {mut.isPending ? 'Speichern…' : 'SMTP speichern'}
-        </button>
+        <Button type="button" size="lg" onClick={() => mut.mutate()} loading={mut.isPending}>
+          SMTP speichern
+        </Button>
         {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
       </div>
 
@@ -1740,10 +1732,9 @@ function SmtpSektion({ data }: { data: Unternehmen }) {
           <div className="flex gap-2 items-center">
             <input type="email" value={testMail} onChange={e => setTestMail(e.target.value)}
               placeholder="Test-Empfänger eingeben…" className={`${inputCls} flex-1`} />
-            <button type="button" onClick={handleTest} disabled={!testMail.trim() || testStatus === 'sending'}
-              className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-50 whitespace-nowrap">
+            <Button type="button" variant="outline" size="lg" onClick={handleTest} disabled={!testMail.trim() || testStatus === 'sending'}>
               {testStatus === 'sending' ? 'Sende…' : '✉️ Testmail'}
-            </button>
+            </Button>
           </div>
           {testStatus === 'ok' && <p className="text-sm text-green-600 dark:text-green-400">✓ Testmail gesendet{gesendetAktiv && !testHinweis ? ' und im Ordner „Gesendet“ abgelegt' : ''}</p>}
           {testStatus === 'ok' && testHinweis && <p className="text-sm text-amber-700 dark:text-amber-300">{testHinweis}</p>}
@@ -1882,12 +1873,12 @@ function PostfachSektion({ data }: { data: Unternehmen }) {
 
           <div className="flex items-center gap-3">
             <label htmlFor="imap-intervall" className="text-sm text-slate-600 dark:text-slate-300">Während RechnungsFee läuft abrufen</label>
-            <select id="imap-intervall" value={intervall} onChange={e => setIntervall(e.target.value)} className={inputCls + " w-auto"}>
+            <SelectFeld id="imap-intervall" value={intervall} onChange={e => setIntervall(e.target.value)} className={inputCls + " w-auto"}>
               <option value="0">nicht automatisch</option>
               <option value="15">alle 15 Minuten</option>
               <option value="30">alle 30 Minuten</option>
               <option value="60">alle 60 Minuten</option>
-            </select>
+            </SelectFeld>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 -mt-2">
             Neue Rechnungen zeigt das Dashboard an. Übernommen wird weiterhin nur, was du selbst bestätigst.
@@ -1916,11 +1907,11 @@ function PostfachSektion({ data }: { data: Unternehmen }) {
               {fingerprint ? (
                 <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <span>Akzeptiertes Zertifikat: <span className="font-mono">{fingerprint.slice(0, 16)}…</span></span>
-                  <button type="button" onClick={() => zertifikatZuruecksetzenMut.mutate()}
+                  <Button type="button" variant="link" size="xs" onClick={() => zertifikatZuruecksetzenMut.mutate()}
                     disabled={zertifikatZuruecksetzenMut.isPending}
-                    className="text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50">
+                    className="h-auto p-0">
                     Zurücksetzen
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <span className="text-slate-400 dark:text-slate-500">Noch kein Zertifikat gemerkt – wird beim nächsten Test/Abruf akzeptiert.</span>
@@ -1933,15 +1924,13 @@ function PostfachSektion({ data }: { data: Unternehmen }) {
       {fehler && <p className="text-sm text-red-600 dark:text-red-400">{fehler}</p>}
 
       <div className="flex items-center gap-3 flex-wrap">
-        <button type="button" onClick={() => mut.mutate()} disabled={mut.isPending}
-          className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg disabled:opacity-50 transition-colors">
-          {mut.isPending ? 'Speichern…' : 'Postfach speichern'}
-        </button>
+        <Button type="button" size="lg" onClick={() => mut.mutate()} loading={mut.isPending}>
+          Postfach speichern
+        </Button>
         {aktiv && (
-          <button type="button" onClick={handleTest} disabled={testStatus === 'laeuft'}
-            className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-50">
+          <Button type="button" variant="outline" size="lg" onClick={handleTest} disabled={testStatus === 'laeuft'}>
             {testStatus === 'laeuft' ? 'Prüfe…' : 'Verbindung testen'}
-          </button>
+          </Button>
         )}
         {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
       </div>
@@ -2004,13 +1993,15 @@ function SignaturSektion({ data }: { data: Unternehmen }) {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Signatur-Text</label>
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="xs"
               onClick={() => setZeigHilfe(v => !v)}
-              className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+              className="h-auto p-0"
             >
               {zeigHilfe ? 'Hilfe ausblenden' : 'Markdown-Hilfe'}
-            </button>
+            </Button>
           </div>
           {zeigHilfe && (
             <div className="rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3">
@@ -2053,21 +2044,22 @@ function SignaturSektion({ data }: { data: Unternehmen }) {
       {fehler && <p className="text-sm text-red-600 dark:text-red-400">{fehler}</p>}
 
       <div className="flex items-center gap-3">
-        <button
+        <Button
           type="button"
+          size="lg"
           onClick={() => mut.mutate()}
-          disabled={mut.isPending}
-          className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg disabled:opacity-50 transition-colors"
+          loading={mut.isPending}
         >
-          {mut.isPending ? 'Speichern…' : 'Signatur speichern'}
-        </button>
-        <button
+          Signatur speichern
+        </Button>
+        <Button
           type="button"
+          variant="outline"
+          size="lg"
           onClick={() => setSignatur(DEFAULT_SIGNATUR(data.firmenname))}
-          className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
         >
           Zurücksetzen
-        </button>
+        </Button>
         {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
       </div>
     </div>
@@ -2116,14 +2108,14 @@ function ThunderbirdSektion({ data }: { data: Unternehmen }) {
         </div>
       </label>
       <div className="flex items-center gap-3">
-        <button
+        <Button
           type="button"
+          size="lg"
           onClick={() => mut.mutate()}
-          disabled={mut.isPending}
-          className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+          loading={mut.isPending}
         >
-          {mut.isPending ? 'Wird gespeichert…' : 'Speichern'}
-        </button>
+          Speichern
+        </Button>
         {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
         {fehler && <span className="text-sm text-red-600 dark:text-red-400">{fehler}</span>}
       </div>
@@ -2191,14 +2183,15 @@ function UnterschriftModal({ onSpeichern, onAbbrechen }: {
 }) {
   const [modus, setModus] = useState<'zeichnen' | 'hochladen'>('zeichnen')
 
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const letzterPunkt = useRef<{ x: number; y: number } | null>(null)
   const [zeichnen, setZeichnen] = useState(false)
   const [hatInhalt, setHatInhalt] = useState(false)
 
-  useEffect(() => {
-    if (modus !== 'zeichnen') return
-    const canvas = canvasRef.current
+  // Callback-Ref statt useEffect: Der Dialog rendert per Portal erst nach dem ersten Commit,
+  // daher wird das Canvas beim tatsächlichen Einhängen initialisiert.
+  const canvasInit = useCallback((canvas: HTMLCanvasElement | null) => {
+    canvasRef.current = canvas
     if (!canvas) return
     const dpr = window.devicePixelRatio || 1
     const size = canvas.offsetWidth
@@ -2210,7 +2203,7 @@ function UnterschriftModal({ onSpeichern, onAbbrechen }: {
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     ctx.strokeStyle = '#1e293b'
-  }, [modus])
+  }, [])
 
   function getPos(e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) {
     const canvas = canvasRef.current!
@@ -2283,26 +2276,31 @@ function UnterschriftModal({ onSpeichern, onAbbrechen }: {
     e.target.value = ''
   }
 
-  const tabCls = (aktiv: boolean) =>
-    `px-4 py-2 text-sm font-medium rounded-lg transition-colors ${aktiv
-      ? 'bg-blue-600 text-white'
-      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl w-full max-w-lg space-y-4 p-6">
-        <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">Digitale Unterschrift</h2>
+    <Dialog open onOpenChange={(open) => { if (!open) onAbbrechen() }}>
+      <DialogContent
+        className="sm:max-w-lg block space-y-4 p-6"
+        showCloseButton={false}
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogTitle>Digitale Unterschrift</DialogTitle>
 
-        <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-700 rounded-lg w-fit">
-          <button type="button" className={tabCls(modus === 'zeichnen')} onClick={() => setModus('zeichnen')}>Zeichnen</button>
-          <button type="button" className={tabCls(modus === 'hochladen')} onClick={() => setModus('hochladen')}>Datei hochladen</button>
-        </div>
+        <SegmentTabs
+          value={modus}
+          onChange={setModus}
+          tabs={[
+            { value: 'zeichnen', label: 'Zeichnen', icon: PenTool01Icon },
+            { value: 'hochladen', label: 'Datei hochladen', icon: Upload01Icon },
+          ]}
+          aria-label="Unterschrift-Modus"
+        />
 
         {modus === 'zeichnen' ? (
           <>
             <p className="text-sm text-slate-500 dark:text-slate-400">Unterschrift im Feld unten einzeichnen (Maus oder Touchscreen).</p>
             <canvas
-              ref={canvasRef}
+              ref={canvasInit}
               style={{ height: '220px' }}
               className="w-full border-2 border-slate-300 dark:border-slate-600 rounded-xl bg-white cursor-crosshair touch-none"
               onMouseDown={startZeichnen}
@@ -2314,19 +2312,16 @@ function UnterschriftModal({ onSpeichern, onAbbrechen }: {
               onTouchEnd={stopZeichnen}
             />
             <div className="flex gap-2 justify-between">
-              <button type="button" onClick={leeren}
-                className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+              <Button type="button" variant="outline" size="lg" onClick={leeren}>
                 Leeren
-              </button>
+              </Button>
               <div className="flex gap-2">
-                <button type="button" onClick={onAbbrechen}
-                  className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+                <Button type="button" variant="outline" size="lg" onClick={onAbbrechen}>
                   Abbrechen
-                </button>
-                <button type="button" disabled={!hatInhalt} onClick={uebernehmenZeichnen}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg disabled:opacity-50">
+                </Button>
+                <Button type="button" size="lg" disabled={!hatInhalt} onClick={uebernehmenZeichnen}>
                   Übernehmen
-                </button>
+                </Button>
               </div>
             </div>
           </>
@@ -2345,19 +2340,17 @@ function UnterschriftModal({ onSpeichern, onAbbrechen }: {
             </div>
             {uploadFehler && <p className="text-sm text-red-600 dark:text-red-400">{uploadFehler}</p>}
             <div className="flex gap-2 justify-end">
-              <button type="button" onClick={onAbbrechen}
-                className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+              <Button type="button" variant="outline" size="lg" onClick={onAbbrechen}>
                 Abbrechen
-              </button>
-              <button type="button" disabled={!uploadVorschau} onClick={() => uploadVorschau && onSpeichern(uploadVorschau)}
-                className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg disabled:opacity-50">
+              </Button>
+              <Button type="button" size="lg" disabled={!uploadVorschau} onClick={() => uploadVorschau && onSpeichern(uploadVorschau)}>
                 Übernehmen
-              </button>
+              </Button>
             </div>
           </>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -2426,10 +2419,9 @@ function UnterschriftSektion({ data }: { data: Unternehmen }) {
         }
       </div>
       <div className="flex gap-2 items-center">
-        <button type="button" onClick={() => setZeigModal(true)}
-          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg">
+        <Button type="button" size="lg" onClick={() => setZeigModal(true)}>
           {vorschau ? 'Unterschrift ändern' : 'Unterschrift zeichnen'}
-        </button>
+        </Button>
         {vorschau && (
           <>
             <a
@@ -2439,10 +2431,9 @@ function UnterschriftSektion({ data }: { data: Unternehmen }) {
             >
               Speichern
             </a>
-            <button type="button" onClick={handleEntfernen}
-              className="px-3 py-2 text-sm border border-red-200 rounded-lg hover:bg-red-50 text-red-600">
+            <Button type="button" variant="destructive" size="lg" onClick={handleEntfernen}>
               Entfernen
-            </button>
+            </Button>
           </>
         )}
         {gespeichert && <span className="text-sm text-green-600 dark:text-green-400">✓ Gespeichert</span>}
@@ -2494,12 +2485,20 @@ export function UnternehmenPage() {
   return (
     <div className={`p-6 max-w-4xl ${mxAuto} space-y-0`}>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground mb-1">Unternehmen</h1>
+        <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">Unternehmen</h1>
         <p className="text-foreground text-sm">Stammdaten, Steuer, Rechnungseinstellungen und Kommunikation</p>
       </div>
 
       <div className="karte bg-card text-card-foreground rounded-2xl border border-border shadow-sm overflow-hidden">
-        <TabNav active={activeTab} onChange={setActiveTab} />
+        <div className="px-6 pt-6">
+          <SegmentTabs
+            value={activeTab}
+            onChange={setActiveTab}
+            tabs={TABS.map(t => ({ value: t.id, label: t.label, icon: t.icon }))}
+            aria-label="Unternehmensbereiche"
+            breit
+          />
+        </div>
 
         <div className="p-6">
           {/* Firma / Steuer / Rechnungen teilen sich FirmendatenSektion – immer gemountet damit State erhalten bleibt */}

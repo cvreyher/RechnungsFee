@@ -26,6 +26,8 @@ import { ThunderbirdInstallHinweis } from '../../components/ThunderbirdInstallHi
 import { PaketMailtoWarnung } from '../../components/PaketMailtoWarnung'
 import { AbschlagErstellenKnopf, AbschlagListe } from '../../components/AbschlagAusDokument'
 import MarkdownTextfeld from '../../components/MarkdownTextfeld'
+import { Button } from '@/components/button/components/button'
+import { SelectFeld } from '@/components/SelectFeld'
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen
@@ -177,14 +179,12 @@ function PositionenTabelle({
               </td>
               <td className="px-2 py-1.5">
                 <div className="flex items-center gap-0.5 justify-end">
-                  <button type="button" tabIndex={-1}
-                    onClick={() => update(i, 'menge', adjustMenge(pos.menge, -stepFuerEinheit(pos.einheit)))}
-                    className="text-slate-300 hover:text-blue-500 dark:text-slate-600 dark:hover:text-blue-400 leading-none shrink-0 text-base">−</button>
+                  <Button type="button" tabIndex={-1} variant="ghost-muted" size="icon-xs" aria-label="Menge verringern"
+                    onClick={() => update(i, 'menge', adjustMenge(pos.menge, -stepFuerEinheit(pos.einheit)))}>−</Button>
                   <input value={pos.menge} onChange={e => update(i, 'menge', e.target.value)}
                     type="text" className="w-8 border-0 outline-none bg-transparent text-center text-slate-700 dark:text-slate-200 text-xs" />
-                  <button type="button" tabIndex={-1}
-                    onClick={() => update(i, 'menge', adjustMenge(pos.menge, +stepFuerEinheit(pos.einheit)))}
-                    className="text-slate-300 hover:text-blue-500 dark:text-slate-600 dark:hover:text-blue-400 leading-none shrink-0 text-base">+</button>
+                  <Button type="button" tabIndex={-1} variant="ghost-muted" size="icon-xs" aria-label="Menge erhöhen"
+                    onClick={() => update(i, 'menge', adjustMenge(pos.menge, +stepFuerEinheit(pos.einheit)))}>+</Button>
                 </div>
               </td>
               <td className="px-2 py-1.5">
@@ -207,18 +207,18 @@ function PositionenTabelle({
                 {istKleinunternehmer ? (
                   <div className="text-right text-xs text-slate-400 dark:text-slate-500 px-1">§19</div>
                 ) : (
-                  <select value={pos.ust_satz} onChange={e => update(i, 'ust_satz', e.target.value)}
+                  <SelectFeld value={pos.ust_satz} onChange={e => update(i, 'ust_satz', e.target.value)}
                     className={`${cellInput} text-right`}>
                     {ustSaetze.map(u => (
                       <option key={u.satz} value={u.satz}>{u.satz} %</option>
                     ))}
-                  </select>
+                  </SelectFeld>
                 )}
               </td>
               <td className="px-2 py-1.5 text-center">
                 {positionen.length > 1 && (
-                  <button type="button" onClick={() => onChange(positionen.filter((_, idx) => idx !== i))}
-                    className="text-slate-300 hover:text-red-500 text-base leading-none">×</button>
+                  <Button type="button" variant="ghost-muted" size="icon-xs" aria-label="Position entfernen"
+                    onClick={() => onChange(positionen.filter((_, idx) => idx !== i))}>×</Button>
                 )}
               </td>
             </tr>
@@ -491,12 +491,15 @@ function AuftragFormular({
               placeholder="Kunde suchen oder frei eingeben…"
             />
           </div>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon-lg"
             onClick={() => setShowNeuKunde(true)}
             title="Neuen Kunden anlegen"
-            className="shrink-0 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-base leading-none"
-          >+</button>
+            aria-label="Neuen Kunden anlegen"
+            className="shrink-0"
+          >+</Button>
         </div>
         {showNeuKunde && (
           <KundeErstellenModal
@@ -564,28 +567,26 @@ function AuftragFormular({
 
       <div>
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Dokumentenpaket</label>
-        <select value={paketId} onChange={e => setPaketId(e.target.value)} className={selectCls}>
+        <SelectFeld value={paketId} onChange={e => setPaketId(e.target.value)} className={selectCls}>
           <option value="">— Kein Paket —</option>
           {pakete?.filter(p => p.aktiv).map(p => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
-        </select>
+        </SelectFeld>
       </div>
 
       <div>
         <div className="flex items-center justify-between mb-2">
           <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Positionen *</label>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setEingabeModus(eingabeModus === 'netto' ? 'brutto' : 'netto')}
-              className="text-xs text-blue-600 hover:text-blue-700 underline"
+            <Button type="button" variant="link" size="xs" onClick={() => setEingabeModus(eingabeModus === 'netto' ? 'brutto' : 'netto')}
               title={eingabeModus === 'netto' ? 'mit MwSt' : 'ohne MwSt'}>
               {eingabeModus === 'netto' ? 'Brutto eingeben' : 'Netto eingeben'}
-            </button>
-            <button type="button"
-              onClick={() => setPositionen(prev => [...prev, { ...leerePos(), ust_satz: defaultSatz }])}
-              className="text-xs text-blue-600 hover:text-blue-700 font-medium">
+            </Button>
+            <Button type="button" variant="ghost" size="xs"
+              onClick={() => setPositionen(prev => [...prev, { ...leerePos(), ust_satz: defaultSatz }])}>
               + Position hinzufügen
-            </button>
+            </Button>
           </div>
         </div>
         <PositionenTabelle
@@ -621,15 +622,13 @@ function AuftragFormular({
           <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
             Rabatt{' '}<span className="text-slate-400 dark:text-slate-500 font-normal">(optional, auf Gesamtbetrag)</span>
           </label>
-          <div className="flex rounded-md overflow-hidden border border-slate-300 dark:border-slate-600 text-xs">
-            <button type="button"
+          <div className="flex gap-1">
+            <Button type="button" size="sm" variant={rabattModus === 'prozent' ? 'default' : 'outline'}
               onClick={() => { setRabattModus('prozent'); setRabatt('') }}
-              className={`px-2 py-1 ${rabattModus === 'prozent' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600'}`}
-            >%</button>
-            <button type="button"
+            >%</Button>
+            <Button type="button" size="sm" variant={rabattModus === 'betrag' ? 'default' : 'outline'}
               onClick={() => { setRabattModus('betrag'); setRabatt('') }}
-              className={`px-2 py-1 border-l border-slate-300 dark:border-slate-600 ${rabattModus === 'betrag' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600'}`}
-            >€</button>
+            >€</Button>
           </div>
         </div>
         <input
@@ -668,18 +667,17 @@ function AuftragFormular({
       {fehler && <p className="text-sm text-red-600">{fehler}</p>}
 
       <div className="flex gap-2">
-        <button type="button" onClick={onAbbrechen}
-          className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-300 transition-colors">
+        <Button type="button" variant="outline" size="lg" onClick={onAbbrechen}>
           Abbrechen
-        </button>
-        <button type="button" disabled={laedt} onClick={(e) => submit(e, true)}
-          className="flex-1 px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors">
+        </Button>
+        <Button type="button" variant="outline" size="lg" disabled={laedt} onClick={(e) => submit(e, true)}
+          className="flex-1">
           📝 Entwurf speichern
-        </button>
-        <button type="button" disabled={laedt} onClick={(e) => submit(e, false)}
-          className="flex-1 px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors">
-          {laedt ? 'Speichern…' : initial ? '✓ Speichern' : '✓ Auftrag erstellen'}
-        </button>
+        </Button>
+        <Button type="button" size="lg" loading={laedt} onClick={(e) => submit(e, false)}
+          className="flex-1">
+          {initial ? '✓ Speichern' : '✓ Auftrag erstellen'}
+        </Button>
       </div>
     </form>
   )
@@ -867,9 +865,7 @@ function AuftragDetail({
   const hatBezug = !!(auftrag.rechnung_zu_auftrag_id || auftrag.lieferschein_zu_auftrag_id || auftrag.proforma_zu_auftrag_id)
 
   const btnBase = 'flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  const btnNeutral = `${btnBase} border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300`
   const btnGreen   = `${btnBase} border-green-300 dark:border-green-700 hover:bg-green-50 dark:hover:bg-green-950 text-green-700 dark:text-green-400 font-medium`
-  const btnRed     = `${btnBase} border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-950 text-red-600 dark:text-red-400`
 
   return (
     <div className="flex flex-col h-full">
@@ -878,7 +874,7 @@ function AuftragDetail({
           <p className="font-semibold text-slate-800 dark:text-slate-100">{auftrag.rechnungsnummer ?? '(keine Nummer)'}</p>
           <p className="text-xs text-slate-400 dark:text-slate-500">Auftrag</p>
         </div>
-        <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl">×</button>
+        <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Schließen">×</Button>
       </div>
 
       <div className="p-5 space-y-5 flex-1 overflow-y-auto">
@@ -899,12 +895,12 @@ function AuftragDetail({
                   ? 'Über dein Standard-Mailprogramm lassen sich keine Anhänge übergeben. Mit SMTP oder Thunderbird gehen PDF und Dokumentenpaket automatisch mit.'
                   : 'Mit SMTP-Versand werden PDF und Dokumentenpakete automatisch als Anhang beigefügt.'}
               </p>
-              <button onClick={() => { setZeigSmtpHinweis(false); navigate('/unternehmen?tab=email') }}
-                className="mt-2 text-xs text-blue-600 dark:text-blue-400 underline hover:no-underline">
+              <Button variant="link" size="xs" onClick={() => { setZeigSmtpHinweis(false); navigate('/unternehmen?tab=email') }}
+                className="mt-2">
                 Jetzt einrichten →
-              </button>
+              </Button>
             </div>
-            <button onClick={() => setZeigSmtpHinweis(false)} className="text-blue-400 hover:text-blue-600 dark:text-blue-500 dark:hover:text-blue-300 text-sm leading-none">✕</button>
+            <Button variant="ghost-muted" size="icon-xs" onClick={() => setZeigSmtpHinweis(false)} aria-label="Hinweis schließen">✕</Button>
           </div>
         )}
 
@@ -934,43 +930,40 @@ function AuftragDetail({
             <span className="text-sm text-amber-800 dark:text-amber-300">
               📝 <strong>Entwurf</strong> – noch nicht versendbar
             </span>
-            <button onClick={handleFinalisieren} disabled={finLaedt}
-              className="px-3 py-1 text-xs font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50 shrink-0">
-              {finLaedt ? '…' : 'Finalisieren'}
-            </button>
+            <Button size="sm" onClick={handleFinalisieren} loading={finLaedt} className="shrink-0">
+              Finalisieren
+            </Button>
           </div>
         )}
 
         {/* Aktionsleiste */}
         <div className="flex flex-wrap gap-2">
-          <button onClick={handleDrucken} disabled={pdfLaedt || !!auftrag.ist_entwurf} className={btnNeutral}>🖨️ Drucken</button>
-          <button onClick={handlePdf} disabled={pdfLaedt || !!auftrag.ist_entwurf} className={btnNeutral}>
+          <Button variant="outline" onClick={handleDrucken} disabled={pdfLaedt || !!auftrag.ist_entwurf}>🖨️ Drucken</Button>
+          <Button variant="outline" onClick={handlePdf} disabled={pdfLaedt || !!auftrag.ist_entwurf}>
             📄 {pdfLaedt ? 'Lädt…' : 'PDF öffnen'}
-          </button>
-          <button onClick={handleMail} disabled={pdfLaedt || thunderbirdLaeuft || !!auftrag.ist_entwurf} className={btnNeutral}>
+          </Button>
+          <Button variant="outline" onClick={handleMail} disabled={pdfLaedt || thunderbirdLaeuft || !!auftrag.ist_entwurf}>
             ✉️ {thunderbirdLaeuft ? 'Thunderbird…' : 'Mail senden'}
-          </button>
-          <button
+          </Button>
+          <Button variant="outline"
             onClick={onEdit}
             disabled={hatBezug || auftrag.auftrag_status === 'in_bearbeitung' || auftrag.auftrag_status === 'laufend' || auftrag.auftrag_status === 'rechnung_gestellt' || auftrag.auftrag_status === 'abgeschlossen' || auftrag.auftrag_status === 'storniert'}
             title={hatBezug ? 'Bereits ein Folgedokument vorhanden' : auftrag.auftrag_status !== 'offen' ? 'Nur offene Aufträge können bearbeitet werden' : undefined}
-            className={btnNeutral}
-          >✏️ Bearbeiten</button>
+          >✏️ Bearbeiten</Button>
 
           {/* → Rechnung */}
           {!auftrag.rechnung_zu_auftrag_id ? (
-            <button
+            <Button variant="default"
               onClick={handleRechnungErstellen}
               disabled={reLaedt || !!auftrag.ist_entwurf || auftrag.auftrag_status === 'storniert' || auftrag.auftrag_status === 'in_bearbeitung' || auftrag.auftrag_status === 'rechnung_gestellt' || auftrag.auftrag_status === 'abgeschlossen'}
               title={auftrag.auftrag_status === 'in_bearbeitung' || auftrag.auftrag_status === 'rechnung_gestellt' || auftrag.auftrag_status === 'abgeschlossen' ? 'Auftrag ist bereits in Bearbeitung' : undefined}
-              className={btnGreen}
             >
               {reLaedt ? '⏳ Erstelle…' : '→ Rechnung'}
-            </button>
+            </Button>
           ) : (
-            <button onClick={() => navigate(`/rechnungen?id=${auftrag.rechnung_zu_auftrag_id}`)} className={btnGreen}>
+            <Button variant="default" onClick={() => navigate(`/rechnungen?id=${auftrag.rechnung_zu_auftrag_id}`)}>
               → {auftrag.rechnung_zu_auftrag_nr ?? `RE #${auftrag.rechnung_zu_auftrag_id}`}
-            </button>
+            </Button>
           )}
 
           {/* → Abschlagsrechnung (Issue #597) */}
@@ -986,60 +979,56 @@ function AuftragDetail({
           {/* → Lieferschein */}
           {unternehmen?.lieferschein_aktiv && (
             !auftrag.lieferschein_zu_auftrag_id ? (
-              <button
+              <Button variant="default"
                 onClick={handleLieferscheinErstellen}
                 disabled={lsLaedt || !!auftrag.ist_entwurf || auftrag.auftrag_status === 'storniert' || auftrag.auftrag_status === 'in_bearbeitung' || auftrag.auftrag_status === 'rechnung_gestellt' || auftrag.auftrag_status === 'abgeschlossen'}
                 title={auftrag.auftrag_status === 'in_bearbeitung' || auftrag.auftrag_status === 'rechnung_gestellt' || auftrag.auftrag_status === 'abgeschlossen' ? 'Auftrag ist bereits in Bearbeitung' : undefined}
-                className={btnGreen}
               >
                 {lsLaedt ? '⏳ Erstelle…' : '→ Lieferschein'}
-              </button>
+              </Button>
             ) : (
-              <button onClick={() => navigate(`/lieferscheine?id=${auftrag.lieferschein_zu_auftrag_id}`)} className={btnGreen}>
+              <Button variant="default" onClick={() => navigate(`/lieferscheine?id=${auftrag.lieferschein_zu_auftrag_id}`)}>
                 → {auftrag.lieferschein_zu_auftrag_nr ?? `LS #${auftrag.lieferschein_zu_auftrag_id}`}
-              </button>
+              </Button>
             )
           )}
 
           {/* → Proforma */}
           {unternehmen?.proforma_aktiv && (
             !auftrag.proforma_zu_auftrag_id ? (
-              <button
+              <Button variant="default"
                 onClick={handleProformaErstellen}
                 disabled={pfLaedt || !!auftrag.ist_entwurf || auftrag.auftrag_status === 'storniert' || auftrag.auftrag_status === 'in_bearbeitung' || auftrag.auftrag_status === 'rechnung_gestellt' || auftrag.auftrag_status === 'abgeschlossen'}
                 title={auftrag.auftrag_status === 'in_bearbeitung' || auftrag.auftrag_status === 'rechnung_gestellt' || auftrag.auftrag_status === 'abgeschlossen' ? 'Auftrag ist bereits in Bearbeitung' : undefined}
-                className={btnGreen}
               >
                 {pfLaedt ? '⏳ Erstelle…' : '→ Proforma'}
-              </button>
+              </Button>
             ) : (
-              <button onClick={() => navigate(`/proformas?id=${auftrag.proforma_zu_auftrag_id}`)} className={btnGreen}>
+              <Button variant="default" onClick={() => navigate(`/proformas?id=${auftrag.proforma_zu_auftrag_id}`)}>
                 → {auftrag.proforma_zu_auftrag_nr ?? `PRF #${auftrag.proforma_zu_auftrag_id}`}
-              </button>
+              </Button>
             )
           )}
 
           {/* → Wiederkehrende Vorlage */}
           {unternehmen?.wiederkehrend_aktiv && auftrag.auftrag_status !== 'storniert' && auftrag.auftrag_status !== 'abgeschlossen' && (
-            <button
+            <Button variant="outline"
               onClick={() => navigate('/wiederkehrend', { state: { auftrag } })}
-              className={btnNeutral}
               title="Wiederkehrende Vorlage für diesen Auftrag erstellen"
             >
               🔁 Wiederkehrend
-            </button>
+            </Button>
           )}
 
           {!!auftrag.dokumentenpaket_id && (
-            <button onClick={() => oeffnePaketVorschau(auftrag.dokumentenpaket_id!)} className={btnNeutral}
+            <Button variant="outline" onClick={() => oeffnePaketVorschau(auftrag.dokumentenpaket_id!)}
               title="Alle Dokumente des Pakets als ein PDF ansehen und drucken">
               📎 Paket ansehen
-            </button>
+            </Button>
           )}
 
-          <button onClick={onDelete} disabled={hatBezug || (auftrag.abschlaege?.length ?? 0) > 0}
-            title={hatBezug || (auftrag.abschlaege?.length ?? 0) > 0 ? 'Kann nicht gelöscht werden – es wurden bereits Dokumente erstellt' : undefined}
-            className={btnRed}>🗑️ Löschen</button>
+          <Button variant="destructive" onClick={onDelete} disabled={hatBezug || (auftrag.abschlaege?.length ?? 0) > 0}
+            title={hatBezug || (auftrag.abschlaege?.length ?? 0) > 0 ? 'Kann nicht gelöscht werden – es wurden bereits Dokumente erstellt' : undefined}>🗑️ Löschen</Button>
         </div>
 
         {/* Rückverlinkung zum Angebot */}
@@ -1330,8 +1319,8 @@ export function AuftraegePage() {
     return (
       <div className="p-8 max-w-lg mx-auto text-center space-y-4">
         <p className="text-4xl">📋</p>
-        <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">Aufträge nicht aktiviert</h1>
-        <p className="text-slate-500 dark:text-slate-400 text-sm">
+        <h1 className="text-3xl font-medium tracking-tight text-foreground">Aufträge nicht aktiviert</h1>
+        <p className="text-foreground text-sm">
           Aktiviere Aufträge unter <strong>Einstellungen → Unternehmensdaten → Rechnungen</strong>.
         </p>
       </div>
@@ -1348,11 +1337,10 @@ export function AuftraegePage() {
         {/* Header – bleibt beim Scrollen stehen */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
           <div className="flex items-center justify-between gap-3 mb-3">
-            <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">Aufträge</h1>
-            <button onClick={handleNeu}
-              className="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-xl">
+            <h1 className="text-3xl font-medium tracking-tight text-foreground">Aufträge</h1>
+            <Button size="lg" onClick={handleNeu}>
               + Neuer Auftrag
-            </button>
+            </Button>
           </div>
           <div className="flex flex-wrap gap-2">
             <input
@@ -1363,7 +1351,7 @@ export function AuftraegePage() {
               placeholder="Nummer oder Kunde suchen…"
               className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 flex-1 min-w-[160px]"
             />
-            <select
+            <SelectFeld
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value)}
               className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
@@ -1376,7 +1364,7 @@ export function AuftraegePage() {
               <option value="abgeschlossen">Abgeschlossen</option>
               <option value="storniert">Storniert</option>
               <option value="entwurf">Entwurf</option>
-            </select>
+            </SelectFeld>
           </div>
         </div>
 
@@ -1425,7 +1413,7 @@ export function AuftraegePage() {
           {!isLoading && auftraege && auftraege.length > 0 && auftraegeListe.length === 0 && (
             <div className="p-10 text-center">
               <p className="text-slate-500 dark:text-slate-400">Keine Aufträge für diese Filter.</p>
-              <button onClick={() => { setSuche(''); setStatusFilter('') }} className="mt-2 text-sm text-blue-600 hover:underline">Filter zurücksetzen</button>
+              <Button variant="link" onClick={() => { setSuche(''); setStatusFilter('') }} className="mt-2">Filter zurücksetzen</Button>
             </div>
           )}
           {auftraegeListe.length > 0 && (
@@ -1447,7 +1435,7 @@ export function AuftraegePage() {
                     tabIndex={0}
                     onClick={() => { setSelId(a.id); setZeigFormular(false) }}
                     className={`border-b border-slate-50 dark:border-slate-700 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors focus:outline-none ${
-                      selId === a.id ? 'bg-blue-100 dark:bg-slate-600 border-l-2 border-l-blue-500' : ''
+                      selId === a.id ? 'bg-muted hover:bg-muted!' : ''
                     }`}
                   >
                     <td className="px-5 py-3 text-slate-500 dark:text-slate-400">{formatDatum(a.datum)}</td>
@@ -1491,8 +1479,7 @@ export function AuftraegePage() {
             <h3 className="font-semibold text-slate-800 dark:text-slate-100">
               {editAuftrag ? 'Auftrag bearbeiten' : 'Neuer Auftrag'}
             </h3>
-            <button type="button" onClick={() => { setZeigFormular(false); setEditAuftrag(undefined) }}
-              className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl">×</button>
+            <Button type="button" variant="ghost-muted" size="icon-sm" onClick={() => { setZeigFormular(false); setEditAuftrag(undefined) }} aria-label="Schließen">×</Button>
           </div>
           <div className="p-6">
             <AuftragFormular

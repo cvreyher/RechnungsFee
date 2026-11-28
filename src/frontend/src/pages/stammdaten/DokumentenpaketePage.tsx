@@ -8,6 +8,7 @@ import {
 } from '../../api/client'
 import { openUrl } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { Button } from '@/components/button/components/button'
 
 const inputCls = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
 
@@ -32,7 +33,6 @@ function DateiZeile({ paket, datei, index }: { paket: DokumentenPaket; datei: Pa
   })
   const istErstes = index === 0
   const istLetztes = index === paket.dateien.length - 1
-  const pfeilCls = "p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-default"
 
   const updateMut = useMutation({
     mutationFn: () => updatePaketDatei(paket.id, datei.id, { bezeichnung: bez.trim() || undefined }),
@@ -72,8 +72,8 @@ function DateiZeile({ paket, datei, index }: { paket: DokumentenPaket; datei: Pa
               autoFocus
               onKeyDown={e => { if (e.key === 'Enter') updateMut.mutate(); if (e.key === 'Escape') setEditBez(false) }}
             />
-            <button onClick={() => updateMut.mutate()} className="text-xs text-blue-600 hover:underline">OK</button>
-            <button onClick={() => setEditBez(false)} className="text-xs text-slate-400 hover:underline">Abbruch</button>
+            <Button variant="link" size="xs" onClick={() => updateMut.mutate()}>OK</Button>
+            <Button variant="ghost-muted" size="xs" onClick={() => setEditBez(false)}>Abbruch</Button>
           </div>
         ) : (
           <div className="flex items-baseline gap-2">
@@ -91,35 +91,34 @@ function DateiZeile({ paket, datei, index }: { paket: DokumentenPaket; datei: Pa
       </div>
 
       <div className="flex gap-1 flex-shrink-0">
-        <button onClick={() => verschiebeMut.mutate(-1)}
+        <Button variant="ghost" size="icon-sm" onClick={() => verschiebeMut.mutate(-1)}
           disabled={istErstes || verschiebeMut.isPending}
           title="Nach oben"
-          aria-label={`„${datei.bezeichnung || datei.original_name}" nach oben verschieben`}
-          className={pfeilCls}>
+          aria-label={`„${datei.bezeichnung || datei.original_name}" nach oben verschieben`}>
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" /></svg>
-        </button>
-        <button onClick={() => verschiebeMut.mutate(1)}
+        </Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => verschiebeMut.mutate(1)}
           disabled={istLetztes || verschiebeMut.isPending}
           title="Nach unten"
-          aria-label={`„${datei.bezeichnung || datei.original_name}" nach unten verschieben`}
-          className={pfeilCls}>
+          aria-label={`„${datei.bezeichnung || datei.original_name}" nach unten verschieben`}>
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-        </button>
-        <button onClick={handleOpen}
+        </Button>
+        <Button variant="ghost" size="icon-sm" onClick={handleOpen}
           title="Öffnen"
-          className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded">
+          aria-label="Öffnen">
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-        </button>
-        <button onClick={() => { setBez(datei.bezeichnung ?? ''); setEditBez(true) }}
+        </Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => { setBez(datei.bezeichnung ?? ''); setEditBez(true) }}
           title="Umbenennen"
-          className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded">
+          aria-label="Umbenennen">
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-        </button>
-        <button onClick={() => { if (confirm(`„${datei.bezeichnung || datei.original_name}" entfernen?`)) deleteMut.mutate() }}
+        </Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => { if (confirm(`„${datei.bezeichnung || datei.original_name}" entfernen?`)) deleteMut.mutate() }}
           title="Entfernen"
-          className="p-1.5 text-red-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 rounded">
+          aria-label="Entfernen"
+          className="text-destructive">
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -157,13 +156,14 @@ function DokumentHinzufuegen({ paket }: { paket: DokumentenPaket }) {
 
   if (!offen) {
     return (
-      <button
+      <Button
+        variant="ghost"
         onClick={() => setOffen(true)}
-        className="mt-2 flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+        className="mt-2"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
         Dokument hinzufügen
-      </button>
+      </Button>
     )
   }
 
@@ -182,18 +182,17 @@ function DokumentHinzufuegen({ paket }: { paket: DokumentenPaket }) {
         </div>
         <div className="flex gap-2">
           <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={handleDatei} />
-          <button
+          <Button
+            size="lg"
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={uploadMut.isPending}
-            className="px-3 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50 whitespace-nowrap"
           >
             {uploadMut.isPending ? 'Hochladen…' : 'PDF auswählen'}
-          </button>
-          <button type="button" onClick={() => setOffen(false)}
-            className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+          </Button>
+          <Button variant="outline" size="lg" type="button" onClick={() => setOffen(false)}>
             Abbrechen
-          </button>
+          </Button>
         </div>
       </div>
       {fehler && <p className="text-xs text-red-600">{fehler}</p>}
@@ -248,14 +247,12 @@ function GruppenKarte({ paket }: { paket: DokumentenPaket }) {
                 className={inputCls} />
             </div>
             <div className="flex gap-2">
-              <button onClick={() => updateMut.mutate()} disabled={!name.trim() || updateMut.isPending}
-                className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">
+              <Button onClick={() => updateMut.mutate()} disabled={!name.trim() || updateMut.isPending}>
                 Speichern
-              </button>
-              <button onClick={() => setEditModus(false)}
-                className="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+              </Button>
+              <Button variant="outline" onClick={() => setEditModus(false)}>
                 Abbrechen
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -276,26 +273,24 @@ function GruppenKarte({ paket }: { paket: DokumentenPaket }) {
             </div>
             <div className="flex gap-1 flex-shrink-0">
               {paket.dateien.length > 0 && (
-                <button onClick={async () => openUrl(await getPaketVorschauUrl(paket.id, paket.name))}
-                  title="Alle Dokumente als ein PDF ansehen und drucken"
-                  className="px-2.5 py-1.5 text-xs text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 border border-slate-200 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700">
+                <Button variant="outline" size="sm" onClick={async () => openUrl(await getPaketVorschauUrl(paket.id, paket.name))}
+                  title="Alle Dokumente als ein PDF ansehen und drucken">
                   Paket ansehen
-                </button>
+                </Button>
               )}
-              <button onClick={() => setEditModus(true)}
-                className="px-2.5 py-1.5 text-xs text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 border border-slate-200 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700">
+              <Button variant="outline" size="sm" onClick={() => setEditModus(true)}>
                 Umbenennen
-              </button>
-              <button onClick={() => toggleMut.mutate()} disabled={toggleMut.isPending}
-                className="px-2.5 py-1.5 text-xs text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 border border-slate-200 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50">
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => toggleMut.mutate()} disabled={toggleMut.isPending}>
                 {paket.aktiv ? 'Deaktivieren' : 'Aktivieren'}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
                 onClick={() => { if (confirm(`Gruppe „${paket.name}" und alle Dokumente darin löschen?`)) deleteMut.mutate() }}
-                disabled={deleteMut.isPending}
-                className="px-2.5 py-1.5 text-xs text-red-500 hover:text-red-700 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-50">
+                disabled={deleteMut.isPending}>
                 Löschen
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -354,7 +349,7 @@ export function DokumentenpaketePage() {
   return (
     <div className={`p-6 max-w-3xl ${mxAuto} space-y-6`}>
       <div>
-        <h1 className="text-2xl font-bold text-foreground mb-1">Dokumentenpakete</h1>
+        <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">Dokumentenpakete</h1>
         <p className="text-foreground text-sm">
           Gruppen von Anhängen für Angebote, Aufträge, Rechnungen und Proforma-Rechnungen – z.B. Gruppe „B2B" mit AGB, Datenschutzerklärung und Leistungsverzeichnis.
         </p>
@@ -388,27 +383,26 @@ export function DokumentenpaketePage() {
           </div>
           {fehler && <p className="text-sm text-red-600">{fehler}</p>}
           <div className="flex gap-2">
-            <button
+            <Button
+              size="lg"
               onClick={() => createMut.mutate()}
               disabled={!neuName.trim() || createMut.isPending}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg disabled:opacity-50"
             >
               {createMut.isPending ? 'Anlegen…' : 'Gruppe anlegen'}
-            </button>
-            <button onClick={() => { setZeigeNeuForm(false); setFehler(null) }}
-              className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+            </Button>
+            <Button variant="outline" size="lg" onClick={() => { setZeigeNeuForm(false); setFehler(null) }}>
               Abbrechen
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
-        <button
+        <Button
+          size="lg"
           onClick={() => setZeigeNeuForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
           Neue Gruppe anlegen
-        </button>
+        </Button>
       )}
 
       {/* Gruppen-Liste */}

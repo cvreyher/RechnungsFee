@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getNummernkreise, updateNummernkreis, getNummernkreisVorschau, getUnternehmen, type Nummernkreis } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 // Seit Issue #399 setzt der Code keinen Präfix mehr automatisch vor die Nummer (das Format
 // entscheidet allein) - die Vorlagen unten bieten deshalb zusätzlich eine Variante mit
@@ -120,7 +122,7 @@ export function NummernkreisePage() {
 
   return (
     <div className={`p-6 max-w-2xl ${mxAuto}`}>
-      <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-1">Nummernkreise</h2>
+      <h2 className="text-3xl font-medium tracking-tight text-foreground mb-1">Nummernkreise</h2>
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
         Lege fest, wie Belegnummern aufgebaut werden.
         <span className="ml-1 font-mono bg-slate-100 dark:bg-slate-700 dark:text-slate-300 px-1 rounded text-xs">YY</span> = Jahreszahl 2-stellig,
@@ -196,7 +198,7 @@ export function NummernkreisePage() {
                         className="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
                         placeholder="z.B. YY####"
                       />
-                      <select
+                      <SelectFeld
                         onChange={(e) => e.target.value && setEditState({ ...editState, format: e.target.value })}
                         className="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
                         value=""
@@ -205,7 +207,7 @@ export function NummernkreisePage() {
                         {formatBeispiele(nk.typ).map((b) => (
                           <option key={b.value} value={b.value}>{b.label}</option>
                         ))}
-                      </select>
+                      </SelectFeld>
                     </div>
                     {liveVorschau && (
                       <p className="mt-1.5 text-xs text-slate-500">
@@ -249,19 +251,23 @@ export function NummernkreisePage() {
                   )}
 
                   <div className="flex gap-3 pt-1">
-                    <button
+                    <Button
+                      variant="outline"
+                      size="lg"
                       onClick={() => { setEditId(null); setEditState(null) }}
-                      className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+                      className="flex-1"
                     >
                       Abbrechen
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      size="lg"
                       onClick={handleSave}
-                      disabled={mutation.isPending || !editState.format.includes('#')}
-                      className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+                      disabled={!editState.format.includes('#')}
+                      loading={mutation.isPending}
+                      className="flex-1"
                     >
-                      {mutation.isPending ? 'Speichert…' : 'Speichern'}
-                    </button>
+                      Speichern
+                    </Button>
                   </div>
                 </div>
               ) : (
@@ -281,12 +287,12 @@ export function NummernkreisePage() {
                       )}
                     </div>
                   </div>
-                  <button
+                  <Button
+                    variant="link"
                     onClick={() => openEdit(nk)}
-                    className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
                   >
                     Bearbeiten
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

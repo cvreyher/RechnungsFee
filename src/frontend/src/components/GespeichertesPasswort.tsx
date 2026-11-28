@@ -5,6 +5,8 @@
  */
 // Platzhalter fürs Eingabefeld: utils/passwortPlatzhalter.ts
 
+import { Button } from '@/components/button/components/button'
+
 interface Props {
   gesetzt: boolean | undefined
   neuEingegeben: boolean
@@ -14,7 +16,7 @@ interface Props {
 
 export function GespeichertesPasswort({ gesetzt, neuEingegeben, entfernen, onEntfernenChange }: Props) {
   if (!gesetzt) return null
-  const linkCls = 'text-blue-600 dark:text-blue-400 hover:underline'
+  const linkCls = 'h-auto p-0 text-xs'
   return (
     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
       {neuEingegeben ? (
@@ -22,12 +24,12 @@ export function GespeichertesPasswort({ gesetzt, neuEingegeben, entfernen, onEnt
       ) : entfernen ? (
         <>
           Wird beim Speichern entfernt.{' '}
-          <button type="button" className={linkCls} onClick={() => onEntfernenChange(false)}>Rückgängig</button>
+          <Button variant="link" type="button" className={linkCls} onClick={() => onEntfernenChange(false)}>Rückgängig</Button>
         </>
       ) : (
         <>
           Ein Passwort ist sicher hinterlegt.{' '}
-          <button type="button" className={linkCls} onClick={() => onEntfernenChange(true)}>Passwort entfernen</button>
+          <Button variant="link" type="button" className={linkCls} onClick={() => onEntfernenChange(true)}>Passwort entfernen</Button>
         </>
       )}
     </p>

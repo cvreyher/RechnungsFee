@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import type React from 'react'
 import { ImportDialog } from '../../components/ImportDialog'
-import { useAnsicht } from '../../hooks/useAnsicht'
-import { useSplitterBreite } from '../../hooks/useSplitterBreite'
 import { LieferantErstellenModal } from '../../components/LieferantErstellenModal'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -15,6 +14,25 @@ import {
   archiviereArtikel, deleteArtikel,
 } from '../../api/client'
 import { artikelNrAnzeige } from '../../utils/artikelnummer'
+import { Agreement01Icon, Archive02Icon, CheckmarkCircle02Icon, GridViewIcon, PackageIcon, Search01Icon, Wrench01Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
+import { XIcon } from 'lucide-react'
+import { cn } from 'cn'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import { Button as ShadcnButton } from '@/components/ui/button'
+import { FunSlider } from '@/components/fun-slider/components/fun-slider'
+import { Badge } from '@/components/status-badge/components/ui/badge'
+import { DataTable, type TableColumn } from '@/components/table/components/data-table'
+import { SeitenPanel } from '@/components/seiten-panel'
+import { useDetailBreite } from '../../hooks/useDetailBreite'
+import { useMxAuto } from '../../hooks/useAnsicht'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
 
 // ---------------------------------------------------------------------------
 // Typen-Config
@@ -26,10 +44,57 @@ const TYP_LABELS: Record<ArtikelTyp, string> = {
   fremdleistung: 'Fremdleistung',
 }
 
-const TYP_FARBEN: Record<ArtikelTyp, string> = {
-  artikel: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
-  dienstleistung: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
-  fremdleistung: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
+const TYP_ICONS: Record<ArtikelTyp, IconSvgElement> = {
+  artikel: PackageIcon,
+  dienstleistung: Wrench01Icon,
+  fremdleistung: Agreement01Icon,
+}
+
+const TYP_BADGE: Record<ArtikelTyp, 'success' | 'info' | 'merged'> = {
+  artikel: 'success',
+  dienstleistung: 'info',
+  fremdleistung: 'merged',
+}
+
+function TypBadge({ typ, size = 'default' }: { typ: ArtikelTyp; size?: 'sm' | 'default' }) {
+  return (
+    <Badge size={size} shape="rounded" variant={TYP_BADGE[typ]}>
+      <HugeiconsIcon icon={TYP_ICONS[typ]} strokeWidth={1.75} />
+      {TYP_LABELS[typ]}
+    </Badge>
+  )
+}
+
+/** Abschnitt im Formular/Detail - wie FormAbschnitt im Rechnungsformular */
+function Abschnitt({ titel, beschreibung, aktion, children, className }: {
+  titel: string
+  beschreibung?: string
+  aktion?: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <section className={cn('flex flex-col gap-3', className)}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h4 className="text-sm font-medium text-foreground">{titel}</h4>
+          {beschreibung && <p className="text-xs text-muted-foreground">{beschreibung}</p>}
+        </div>
+        {aktion}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/** Kennzahl-Kachel auf erhabener Notra-Karte */
+function Kennzahl({ label, children, className }: { label: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn('rounded-[14px] border border-table-card-border bg-table-card px-3 py-2.5 shadow-table-card', className)}>
+      <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">{label}</div>
+      {children}
+    </div>
+  )
 }
 
 const GRUPPE_LABELS: Record<ArtikelTyp, string> = {
@@ -64,38 +129,42 @@ function EinheitAuswahl({ value, onChange }: { value: string; onChange: (v: stri
 
   if (freitext) {
     return (
-      <div className="flex items-center gap-1 w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700">
-        <input
+      <div className="relative">
+        <Input
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 border-0 outline-none bg-transparent text-slate-700 dark:text-slate-100 min-w-0"
+          className="h-9 pr-9"
           placeholder="Einheit eingeben"
+          autoFocus
         />
-        <button
+        <Button
           type="button"
+          variant="ghost-muted"
+          size="icon-xs"
           title="Zur Liste zurück"
+          aria-label="Zur Liste zurück"
           onClick={() => { setFreitext(false); onChange('Stück') }}
-          className="text-slate-300 hover:text-slate-500 dark:text-slate-500 dark:hover:text-slate-300 shrink-0 leading-none"
+          className="absolute top-1/2 right-1.5 -translate-y-1/2"
         >
           ↩
-        </button>
+        </Button>
       </div>
     )
   }
 
   return (
-    <select
+    <SelectFeld
       value={value}
       onChange={(e) => {
         if (e.target.value === '__freitext__') { setFreitext(true); onChange('') }
         else onChange(e.target.value)
       }}
-      className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+      className="w-full"
     >
       {EINHEITEN.map((e) => <option key={e} value={e}>{e}</option>)}
       <option value="__freitext__">Freitext…</option>
-    </select>
+    </SelectFeld>
   )
 }
 
@@ -156,32 +225,25 @@ function GruppenModal({ onClose }: { onClose: () => void }) {
   const TYPEN: ArtikelTyp[] = ['artikel', 'dienstleistung', 'fremdleistung']
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={onClose}>
-      <div
-        className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col"
-        onClick={e => e.stopPropagation()}
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        className="sm:max-w-lg max-h-[85vh] p-0 gap-0 flex flex-col overflow-hidden"
+        aria-describedby={undefined}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
-          <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Gruppen verwalten</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-xl leading-none">×</button>
-        </div>
+        <DialogHeader className="px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700 shrink-0">
+          <DialogTitle>Gruppen verwalten</DialogTitle>
+        </DialogHeader>
 
         {/* Tabs */}
-        <div className="flex border-b border-slate-200 dark:border-slate-700 shrink-0">
-          {TYPEN.map(t => (
-            <button
-              key={t}
-              onClick={() => { setAktiverTyp(t); setFehler(''); setEditId(null) }}
-              className={`flex-1 py-2 text-sm font-medium transition-colors ${
-                aktiverTyp === t
-                  ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
-            >
-              {GRUPPE_LABELS[t]}n
-            </button>
-          ))}
+        <div className="px-6 pt-4 shrink-0">
+          <SegmentTabs
+            value={aktiverTyp}
+            onChange={t => { setAktiverTyp(t); setFehler(''); setEditId(null) }}
+            tabs={TYPEN.map(t => ({ value: t, label: `${GRUPPE_LABELS[t]}n`, icon: TYP_ICONS[t] }))}
+            aria-label="Gruppentyp"
+            breit
+          />
         </div>
 
         {/* Liste */}
@@ -204,33 +266,40 @@ function GruppenModal({ onClose }: { onClose: () => void }) {
                     autoFocus
                     className="flex-1 border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm dark:bg-slate-700 dark:text-slate-100"
                   />
-                  <button type="submit" disabled={updateMut.isPending} className="text-xs px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50">
+                  <Button type="submit" size="sm" disabled={updateMut.isPending}>
                     OK
-                  </button>
-                  <button type="button" onClick={() => setEditId(null)} className="text-xs px-2 py-1 border border-slate-300 dark:border-slate-600 rounded text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setEditId(null)}>
                     Abbruch
-                  </button>
+                  </Button>
                 </form>
               ) : (
                 <>
                   <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">{g.name}</span>
                   <span className="text-xs text-slate-400 dark:text-slate-500">{g.artikel_anzahl} Artikel</span>
-                  <button
+                  <Button
+                    variant="ghost-muted"
+                    size="icon-xs"
                     onClick={() => { setEditId(g.id); setEditName(g.name); setFehler('') }}
-                    className="text-xs text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 px-1"
                     title="Umbenennen"
-                  >✎</button>
-                  <button
+                    aria-label="Umbenennen"
+                  >✎</Button>
+                  <Button
+                    variant="ghost-muted"
+                    size="icon-xs"
                     onClick={() => toggleMut.mutate(g.id)}
-                    className={`text-xs px-1 ${g.aktiv ? 'text-slate-400 hover:text-amber-600 dark:hover:text-amber-400' : 'text-green-600 dark:text-green-400 hover:text-green-700'}`}
+                    className={g.aktiv ? undefined : 'text-green-600 dark:text-green-400'}
                     title={g.aktiv ? 'Deaktivieren' : 'Aktivieren'}
-                  >{g.aktiv ? '⊘' : '✓'}</button>
-                  <button
+                    aria-label={g.aktiv ? 'Deaktivieren' : 'Aktivieren'}
+                  >{g.aktiv ? '⊘' : '✓'}</Button>
+                  <Button
+                    variant="ghost-muted"
+                    size="icon-xs"
                     onClick={() => { setFehler(''); deleteMut.mutate(g.id) }}
                     disabled={g.artikel_anzahl > 0}
-                    className="text-xs text-slate-400 hover:text-red-600 dark:hover:text-red-400 px-1 disabled:opacity-30 disabled:cursor-not-allowed"
                     title={g.artikel_anzahl > 0 ? 'In Verwendung – nicht löschbar' : 'Löschen'}
-                  >🗑</button>
+                    aria-label="Löschen"
+                  >🗑</Button>
                 </>
               )}
             </div>
@@ -247,17 +316,17 @@ function GruppenModal({ onClose }: { onClose: () => void }) {
               placeholder={`Neue ${GRUPPE_LABELS[aktiverTyp]} …`}
               className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
             />
-            <button
+            <Button
               type="submit"
+              size="lg"
               disabled={!neuerName.trim() || createMut.isPending}
-              className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 disabled:opacity-50"
             >
               Anlegen
-            </button>
+            </Button>
           </form>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -296,6 +365,46 @@ function formatEuro(v: string | null | undefined) {
 // ---------------------------------------------------------------------------
 // Formular
 // ---------------------------------------------------------------------------
+
+function PreisFeld({ label, title, value, onChange, invalid }: {
+  label: string
+  title?: string
+  value: string
+  onChange: (v: string) => void
+  invalid?: boolean
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs text-muted-foreground" title={title}>{label}</span>
+      <div className="relative">
+        <Input
+          type="number" step="0.01" min="0" placeholder="0,00"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={invalid || undefined}
+          className="h-9 pr-7 text-right tabular-nums"
+        />
+        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-muted-foreground">€</span>
+      </div>
+    </div>
+  )
+}
+
+function MargenRechnung({ vk, ek, titel }: { vk: number; ek: number; titel?: string }) {
+  if (!(vk > 0 && ek >= 0 && vk > ek)) return null
+  const marge = vk - ek
+  const ust = Math.round(marge * 19 / 119 * 100) / 100
+  const nettoMarge = Math.round((marge - ust) * 100) / 100
+  const eur = (v: number) => `${v.toLocaleString('de-DE', { minimumFractionDigits: 2 })} €`
+  return (
+    <div className="mt-2 space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
+      {titel && <p className="mb-1 font-medium text-amber-700 dark:text-amber-300">{titel}</p>}
+      <div className="flex justify-between text-muted-foreground"><span>Marge (VK − EK)</span><span className="font-medium text-foreground tabular-nums">{eur(marge)}</span></div>
+      <div className="flex justify-between text-muted-foreground"><span>USt auf Marge (19/119)</span><span className="tabular-nums">{eur(ust)}</span></div>
+      <div className="flex justify-between border-t border-amber-500/20 pt-1 font-medium text-foreground"><span>Netto-Marge</span><span className="tabular-nums">{eur(nettoMarge)}</span></div>
+    </div>
+  )
+}
 
 export function ArtikelFormModal({
   initial, onClose, onSuccess, onSaveArtikel, inline = false,
@@ -475,336 +584,279 @@ export function ArtikelFormModal({
     },
   })
 
+  const lieferantenOptionen = lieferanten ?? []
+  const vkBrutto = watch('vk_brutto') ?? ''
+  const ekNetto = watch('ek_netto') ?? ''
+
+  function speichern() {
+    return new Promise<void>((resolve, reject) => {
+      handleSubmit(
+        async (v) => {
+          try { await mutation.mutateAsync(v); resolve() } catch (e) { reject(e) }
+        },
+        () => reject(new Error('Bitte Pflichtfelder prüfen')),
+      )()
+    })
+  }
+
   const formContent = (
-    <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation() }} className="space-y-4">
-          {/* Typ */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Typ</label>
-            <div className="flex gap-2">
-              {(['artikel', 'dienstleistung', 'fremdleistung'] as ArtikelTyp[]).map(t => (
-                <label key={t} className="flex-1 cursor-pointer">
-                  <input type="radio" value={t} {...register('typ')} className="sr-only" />
-                  <div className={`text-center py-1.5 rounded-lg border-2 text-xs font-medium transition-colors ${
-                    typ === t ? TYP_FARBEN[t] + ' border-current' : 'border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-400'
-                  }`}>
-                    {TYP_LABELS[t]}
-                  </div>
-                </label>
-              ))}
-            </div>
-          </div>
+    <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation() }} className="flex flex-col gap-7">
+      <Abschnitt titel="Typ">
+        <SegmentTabs<ArtikelTyp>
+          breit
+          value={typ}
+          onChange={(t) => setValue('typ', t, { shouldValidate: true })}
+          aria-label="Artikeltyp"
+          tabs={(['artikel', 'dienstleistung', 'fremdleistung'] as const).map(t => ({ value: t, label: TYP_LABELS[t], icon: TYP_ICONS[t] }))}
+        />
+      </Abschnitt>
 
-          {/* Bezeichnung */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Bezeichnung *</label>
-            <input {...register('bezeichnung')} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100" />
-            {errors.bezeichnung && <p className="text-red-600 dark:text-red-400 text-xs mt-1">{errors.bezeichnung.message}</p>}
-          </div>
+      <Abschnitt titel="Allgemein">
+        <Field data-invalid={!!errors.bezeichnung || undefined}>
+          <FieldLabel htmlFor="artikel-bezeichnung">Bezeichnung *</FieldLabel>
+          <Input id="artikel-bezeichnung" {...register('bezeichnung')} className="h-9" aria-invalid={!!errors.bezeichnung} />
+          {errors.bezeichnung && <FieldError>{errors.bezeichnung.message}</FieldError>}
+        </Field>
 
-          {/* Differenzbesteuerung §25a UStG */}
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              {...register('differenzbesteuerung')}
-              className="mt-0.5 w-4 h-4 rounded accent-amber-500"
-            />
-            <div>
-              <span className="text-sm font-medium text-slate-700 dark:text-slate-200">Differenzbesteuerung §25a UStG</span>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                Gebrauchtgegenstände – USt auf Marge (VK − EK), kein gesonderter USt-Ausweis
-              </p>
-            </div>
-          </label>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {hatHersteller(typ) && (
+            <Field>
+              <FieldLabel htmlFor="artikel-hersteller">Hersteller</FieldLabel>
+              <Input id="artikel-hersteller" {...register('hersteller')} className="h-9" />
+            </Field>
+          )}
+          <Field>
+            <FieldLabel htmlFor="artikel-code">Artikelcode</FieldLabel>
+            <Input id="artikel-code" {...register('artikelcode')} className="h-9" />
+            <FieldDescription className="text-[11px]">
+              Eigene Artikelnummer (optional) – erscheint statt der automatischen Nummer in Listen, in der Artikelauswahl und auf Dokumenten.
+            </FieldDescription>
+          </Field>
+        </div>
 
-          {/* Einheit + Steuersatz */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Einheit *</label>
-              <EinheitAuswahl value={watch('einheit') ?? ''} onChange={(v) => setValue('einheit', v, { shouldValidate: true })} />
-              {errors.einheit && <p className="text-red-600 dark:text-red-400 text-xs mt-1">{errors.einheit.message}</p>}
-            </div>
-            {!differenzbesteuerung && (!istKleinunternehmer || hatEK(typ)) && (
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-                  {istKleinunternehmer ? 'Einkaufs-USt *' : 'Steuersatz *'}
-                </label>
-                <select {...register('steuersatz')} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100">
-                  {aktiveSaetze.map((s) => {
-                    const val = String(parseFloat(s.satz))
-                    return (
-                      <option key={s.id} value={val}>
-                        {val} %{s.bezeichnung ? ` – ${s.bezeichnung}` : ''}
-                      </option>
-                    )
-                  })}
-                </select>
-                {istKleinunternehmer && (
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Nur für den Einkaufspreis - dein Verkauf bleibt als Kleinunternehmer ohne USt-Ausweis.</p>
-                )}
-              </div>
-            )}
-            {differenzbesteuerung && (
-              <div>
-                <label className="block text-sm font-medium text-slate-400 dark:text-slate-500 mb-1">Steuersatz</label>
-                <div className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800">
-                  §25a – kein Ausweis
-                </div>
-              </div>
-            )}
-            {!differenzbesteuerung && istKleinunternehmer && !hatEK(typ) && (
-              <div>
-                <label className="block text-sm font-medium text-slate-400 dark:text-slate-500 mb-1">Steuersatz</label>
-                <div className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800">
-                  §19 – keine USt
-                </div>
-              </div>
-            )}
-          </div>
+        <Field>
+          <FieldLabel>{GRUPPE_LABELS[typ]}</FieldLabel>
+          <SelectFeld
+            value={watch('gruppe_id') ?? ''}
+            onChange={e => setValue('gruppe_id', e.target.value, { shouldDirty: true })}
+            className="w-full"
+          >
+            <option value="">– keine –</option>
+            {gruppen.map(g => (
+              <option key={g.id} value={g.id}>{g.name}</option>
+            ))}
+          </SelectFeld>
+          {gruppen.length === 0 && (
+            <FieldDescription>Noch keine {GRUPPE_LABELS[typ]}n angelegt – über „Gruppen“ erstellen.</FieldDescription>
+          )}
+        </Field>
 
-          {/* VK */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-              Verkaufspreis *
-              {differenzbesteuerung && (
-                <span className="ms-2 text-xs font-normal text-amber-600 dark:text-amber-400">Rechnungspreis (Brutto = Netto)</span>
-              )}
-              {!differenzbesteuerung && istKleinunternehmer && (
-                <span className="ms-2 text-xs font-normal text-amber-600 dark:text-amber-400">Keine USt ausgewiesen (Brutto = Netto)</span>
-              )}
-            </label>
-            <div className={`grid gap-2 ${differenzbesteuerung || istKleinunternehmer ? 'grid-cols-1' : 'grid-cols-2'}`}>
-              {!differenzbesteuerung && !istKleinunternehmer && (
-                <div>
-                  <span className="text-xs text-slate-400 dark:text-slate-500 mb-1 block" title="ohne MwSt">Netto</span>
-                  <input
-                    type="number" step="0.01" min="0" placeholder="0,00"
-                    value={vkNetto}
-                    onChange={(e) => onVkNettoChange(e.target.value)}
-                    className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-                  />
-                </div>
-              )}
-              <div>
-                <span className="text-xs text-slate-400 dark:text-slate-500 mb-1 block" title={differenzbesteuerung ? 'Verkaufspreis inklusive Margensteuer' : 'mit MwSt'}>
-                  {differenzbesteuerung ? 'Verkaufspreis (inkl. Margensteuer)' : 'Brutto'}
-                </span>
-                <input
-                  type="number" step="0.01" min="0" placeholder="0,00"
-                  value={watch('vk_brutto') ?? ''}
-                  onChange={(e) => onVkBruttoChange(e.target.value)}
-                  className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-                />
-              </div>
-            </div>
-            {errors.vk_brutto && <p className="text-red-600 dark:text-red-400 text-xs mt-1">{errors.vk_brutto.message}</p>}
-          </div>
+        <Field>
+          <FieldLabel htmlFor="artikel-beschreibung">Beschreibung</FieldLabel>
+          <Textarea id="artikel-beschreibung" {...register('beschreibung')} rows={3} placeholder="Ausführlicher Text für Rechnungsposition …" className="min-h-20 resize-y" />
+        </Field>
+      </Abschnitt>
 
-          {/* EK (nur bei Artikel + Fremdleistung) */}
-          {hatEK(typ) && (
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-                Einkaufspreis
-                {differenzbesteuerung && (
-                  <span className="ms-2 text-xs font-normal text-amber-600 dark:text-amber-400">Ankaufspreis (von Privatperson, ohne USt)</span>
-                )}
-              </label>
-              <div className={`grid gap-2 ${differenzbesteuerung ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                <div>
-                  <span className="text-xs text-slate-400 dark:text-slate-500 mb-1 block" title={differenzbesteuerung ? 'Ankaufspreis von Privatperson, ohne MwSt' : 'ohne MwSt'}>
-                    {differenzbesteuerung ? 'Ankaufspreis' : 'Netto'}
-                  </span>
-                  <input
-                    type="number" step="0.01" min="0" placeholder="0,00"
-                    value={watch('ek_netto') ?? ''}
-                    onChange={(e) => onEkNettoChange(e.target.value)}
-                    className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-                  />
-                </div>
-                {!differenzbesteuerung && (
-                  <div>
-                    <span className="text-xs text-slate-400 dark:text-slate-500 mb-1 block" title="mit MwSt">Brutto</span>
-                    <input
-                      type="number" step="0.01" min="0" placeholder="0,00"
-                      value={ekBrutto}
-                      onChange={(e) => onEkBruttoChange(e.target.value)}
-                      className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-                    />
-                  </div>
-                )}
-              </div>
-              {/* Margenberechnung bei §25a */}
-              {differenzbesteuerung && (() => {
-                const vk = parseFloat(watch('vk_brutto') || '0')
-                const ek = parseFloat(watch('ek_netto') || '0')
-                if (vk > 0 && ek >= 0 && vk > ek) {
-                  const marge = vk - ek
-                  const ust = Math.round(marge * 19 / 119 * 100) / 100
-                  const nettoMarge = Math.round((marge - ust) * 100) / 100
+      <Abschnitt titel="Preise & Steuer">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-muted/40 has-data-[state=checked]:border-amber-500/40 has-data-[state=checked]:bg-amber-500/5">
+          <Checkbox
+            className="mt-0.5"
+            checked={differenzbesteuerung}
+            onCheckedChange={(c) => setValue('differenzbesteuerung', c === true, { shouldDirty: true })}
+          />
+          <span>
+            <span className="block text-sm font-medium text-foreground">Differenzbesteuerung § 25a UStG</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">Gebrauchtgegenstände – USt auf Marge (VK − EK), kein gesonderter USt-Ausweis</span>
+          </span>
+        </label>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field data-invalid={!!errors.einheit || undefined}>
+            <FieldLabel>Einheit *</FieldLabel>
+            <EinheitAuswahl value={watch('einheit') ?? ''} onChange={(v) => setValue('einheit', v, { shouldValidate: true })} />
+            {errors.einheit && <FieldError>{errors.einheit.message}</FieldError>}
+          </Field>
+          {!differenzbesteuerung && (!istKleinunternehmer || hatEK(typ)) && (
+            <Field>
+              <FieldLabel>{istKleinunternehmer ? 'Einkaufs-USt *' : 'Steuersatz *'}</FieldLabel>
+              <SelectFeld {...register('steuersatz')} className="w-full">
+                {aktiveSaetze.map((s) => {
+                  const val = String(parseFloat(s.satz))
                   return (
-                    <div className="mt-2 p-2.5 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 space-y-0.5">
-                      <div className="flex justify-between"><span>Marge (VK − EK):</span><span className="font-medium">{marge.toLocaleString('de-DE', { minimumFractionDigits: 2 })} €</span></div>
-                      <div className="flex justify-between"><span>USt auf Marge (19/119):</span><span>{ust.toLocaleString('de-DE', { minimumFractionDigits: 2 })} €</span></div>
-                      <div className="flex justify-between border-t border-amber-200 dark:border-amber-700 pt-0.5 font-medium"><span>Netto-Marge:</span><span>{nettoMarge.toLocaleString('de-DE', { minimumFractionDigits: 2 })} €</span></div>
-                    </div>
+                    <option key={s.id} value={val}>
+                      {val} %{s.bezeichnung ? ` – ${s.bezeichnung}` : ''}
+                    </option>
                   )
-                }
-                return null
-              })()}
-            </div>
-          )}
-
-          {/* Lieferant */}
-          {hatLieferant(typ) && (
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-                  Lieferant{typ === 'fremdleistung' ? ' *' : ''}
-                </label>
-                <div className="flex gap-1">
-                  <select {...register('lieferant_id')} className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100">
-                    <option value="">– kein –</option>
-                    {lieferanten?.map(l => (
-                      <option key={l.id} value={l.id}>{l.firmenname}</option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setShowNeuLieferant(true)}
-                    title="Neuen Lieferanten anlegen"
-                    className="shrink-0 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-base leading-none"
-                  >
-                    +
-                  </button>
-                </div>
-                {showNeuLieferant && (
-                  <LieferantErstellenModal
-                    onClose={() => setShowNeuLieferant(false)}
-                    onSave={(neu) => { setShowNeuLieferant(false); setValue('lieferant_id', String(neu.id ?? '')) }}
-                  />
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Lieferanten-ArtNr</label>
-                <input {...register('lieferanten_artikelnr')} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100" />
-              </div>
-            </div>
-          )}
-
-          {/* Hersteller (nur bei Artikel) / Artikelcode = eigene Artikelnummer (alle Typen, Issue #562) */}
-          <div className="grid grid-cols-2 gap-3">
-            {hatHersteller(typ) && (
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Hersteller</label>
-                <input {...register('hersteller')} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100" />
-              </div>
-            )}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1" htmlFor="artikel-code">Artikelcode</label>
-              <input id="artikel-code" {...register('artikelcode')} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100" />
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-                Eigene Artikelnummer (optional) – erscheint statt der automatischen Nummer in Listen, in der Artikelauswahl und auf Dokumenten.
-              </p>
-            </div>
-          </div>
-
-          {/* Gruppe */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{GRUPPE_LABELS[typ]}</label>
-            <select
-              value={watch('gruppe_id') ?? ''}
-              onChange={e => setValue('gruppe_id', e.target.value, { shouldDirty: true })}
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100"
-            >
-              <option value="">– keine –</option>
-              {gruppen.map(g => (
-                <option key={g.id} value={g.id}>{g.name}</option>
-              ))}
-            </select>
-            {gruppen.length === 0 && (
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                Noch keine {GRUPPE_LABELS[typ]}n angelegt – über „Gruppen verwalten" erstellen.
-              </p>
-            )}
-          </div>
-
-          {/* Lagerführung – nur für physische Artikel und nur wenn global aktiviert */}
-          {unt?.lagerführung_aktiv && typ === 'artikel' && (
-            <div className="space-y-3 pt-1 border-t border-slate-200 dark:border-slate-700">
-              <label className="flex items-start gap-3 cursor-pointer pt-1">
-                <input type="checkbox" {...register('lager_aktiv')} className="mt-0.5 w-4 h-4 rounded accent-blue-600" />
-                <div>
-                  <span className="text-sm font-medium text-slate-700 dark:text-slate-200">Lagerführung aktivieren</span>
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Bestand verfolgen, Mindestbestand überwachen</p>
-                </div>
-              </label>
-              {lager_aktiv && (
-                <div className="space-y-3 ps-7">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-                      {initial ? 'Lagerbestand' : 'Anfangsbestand'}
-                    </label>
-                    <input
-                      type="number" step={stepFuerEinheit(einheit)} min="0" placeholder="0"
-                      {...register('bestand_aktuell')}
-                      className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Mindestbestand</label>
-                      <input
-                        type="number" step={stepFuerEinheit(einheit)} min="0" placeholder="0"
-                        {...register('mindestbestand')}
-                        className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100"
-                      />
-                    </div>
-                    <div className="flex items-end pb-2">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" {...register('minusbestand_erlaubt')} className="w-4 h-4 rounded accent-blue-600" />
-                        <span className="text-sm text-slate-700 dark:text-slate-200">Minusbestand erlaubt</span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
+                })}
+              </SelectFeld>
+              {istKleinunternehmer && (
+                <FieldDescription>Nur für den Einkaufspreis - dein Verkauf bleibt als Kleinunternehmer ohne USt-Ausweis.</FieldDescription>
               )}
+            </Field>
+          )}
+          {(differenzbesteuerung || (istKleinunternehmer && !hatEK(typ))) && (
+            <Field>
+              <FieldLabel className="text-muted-foreground">Steuersatz</FieldLabel>
+              <div className="flex h-9 items-center rounded-lg border border-dashed border-border px-2.5 text-sm text-muted-foreground">
+                {differenzbesteuerung ? '§ 25a – kein Ausweis' : '§ 19 – keine USt'}
+              </div>
+            </Field>
+          )}
+        </div>
+
+        <Field data-invalid={!!errors.vk_brutto || undefined}>
+          <FieldLabel>
+            Verkaufspreis *
+            {(differenzbesteuerung || istKleinunternehmer) && (
+              <Badge size="sm" shape="rounded" variant="warning" className="ms-1">
+                {differenzbesteuerung ? 'Rechnungspreis (Brutto = Netto)' : 'Keine USt ausgewiesen (Brutto = Netto)'}
+              </Badge>
+            )}
+          </FieldLabel>
+          <div className={cn('grid gap-2', differenzbesteuerung || istKleinunternehmer ? 'grid-cols-1' : 'grid-cols-2')}>
+            {!differenzbesteuerung && !istKleinunternehmer && (
+              <PreisFeld label="Netto" title="ohne MwSt" value={vkNetto} onChange={onVkNettoChange} />
+            )}
+            <PreisFeld
+              label={differenzbesteuerung ? 'Verkaufspreis (inkl. Margensteuer)' : 'Brutto'}
+              title={differenzbesteuerung ? 'Verkaufspreis inklusive Margensteuer' : 'mit MwSt'}
+              value={vkBrutto}
+              onChange={onVkBruttoChange}
+              invalid={!!errors.vk_brutto}
+            />
+          </div>
+          {errors.vk_brutto && <FieldError>{errors.vk_brutto.message}</FieldError>}
+        </Field>
+
+        {hatEK(typ) && (
+          <Field>
+            <FieldLabel>
+              Einkaufspreis
+              {differenzbesteuerung && <Badge size="sm" shape="rounded" variant="warning" className="ms-1">Ankaufspreis (von Privatperson, ohne USt)</Badge>}
+            </FieldLabel>
+            <div className={cn('grid gap-2', differenzbesteuerung ? 'grid-cols-1' : 'grid-cols-2')}>
+              <PreisFeld
+                label={differenzbesteuerung ? 'Ankaufspreis' : 'Netto'}
+                title={differenzbesteuerung ? 'Ankaufspreis von Privatperson, ohne MwSt' : 'ohne MwSt'}
+                value={ekNetto}
+                onChange={onEkNettoChange}
+              />
+              {!differenzbesteuerung && <PreisFeld label="Brutto" title="mit MwSt" value={ekBrutto} onChange={onEkBruttoChange} />}
+            </div>
+            {differenzbesteuerung && <MargenRechnung vk={parseFloat(vkBrutto || '0')} ek={parseFloat(ekNetto || '0')} />}
+          </Field>
+        )}
+      </Abschnitt>
+
+      {hatLieferant(typ) && (
+        <Abschnitt titel="Einkauf">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field>
+              <FieldLabel>Lieferant{typ === 'fremdleistung' ? ' *' : ''}</FieldLabel>
+              <div className="flex gap-1.5">
+                <SelectFeld {...register('lieferant_id')} className="w-full flex-1">
+                  <option value="">– kein –</option>
+                  {lieferantenOptionen.map(l => (
+                    <option key={l.id} value={l.id}>{l.firmenname}</option>
+                  ))}
+                </SelectFeld>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-lg"
+                  onClick={() => setShowNeuLieferant(true)}
+                  title="Neuen Lieferanten anlegen"
+                  aria-label="Neuen Lieferanten anlegen"
+                  className="shrink-0 text-base"
+                >
+                  +
+                </Button>
+              </div>
+              {showNeuLieferant && (
+                <LieferantErstellenModal
+                  onClose={() => setShowNeuLieferant(false)}
+                  onSave={(neu) => { setShowNeuLieferant(false); setValue('lieferant_id', String(neu.id ?? '')) }}
+                />
+              )}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="artikel-lief-nr">Lieferanten-ArtNr</FieldLabel>
+              <Input id="artikel-lief-nr" {...register('lieferanten_artikelnr')} className="h-9" />
+            </Field>
+          </div>
+        </Abschnitt>
+      )}
+
+      {unt?.lagerführung_aktiv && typ === 'artikel' && (
+        <Abschnitt titel="Lager">
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-muted/40 has-data-[state=checked]:border-primary/50 has-data-[state=checked]:bg-primary/5">
+            <Checkbox
+              className="mt-0.5"
+              checked={lager_aktiv}
+              onCheckedChange={(c) => setValue('lager_aktiv', c === true, { shouldDirty: true })}
+            />
+            <span>
+              <span className="block text-sm font-medium text-foreground">Lagerführung aktivieren</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">Bestand verfolgen, Mindestbestand überwachen</span>
+            </span>
+          </label>
+          {lager_aktiv && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="artikel-bestand">{initial ? 'Lagerbestand' : 'Anfangsbestand'}</FieldLabel>
+                <Input id="artikel-bestand" type="number" step={stepFuerEinheit(einheit)} min="0" placeholder="0" {...register('bestand_aktuell')} className="h-9 tabular-nums" />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="artikel-mindest">Mindestbestand</FieldLabel>
+                <Input id="artikel-mindest" type="number" step={stepFuerEinheit(einheit)} min="0" placeholder="0" {...register('mindestbestand')} className="h-9 tabular-nums" />
+              </Field>
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground sm:col-span-2">
+                <Checkbox
+                  checked={watch('minusbestand_erlaubt')}
+                  onCheckedChange={(c) => setValue('minusbestand_erlaubt', c === true, { shouldDirty: true })}
+                />
+                Minusbestand erlaubt
+              </label>
             </div>
           )}
+        </Abschnitt>
+      )}
 
-          {/* Beschreibung */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Beschreibung</label>
-            <textarea {...register('beschreibung')} rows={3} placeholder="Ausführlicher Text für Rechnungsposition …" className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm resize-none dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400" />
-          </div>
+      {mutation.isError && (
+        <p className="text-sm text-destructive">{(mutation.error as Error).message}</p>
+      )}
 
-          {mutation.isError && (
-            <p className="text-red-600 dark:text-red-400 text-sm">{(mutation.error as Error).message}</p>
-          )}
-
-          <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700">
-              Abbrechen
-            </button>
-            <button
-              type="button"
-              disabled={mutation.isPending}
-              onClick={() => handleSubmit(v => mutation.mutate(v))()}
-              className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
-            >
-              {mutation.isPending ? 'Speichert…' : initial ? 'Speichern' : 'Anlegen'}
-            </button>
-          </div>
-        </form>
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-5">
+        <Button type="button" variant="ghost" size="lg" onClick={onClose}>
+          Abbrechen
+        </Button>
+        <FunSlider
+          className="min-w-56 flex-1"
+          label={initial ? 'Zum Speichern schieben' : 'Zum Anlegen schieben'}
+          hint="Bis zum Ende schieben oder Enter drücken"
+          pendingLabel="Wird gespeichert…"
+          successLabel={initial ? 'Gespeichert' : 'Angelegt'}
+          errorLabel="Nicht gespeichert – bitte Angaben prüfen"
+          onConfirm={speichern}
+        />
+      </div>
+    </form>
   )
 
   return inline ? formContent : (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
-        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4">
+    <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose() }}>
+      <DialogContent
+        className="sm:max-w-lg max-h-[90vh] overflow-y-auto p-6 block"
+        showCloseButton={false}
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogTitle className="mb-4">
           {initial ? 'Artikel bearbeiten' : 'Neuer Artikel'}
-        </h2>
+        </DialogTitle>
         {formContent}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -812,7 +864,7 @@ export function ArtikelFormModal({
 // Detail-Panel
 // ---------------------------------------------------------------------------
 
-function ArtikelDetail({ artikel, onEdit }: { artikel: Artikel; onEdit: () => void }) {
+function ArtikelDetail({ artikel, onEdit, onClose }: { artikel: Artikel; onEdit: () => void; onClose: () => void }) {
   const qc = useQueryClient()
   const { data: rechnungen } = useQuery({
     queryKey: ['artikel-rechnungen', artikel.id],
@@ -853,242 +905,146 @@ function ArtikelDetail({ artikel, onEdit }: { artikel: Artikel; onEdit: () => vo
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['artikel'] }); setMindestEdit(null) },
   })
 
-  return (
-    <div className="h-full flex flex-col">
+  const lagerBestand = parseFloat(String(artikel.bestand_aktuell))
+  const lagerMindest = parseFloat(String(artikel.mindestbestand))
+  const unterschritten = lagerBestand <= lagerMindest
+  const menge = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 3 })
 
-      {/* Header */}
-      <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0 flex items-start justify-between">
-        <div>
-          <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${TYP_FARBEN[artikel.typ]}`}>
-              {TYP_LABELS[artikel.typ]}
-            </span>
-            {artikel.differenzbesteuerung && (
-              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">§25a UStG</span>
-            )}
-            {!artikel.aktiv && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400">Inaktiv</span>
-            )}
-          </div>
-          <h3 className="font-semibold text-slate-800 dark:text-slate-100">{artikel.bezeichnung}</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {artikelNrAnzeige(artikel)}
-            {artikel.artikelcode?.trim() && (
-              <span className="ml-2 text-slate-400 dark:text-slate-500" title="Automatisch vergebene Nummer (intern)">
-                · {artikel.artikelnummer}
-              </span>
-            )}
-          </p>
+  const details: { label: string; wert: React.ReactNode; mono?: boolean }[] = [
+    { label: 'USt-Satz', wert: `${artikel.steuersatz} %` },
+    { label: 'Einheit', wert: artikel.einheit },
+    ...(artikel.gruppe_obj ? [{ label: GRUPPE_LABELS[artikel.typ], wert: artikel.gruppe_obj.name }] : []),
+    ...(artikel.lieferant ? [{ label: 'Lieferant', wert: artikel.lieferant.firmenname }] : []),
+    ...(artikel.lieferanten_artikelnr ? [{ label: 'Lief.-ArtNr', wert: artikel.lieferanten_artikelnr, mono: true }] : []),
+    ...(artikel.hersteller ? [{ label: 'Hersteller', wert: artikel.hersteller }] : []),
+    ...(artikel.artikelcode ? [{ label: 'Artikelcode', wert: artikel.artikelcode, mono: true }] : []),
+  ]
+
+  return (
+    <div className="flex h-full flex-col">
+      {/* Kopf */}
+      <div className="flex shrink-0 flex-col px-5 pt-3 pb-4">
+        <div className="flex justify-end">
+          <ShadcnButton onClick={onClose} variant="ghost" size="icon" aria-label="Schließen" className="-mr-2">
+            <XIcon />
+          </ShadcnButton>
         </div>
-        <button onClick={onEdit} className="text-sm text-blue-600 dark:text-blue-400 hover:underline shrink-0 mt-0.5">Bearbeiten</button>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="min-w-0 truncate text-2xl font-normal tracking-tight text-foreground" title={artikel.bezeichnung}>{artikel.bezeichnung}</h3>
+          <Button variant="outline" size="sm" onClick={onEdit} className="shrink-0">Bearbeiten</Button>
+        </div>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {artikelNrAnzeige(artikel)}
+          {artikel.artikelcode?.trim() && (
+            <span className="ml-2" title="Automatisch vergebene Nummer (intern)">· {artikel.artikelnummer}</span>
+          )}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <TypBadge typ={artikel.typ} />
+          {artikel.differenzbesteuerung && <Badge shape="rounded" variant="warning">§ 25a UStG</Badge>}
+          {!artikel.aktiv && <Badge shape="rounded" variant="secondary">Inaktiv</Badge>}
+        </div>
       </div>
 
-      {/* Scrollbarer Content */}
-      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-
-        {/* Preise */}
-        <div>
-          <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">Preise</p>
+      {/* Inhalt */}
+      <div className="flex-1 space-y-6 overflow-y-auto px-5 pb-5">
+        <Abschnitt titel="Preise">
           {artikel.differenzbesteuerung ? (
-            // §25a: Marge + Steuerberechnung anzeigen
-            <div className="space-y-2">
+            <>
               <div className="grid grid-cols-2 gap-2">
-                <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Verkaufspreis</p>
-                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{formatEuro(artikel.vk_brutto)}</p>
-                </div>
-                {artikel.ek_netto && (
-                  <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2">
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Ankaufspreis</p>
-                    <p className="text-sm text-slate-700 dark:text-slate-200">{formatEuro(artikel.ek_netto)}</p>
-                  </div>
-                )}
+                <Kennzahl label="Verkaufspreis"><p className="text-lg font-semibold tabular-nums text-foreground">{formatEuro(artikel.vk_brutto)}</p></Kennzahl>
+                {artikel.ek_netto && <Kennzahl label="Ankaufspreis"><p className="text-lg tabular-nums text-foreground">{formatEuro(artikel.ek_netto)}</p></Kennzahl>}
               </div>
-              {artikel.ek_netto && (() => {
-                const vk = parseFloat(artikel.vk_brutto)
-                const ek = parseFloat(artikel.ek_netto!)
-                if (vk > ek) {
-                  const marge = vk - ek
-                  const ust = Math.round(marge * 19 / 119 * 100) / 100
-                  const nettoMarge = Math.round((marge - ust) * 100) / 100
-                  return (
-                    <div className="p-2.5 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 space-y-0.5">
-                      <p className="font-medium mb-1">Margenberechnung §25a</p>
-                      <div className="flex justify-between"><span>Marge (VK − EK):</span><span className="font-medium">{marge.toLocaleString('de-DE', { minimumFractionDigits: 2 })} €</span></div>
-                      <div className="flex justify-between"><span>USt auf Marge (19/119):</span><span>{ust.toLocaleString('de-DE', { minimumFractionDigits: 2 })} €</span></div>
-                      <div className="flex justify-between border-t border-amber-200 dark:border-amber-700 pt-0.5 font-medium"><span>Netto-Marge:</span><span>{nettoMarge.toLocaleString('de-DE', { minimumFractionDigits: 2 })} €</span></div>
-                    </div>
-                  )
-                }
-                return null
-              })()}
-            </div>
+              {artikel.ek_netto && <MargenRechnung titel="Margenberechnung § 25a" vk={parseFloat(artikel.vk_brutto)} ek={parseFloat(artikel.ek_netto)} />}
+            </>
           ) : (
             <div className="grid grid-cols-3 gap-2">
-              <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2">
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">VK brutto</p>
-                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{formatEuro(artikel.vk_brutto)}</p>
-              </div>
-              <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2">
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">VK netto</p>
-                <p className="text-sm text-slate-700 dark:text-slate-200">{formatEuro(artikel.vk_netto)}</p>
-              </div>
-              {artikel.ek_netto && (
-                <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">EK netto</p>
-                  <p className="text-sm text-slate-700 dark:text-slate-200">{formatEuro(artikel.ek_netto)}</p>
-                </div>
-              )}
+              <Kennzahl label="VK brutto"><p className="text-lg font-semibold tabular-nums text-foreground">{formatEuro(artikel.vk_brutto)}</p></Kennzahl>
+              <Kennzahl label="VK netto"><p className="text-lg tabular-nums text-foreground">{formatEuro(artikel.vk_netto)}</p></Kennzahl>
+              {artikel.ek_netto && <Kennzahl label="EK netto"><p className="text-lg tabular-nums text-foreground">{formatEuro(artikel.ek_netto)}</p></Kennzahl>}
             </div>
           )}
-        </div>
+        </Abschnitt>
 
-        {/* Details */}
-        <div>
-          <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">Details</p>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-            <div>
-              <p className="text-xs text-slate-400 dark:text-slate-500">USt-Satz</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200">{artikel.steuersatz} %</p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-400 dark:text-slate-500">Einheit</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200">{artikel.einheit}</p>
-            </div>
-            {artikel.gruppe_obj && (
-              <div>
-                <p className="text-xs text-slate-400 dark:text-slate-500">{GRUPPE_LABELS[artikel.typ]}</p>
-                <p className="text-sm text-slate-700 dark:text-slate-200">{artikel.gruppe_obj.name}</p>
+        <Abschnitt titel="Details">
+          <dl className="divide-y divide-border/60 overflow-hidden rounded-[14px] border border-table-card-border bg-table-card shadow-table-card">
+            {details.map(d => (
+              <div key={d.label} className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-sm">
+                <dt className="text-muted-foreground">{d.label}</dt>
+                <dd className={cn('truncate text-right text-foreground', d.mono && 'font-mono text-xs')}>{d.wert}</dd>
               </div>
-            )}
-            {artikel.lieferant && (
-              <div>
-                <p className="text-xs text-slate-400 dark:text-slate-500">Lieferant</p>
-                <p className="text-sm text-slate-700 dark:text-slate-200">{artikel.lieferant.firmenname}</p>
-              </div>
-            )}
-            {artikel.lieferanten_artikelnr && (
-              <div>
-                <p className="text-xs text-slate-400 dark:text-slate-500">Lief.-ArtNr</p>
-                <p className="text-sm text-slate-700 dark:text-slate-200 font-mono">{artikel.lieferanten_artikelnr}</p>
-              </div>
-            )}
-            {artikel.hersteller && (
-              <div>
-                <p className="text-xs text-slate-400 dark:text-slate-500">Hersteller</p>
-                <p className="text-sm text-slate-700 dark:text-slate-200">{artikel.hersteller}</p>
-              </div>
-            )}
-            {artikel.artikelcode && (
-              <div>
-                <p className="text-xs text-slate-400 dark:text-slate-500">Artikelcode</p>
-                <p className="text-sm text-slate-700 dark:text-slate-200 font-mono">{artikel.artikelcode}</p>
-              </div>
-            )}
-          </div>
-        </div>
+            ))}
+          </dl>
+        </Abschnitt>
 
-        {/* Lager – sichtbar wenn global aktiv und Artikel tracked */}
-        {unt?.lagerführung_aktiv && artikel.lager_aktiv && (() => {
-          const bestand = parseFloat(String(artikel.bestand_aktuell))
-          const mindest = parseFloat(String(artikel.mindestbestand))
-          const unterschritten = bestand <= mindest
-          return (
-            <div>
-              <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">Lager</p>
-              <div className="grid grid-cols-3 gap-2">
-                {/* Bestand */}
-                <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2">
-                  <div className="flex items-center justify-between mb-0.5">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Bestand</p>
-                    <button onClick={() => setBestandEdit(String(bestand))} className="text-xs text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 leading-none">✎</button>
-                  </div>
-                  {bestandEdit === null ? (
-                    <p className={`text-sm font-semibold ${unterschritten ? 'text-red-600 dark:text-red-400' : 'text-slate-800 dark:text-slate-100'}`}>
-                      {bestand.toLocaleString('de-DE', { maximumFractionDigits: 3 })} {artikel.einheit}
-                    </p>
-                  ) : (
-                    <div className="flex items-center gap-1 mt-0.5">
-                      <input
-                        type="number" step={stepFuerEinheit(artikel.einheit)}
-                        value={bestandEdit}
-                        onChange={e => setBestandEdit(e.target.value)}
-                        autoFocus
-                        onKeyDown={e => { if (e.key === 'Enter') bestandMut.mutate(bestandEdit); if (e.key === 'Escape') setBestandEdit(null) }}
-                        className="w-full border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 text-xs dark:bg-slate-700 dark:text-slate-100 text-right"
-                      />
-                      <button onClick={() => bestandMut.mutate(bestandEdit)} disabled={bestandMut.isPending} className="text-xs px-1.5 py-0.5 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50">✓</button>
-                      <button onClick={() => setBestandEdit(null)} className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">×</button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Schwellwert */}
-                <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2">
-                  <div className="flex items-center justify-between mb-0.5">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Schwellwert</p>
-                    <button onClick={() => setMindestEdit(String(mindest))} className="text-xs text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 leading-none">✎</button>
-                  </div>
-                  {mindestEdit === null ? (
-                    <p className="text-sm text-slate-700 dark:text-slate-200">
-                      {mindest.toLocaleString('de-DE', { maximumFractionDigits: 3 })} {artikel.einheit}
-                    </p>
-                  ) : (
-                    <div className="flex items-center gap-1 mt-0.5">
-                      <input
-                        type="number" step={stepFuerEinheit(artikel.einheit)} min="0"
-                        value={mindestEdit}
-                        onChange={e => setMindestEdit(e.target.value)}
-                        autoFocus
-                        onKeyDown={e => { if (e.key === 'Enter') mindestMut.mutate(mindestEdit); if (e.key === 'Escape') setMindestEdit(null) }}
-                        className="w-full border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 text-xs dark:bg-slate-700 dark:text-slate-100 text-right"
-                      />
-                      <button onClick={() => mindestMut.mutate(mindestEdit)} disabled={mindestMut.isPending} className="text-xs px-1.5 py-0.5 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50">✓</button>
-                      <button onClick={() => setMindestEdit(null)} className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">×</button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Minusbestand */}
-                <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Minusbestand</p>
-                  <p className={`text-sm ${artikel.minusbestand_erlaubt ? 'text-slate-700 dark:text-slate-200' : 'text-amber-700 dark:text-amber-400'}`}>
-                    {artikel.minusbestand_erlaubt ? 'Erlaubt' : 'Nicht erlaubt'}
+        {unt?.lagerführung_aktiv && artikel.lager_aktiv && (
+          <Abschnitt titel="Lager">
+            <div className="grid grid-cols-3 gap-2">
+              <Kennzahl label={<>Bestand <Button variant="ghost-muted" size="icon-xs" onClick={() => setBestandEdit(String(lagerBestand))} aria-label="Bestand bearbeiten">✎</Button></>}>
+                {bestandEdit === null ? (
+                  <p className={cn('text-lg font-semibold tabular-nums', unterschritten ? 'text-red-600 dark:text-red-400' : 'text-foreground')}>
+                    {menge(lagerBestand)} <span className="text-xs font-normal text-muted-foreground">{artikel.einheit}</span>
                   </p>
-                </div>
-              </div>
-
-              {unterschritten && (
-                <div className="mt-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-300">
-                  Bestand hat den Schwellwert erreicht oder unterschritten.
-                </div>
-              )}
+                ) : (
+                  <InlineZahl
+                    wert={bestandEdit}
+                    step={stepFuerEinheit(artikel.einheit)}
+                    onChange={setBestandEdit}
+                    onSave={() => bestandMut.mutate(bestandEdit)}
+                    onCancel={() => setBestandEdit(null)}
+                    saving={bestandMut.isPending}
+                    label="Bestand"
+                  />
+                )}
+              </Kennzahl>
+              <Kennzahl label={<>Schwellwert <Button variant="ghost-muted" size="icon-xs" onClick={() => setMindestEdit(String(lagerMindest))} aria-label="Schwellwert bearbeiten">✎</Button></>}>
+                {mindestEdit === null ? (
+                  <p className="text-lg tabular-nums text-foreground">
+                    {menge(lagerMindest)} <span className="text-xs text-muted-foreground">{artikel.einheit}</span>
+                  </p>
+                ) : (
+                  <InlineZahl
+                    wert={mindestEdit}
+                    step={stepFuerEinheit(artikel.einheit)}
+                    min="0"
+                    onChange={setMindestEdit}
+                    onSave={() => mindestMut.mutate(mindestEdit)}
+                    onCancel={() => setMindestEdit(null)}
+                    saving={mindestMut.isPending}
+                    label="Schwellwert"
+                  />
+                )}
+              </Kennzahl>
+              <Kennzahl label="Minusbestand">
+                <Badge shape="rounded" variant={artikel.minusbestand_erlaubt ? 'secondary' : 'warning'}>
+                  {artikel.minusbestand_erlaubt ? 'Erlaubt' : 'Nicht erlaubt'}
+                </Badge>
+              </Kennzahl>
             </div>
-          )
-        })()}
-
-        {/* Beschreibung */}
-        {artikel.beschreibung && (
-          <div>
-            <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">Beschreibung</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 whitespace-pre-wrap">{artikel.beschreibung}</p>
-          </div>
+            {unterschritten && (
+              <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+                Bestand hat den Schwellwert erreicht oder unterschritten.
+              </p>
+            )}
+          </Abschnitt>
         )}
 
-        {/* Verknüpfte Rechnungen */}
-        <div>
-          <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">
-            Verknüpfte Rechnungen ({rechnungen?.length ?? 0})
-          </p>
+        {artikel.beschreibung && (
+          <Abschnitt titel="Beschreibung">
+            <p className="whitespace-pre-wrap rounded-[14px] border border-table-card-border bg-table-card p-3.5 text-sm text-foreground shadow-table-card">{artikel.beschreibung}</p>
+          </Abschnitt>
+        )}
+
+        <Abschnitt titel={`Verknüpfte Rechnungen (${rechnungen?.length ?? 0})`}>
           {rechnungen && rechnungen.length > 0 ? (
-            <div className="space-y-1.5">
+            <div className="divide-y divide-border/60 overflow-hidden rounded-[14px] border border-table-card-border bg-table-card shadow-table-card">
               {rechnungen.map((r, i) => (
-                <div key={i} className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-xs font-medium text-slate-700 dark:text-slate-200">{r.rechnungsnummer ?? `RE-${r.rechnung_id}`}</span>
-                    {r.kunde_name && <span className="text-xs text-slate-500 dark:text-slate-400 ms-2">{r.kunde_name}</span>}
+                <div key={i} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+                  <div className="min-w-0 truncate">
+                    <span className="font-medium text-foreground">{r.rechnungsnummer ?? `RE-${r.rechnung_id}`}</span>
+                    {r.kunde_name && <span className="ms-2 text-muted-foreground">{r.kunde_name}</span>}
                   </div>
-                  <div className="text-xs text-slate-400 dark:text-slate-500 text-right shrink-0">
+                  <div className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                     <div>{r.menge} {r.einheit}</div>
                     <div>{new Date(r.datum).toLocaleDateString('de-DE')}</div>
                   </div>
@@ -1096,61 +1052,67 @@ function ArtikelDetail({ artikel, onEdit }: { artikel: Artikel; onEdit: () => vo
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-400 dark:text-slate-500">Noch in keiner Rechnung verwendet.</p>
+            <p className="text-xs text-muted-foreground">Noch in keiner Rechnung verwendet.</p>
           )}
-        </div>
+        </Abschnitt>
       </div>
 
-      {/* Footer */}
-      <div className="shrink-0 border-t border-slate-200 dark:border-slate-700 px-5 py-3">
-        {aktionFehler && (
-          <p className="text-xs text-red-600 dark:text-red-400 mb-2">{aktionFehler}</p>
-        )}
+      {/* Fuß */}
+      <div className="shrink-0 border-t border-border px-5 py-3">
+        {aktionFehler && <p className="mb-2 text-xs text-destructive">{aktionFehler}</p>}
         {!artikel.aktiv ? (
-          <button
-            onClick={() => aktiviereMut.mutate()}
-            disabled={istPending}
-            className="text-xs text-green-600 dark:text-green-400 hover:text-green-700 disabled:opacity-50"
-          >
-            {aktiviereMut.isPending ? 'Wird aktiviert…' : 'Wieder aktivieren'}
-          </button>
+          <Button variant="outline" size="sm" onClick={() => aktiviereMut.mutate()} disabled={istPending} loading={aktiviereMut.isPending}>
+            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} />
+            Wieder aktivieren
+          </Button>
         ) : kannGeloescht ? (
           loeschenBestaetigung ? (
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-red-600 dark:text-red-400">Wirklich löschen?</span>
-              <button
-                onClick={() => { setAktionFehler(''); setLoeschenBestaetigung(false); loeschenMut.mutate() }}
-                disabled={istPending}
-                className="text-xs px-2 py-0.5 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
-              >
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-destructive">Wirklich löschen?</span>
+              <Button variant="destructive" size="sm" onClick={() => { setAktionFehler(''); setLoeschenBestaetigung(false); loeschenMut.mutate() }} disabled={istPending}>
                 Ja, löschen
-              </button>
-              <button
-                onClick={() => setLoeschenBestaetigung(false)}
-                className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-              >
-                Abbrechen
-              </button>
+              </Button>
+              <Button variant="ghost-muted" size="sm" onClick={() => setLoeschenBestaetigung(false)}>Abbrechen</Button>
             </div>
           ) : (
-            <button
-              onClick={() => setLoeschenBestaetigung(true)}
-              disabled={istPending}
-              className="text-xs text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 disabled:opacity-50"
-            >
+            <Button variant="ghost" size="sm" onClick={() => setLoeschenBestaetigung(true)} disabled={istPending} className="text-destructive">
               Löschen
-            </button>
+            </Button>
           )
         ) : (
-          <button
-            onClick={() => { setAktionFehler(''); archiviereMut.mutate() }}
-            disabled={istPending}
-            className="text-xs text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 disabled:opacity-50"
-          >
-            {archiviereMut.isPending ? 'Wird archiviert…' : 'Archivieren'}
-          </button>
+          <Button variant="ghost-muted" size="sm" onClick={() => { setAktionFehler(''); archiviereMut.mutate() }} disabled={istPending} loading={archiviereMut.isPending}>
+            <HugeiconsIcon icon={Archive02Icon} size={16} />
+            Archivieren
+          </Button>
         )}
       </div>
+    </div>
+  )
+}
+
+function InlineZahl({ wert, step, min, onChange, onSave, onCancel, saving, label }: {
+  wert: string
+  step: number
+  min?: string
+  onChange: (v: string) => void
+  onSave: () => void
+  onCancel: () => void
+  saving: boolean
+  label: string
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <Input
+        type="number" step={step} min={min}
+        value={wert}
+        onChange={e => onChange(e.target.value)}
+        autoFocus
+        aria-label={label}
+        onKeyDown={e => { if (e.key === 'Enter') onSave(); if (e.key === 'Escape') onCancel() }}
+        className="h-7 px-1.5 text-right text-xs tabular-nums"
+      />
+      <Button size="icon-xs" onClick={onSave} disabled={saving} aria-label={`${label} speichern`}>✓</Button>
+      <Button variant="ghost-muted" size="icon-xs" onClick={onCancel} aria-label="Abbrechen">×</Button>
     </div>
   )
 }
@@ -1160,9 +1122,9 @@ function ArtikelDetail({ artikel, onEdit }: { artikel: Artikel; onEdit: () => vo
 // ---------------------------------------------------------------------------
 
 export function ArtikelPage() {
-  const { einstellungen } = useAnsicht()
-  const manuell = einstellungen.splitter === 'manuell'
-  const [splitterBreite, startSplitterDrag] = useSplitterBreite('artikel', 33)
+  const mxAuto = useMxAuto()
+  const detailBreite = useDetailBreite('artikel')
+  const formularBreite = useDetailBreite('artikel-formular', 560, 'w-[36rem]')
   const [suche, setSuche] = useState('')
   const [typFilter, setTypFilter] = useState<ArtikelTyp | ''>('')
   const [gruppeFilter, setGruppeFilter] = useState<number | ''>('')
@@ -1216,80 +1178,136 @@ export function ArtikelPage() {
     setEditArtikel(undefined)
   }
 
+  const spalten: TableColumn<Artikel>[] = [
+    {
+      key: 'bezeichnung',
+      header: 'Bezeichnung',
+      sortable: true,
+      verticalAlign: 'middle',
+      sortValue: (a) => a.bezeichnung.toLowerCase(),
+      cell: (a) => (
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-medium text-foreground">{a.bezeichnung}</span>
+            {a.differenzbesteuerung && <Badge size="sm" shape="rounded" variant="warning">§25a</Badge>}
+            {!a.aktiv && <Badge size="sm" shape="rounded" variant="secondary">inaktiv</Badge>}
+          </div>
+          <span className="font-mono text-[11px] text-muted-foreground">{artikelNrAnzeige(a)}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'typ',
+      header: 'Typ',
+      width: '9.5rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      collapsePriority: 2,
+      sortValue: (a) => TYP_LABELS[a.typ],
+      cell: (a) => <TypBadge typ={a.typ} />,
+    },
+    {
+      key: 'gruppe',
+      header: 'Gruppe',
+      width: '9rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      collapsePriority: 1,
+      sortValue: (a) => a.gruppe_obj?.name ?? '',
+      cell: (a) => a.gruppe_obj ? <span className="text-muted-foreground">{a.gruppe_obj.name}</span> : <span className="text-muted-foreground/50">—</span>,
+    },
+    {
+      key: 'vk_brutto',
+      header: 'VK brutto',
+      width: '7.5rem',
+      align: 'right',
+      sortable: true,
+      verticalAlign: 'middle',
+      sortValue: (a) => parseFloat(a.vk_brutto || '0'),
+      cell: (a) => <span className="font-medium text-foreground tabular-nums">{formatEuro(a.vk_brutto)}</span>,
+    },
+  ]
+
   return (
-    <div className="flex h-full gap-0">
-      {/* Liste */}
-      <div
-        className={`${showForm ? (manuell ? 'shrink-0' : 'w-1/3 min-w-[260px] shrink-0') : 'flex-1'} flex flex-col border-e border-slate-200 dark:border-slate-700 min-w-0 transition-all`}
-        style={showForm && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
-      >
-        {/* Header */}
-        <div className="p-6 pb-4 shrink-0">
-          <div className="flex items-center justify-between mb-4">
-            <h1 className="text-2xl font-bold text-foreground">Artikel</h1>
+    <div className="flex h-full">
+      {/* Liste – Inhalt wie auf dem Dashboard begrenzt und ausgerichtet */}
+      <div className={cn('flex min-h-0 w-full min-w-0 max-w-4xl flex-1 flex-col', mxAuto)}>
+        <div className="shrink-0 p-6 pb-4">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h1 className="text-3xl font-medium tracking-tight text-foreground">Artikel</h1>
             <div className="flex gap-2">
-              <button
+              <Button
+                variant="ghost-muted"
+                size="icon-lg"
                 onClick={() => setImportOffen(true)}
                 title="CSV importieren"
-                className="p-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"
+                aria-label="CSV importieren"
               >
                 <span className="material-symbols-outlined text-xl">upload_file</span>
-              </button>
-              <button
-                onClick={() => setShowGruppen(true)}
-                className="px-3 py-2 text-sm font-medium border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700"
-              >
+              </Button>
+              <Button variant="outline" size="lg" onClick={() => setShowGruppen(true)}>
                 Gruppen
-              </button>
-              <button
-                onClick={() => { setEditArtikel(undefined); setShowForm(true) }}
-                className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-xl hover:bg-blue-700"
-              >
+              </Button>
+              <Button size="lg" onClick={() => { setEditArtikel(undefined); setSelected(null); setShowForm(true) }}>
                 + Neu
-              </button>
+              </Button>
             </div>
           </div>
-          <input
-            data-search-input
-            value={suche}
-            onChange={e => setSuche(e.target.value)}
-            placeholder="Suche nach Bezeichnung, Artikelnummer, Artikelcode, Gruppe …"
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm mb-3 dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-          />
-          <div className="flex gap-2 flex-wrap">
-            {(['', 'artikel', 'dienstleistung', 'fremdleistung'] as const).map(t => (
-              <button
-                key={t}
-                onClick={() => { setTypFilter(t); setGruppeFilter('') }}
-                className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
-                  typFilter === t
-                    ? 'bg-slate-700 dark:bg-slate-500 text-white border-slate-700 dark:border-slate-500'
-                    : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500'
-                }`}
+
+          {/* Suche */}
+          <div className="relative mb-3">
+            <HugeiconsIcon icon={Search01Icon} size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              data-search-input
+              type="search"
+              value={suche}
+              onChange={e => setSuche(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape' && suche) { e.stopPropagation(); setSuche('') } }}
+              placeholder="Suche nach Bezeichnung, Artikelnummer, Artikelcode, Gruppe …"
+              aria-label="Artikel durchsuchen"
+              className="h-10 rounded-xl pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {suche && (
+              <ShadcnButton
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setSuche('')}
+                aria-label="Suche leeren"
+                className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground"
               >
-                {t === '' ? 'Alle Typen' : TYP_LABELS[t]}
-              </button>
-            ))}
-            <button
-              onClick={() => setAktiv(aktiv === true ? false : true)}
-              className={`text-xs px-2.5 py-1 rounded-full border transition-colors ms-auto ${
-                aktiv === true
-                  ? 'bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-300 border-green-300 dark:border-green-700'
-                  : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700'
-              }`}
-            >
-              {aktiv === true ? 'Nur aktive' : 'Nur Archiv'}
-            </button>
+                <XIcon />
+              </ShadcnButton>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentTabs
+              value={typFilter || 'alle'}
+              onChange={t => { setTypFilter(t === 'alle' ? '' : t); setGruppeFilter('') }}
+              tabs={[
+                { value: 'alle', label: 'Alle Typen', icon: GridViewIcon },
+                ...(['artikel', 'dienstleistung', 'fremdleistung'] as const).map(t => ({ value: t, label: TYP_LABELS[t], icon: TYP_ICONS[t] })),
+              ]}
+              aria-label="Typ"
+            />
+            <SegmentTabs<'aktiv' | 'archiv'>
+              className="ms-auto"
+              value={aktiv === true ? 'aktiv' : 'archiv'}
+              onChange={v => setAktiv(v === 'aktiv')}
+              tabs={[
+                { value: 'aktiv', label: 'Aktiv', icon: CheckmarkCircle02Icon },
+                { value: 'archiv', label: 'Archiv', icon: Archive02Icon },
+              ]}
+              aria-label="Aktiv oder Archiv"
+            />
           </div>
           {alleGruppen.length > 0 && (
-            <select
+            <SelectFeld
               value={gruppeFilter}
               onChange={e => setGruppeFilter(e.target.value === '' ? '' : Number(e.target.value))}
-              className={`mt-2 w-full border rounded-lg px-3 py-1.5 text-xs dark:bg-slate-700 dark:text-slate-100 transition-colors ${
-                gruppeFilter !== ''
-                  ? 'border-blue-400 dark:border-blue-500 text-slate-800 dark:text-slate-100'
-                  : 'border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400'
-              }`}
+              aria-label="Gruppe"
+              className="mt-2 w-full"
             >
               <option value="">Alle Gruppen</option>
               {alleGruppen.map(g => (
@@ -1297,95 +1315,69 @@ export function ArtikelPage() {
                   {typFilter === '' ? `${GRUPPE_LABELS[g.typ]}: ` : ''}{g.name}
                 </option>
               ))}
-            </select>
+            </SelectFeld>
           )}
         </div>
 
-        {/* Liste */}
-        <div className="flex-1 overflow-y-auto min-h-0 px-6 pb-6">
-          <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden divide-y divide-slate-100 dark:divide-slate-700">
-          {isLoading ? (
-            <div className="p-8 text-center text-slate-400 dark:text-slate-500 text-sm">Lädt…</div>
-          ) : gefiltert.length === 0 ? (
-            <div className="p-8 text-center text-slate-400 dark:text-slate-500 text-sm">Keine Artikel gefunden.</div>
-          ) : (
-            gefiltert.map(a => (
-              <button
-                key={a.id}
-                onClick={() => setSelected(a)}
-                className={`w-full text-start px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors ${
-                  selected?.id === a.id ? 'bg-blue-50 dark:bg-blue-950/30 border-e-2 border-blue-500' : ''
-                }`}
-              >
-                <div className="flex items-center justify-between mb-0.5">
-                  <span className="font-medium text-sm text-slate-800 dark:text-slate-100">{a.bezeichnung}</span>
-                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{formatEuro(a.vk_brutto)}</span>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs text-slate-400 dark:text-slate-500">{artikelNrAnzeige(a)}</span>
-                  <span className={`text-xs px-1.5 py-0.5 rounded-full ${TYP_FARBEN[a.typ]}`}>
-                    {TYP_LABELS[a.typ]}
-                  </span>
-                  {a.differenzbesteuerung && (
-                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">§25a</span>
-                  )}
-                  {a.gruppe_obj && (
-                    <span className="text-xs text-slate-400 dark:text-slate-500">· {a.gruppe_obj.name}</span>
-                  )}
-                  {!a.aktiv && <span className="text-xs text-slate-400 dark:text-slate-500 italic">inaktiv</span>}
-                </div>
-              </button>
-            ))
-          )}
-          </div>
+        {/* Tabelle */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+          <DataTable<Artikel>
+            data={gefiltert}
+            columns={spalten}
+            getRowId={(a) => String(a.id)}
+            rowSizing="content"
+            autoHeight
+            height={320}
+            loading={isLoading}
+            defaultSort={{ key: 'bezeichnung', direction: 'asc' }}
+            onRowClick={(a) => { setSelected(a); setShowForm(false); setEditArtikel(undefined) }}
+            getRowClassName={(a) => cn(
+              selected?.id === a.id && !showForm && 'bg-muted hover:bg-muted',
+              !a.aktiv && 'opacity-60',
+            )}
+            emptyState={<p className="p-8 text-center text-sm text-muted-foreground">Keine Artikel gefunden.</p>}
+          />
         </div>
       </div>
 
-      {showForm && manuell && (
-        <div
-          className="w-1 shrink-0 bg-slate-200 dark:bg-slate-700 hover:bg-indigo-400 dark:hover:bg-indigo-500 cursor-col-resize transition-colors select-none"
-          onMouseDown={startSplitterDrag}
-        />
+      {/* Formular als eigene Karte rechts neben dem Seitenbereich */}
+      {showForm && (
+        <SeitenPanel breite={formularBreite}>
+          <div className="min-h-0 flex-1 overflow-auto">
+            <div className="flex items-center justify-between px-6 pt-6 pb-2">
+              <h3 className="text-2xl font-normal tracking-tight text-foreground">
+                {editArtikel ? 'Artikel bearbeiten' : 'Neuer Artikel'}
+              </h3>
+              <ShadcnButton onClick={closeForm} variant="ghost" size="icon" aria-label="Schließen">
+                <XIcon />
+              </ShadcnButton>
+            </div>
+            <div className="p-6 pt-4">
+              <ArtikelFormModal
+                key={editArtikel?.id ?? 'neu'}
+                initial={editArtikel}
+                onClose={closeForm}
+                onSuccess={closeForm}
+                onSaveArtikel={(neu) => setSelected(neu)}
+                inline
+              />
+            </div>
+          </div>
+        </SeitenPanel>
       )}
 
-      {/* Detail-Panel */}
-      {!showForm && (
-        <div className="flex-1 overflow-hidden">
-          {selected ? (
+      {/* Detail-Panel nur bei Auswahl, als eigene Karte rechts neben dem Seitenbereich */}
+      {!showForm && selected && (
+        <SeitenPanel breite={detailBreite} className="shrink-0">
+          <div className="min-h-0 flex-1 overflow-hidden">
             <ArtikelDetail
               key={selected.id}
               artikel={selected}
               onEdit={() => openEdit(selected)}
-            />
-          ) : (
-            <div className="h-full flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm">
-              Artikel auswählen
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Formular-Panel */}
-      {showForm && (
-        <div className="flex-1 border-l border-slate-200 dark:border-slate-700 overflow-y-auto">
-          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between shrink-0">
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100">
-              {editArtikel ? 'Artikel bearbeiten' : 'Neuer Artikel'}
-            </h3>
-            <button onClick={closeForm} className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl leading-none">×</button>
-          </div>
-          <div className="p-6">
-            <ArtikelFormModal
-              initial={editArtikel}
-              onClose={closeForm}
-              onSuccess={() => {
-                closeForm()
-                if (editArtikel) setSelected(prev => prev?.id === editArtikel.id ? null : prev)
-              }}
-              inline
+              onClose={() => setSelected(null)}
             />
           </div>
-        </div>
+        </SeitenPanel>
       )}
 
       {/* Gruppen-Modal */}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CHANGELOG, type ChangelogVersion, type EintragTyp } from '../../data/changelog'
 import { useUpdateCheck } from '../../hooks/useUpdateCheck'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { Button } from '@/components/button/components/button'
 
 const TYP_CFG: Record<EintragTyp, { label: string; cls: string }> = {
   neu:          { label: 'Neu',          cls: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300' },
@@ -61,9 +62,9 @@ export function InfoPage() {
       <div className="flex items-center gap-4">
         <img src="/logo.svg" alt="RechnungsFee" className="w-12 h-12 shrink-0" />
         <div>
-          <h1 className="text-2xl font-bold text-foreground">RechnungsFee</h1>
+          <h1 className="text-3xl font-medium tracking-tight text-foreground">RechnungsFee</h1>
           <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-sm text-slate-500 dark:text-slate-400">Version {__APP_VERSION__}</span>
+            <span className="text-sm text-foreground">Version {__APP_VERSION__}</span>
             <span className="text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300 px-2 py-0.5 rounded-full">Beta</span>
           </div>
         </div>
@@ -94,13 +95,13 @@ export function InfoPage() {
             </div>
           </div>
           {!downloading && (
-            <button
+            <Button
               type="button"
               onClick={installUpdate}
-              className="shrink-0 text-sm font-medium bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded-lg transition-colors"
+              className="shrink-0"
             >
               Jetzt installieren
-            </button>
+            </Button>
           )}
         </div>
       )}

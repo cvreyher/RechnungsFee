@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
-import { NavIcon } from '@/components/nav-main'
+import { NavIcon } from '@/components/nav-icon'
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -11,7 +11,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { openUrl } from '@/api/client'
-import { AKTIV_KLASSEN, istAktiv, type NavPunkt } from '@/lib/navigation'
+import { istAktiv, type NavPunkt } from '@/lib/navigation'
 
 export type ExternerLink = { label: string; icon: string; url: string }
 
@@ -33,7 +33,7 @@ export function NavSecondary({
         <SidebarMenu>
           {items.map((item) => (
             <SidebarMenuItem key={item.to}>
-              <SidebarMenuButton asChild size="sm" isActive={istAktiv(item.to, pathname)} className={AKTIV_KLASSEN}>
+              <SidebarMenuButton asChild size="sm" isActive={istAktiv(item.to, pathname)}>
                 <NavLink to={item.to} onClick={schliessen}>
                   <NavIcon name={item.icon} />
                   <span>{item.label}</span>
@@ -46,7 +46,7 @@ export function NavSecondary({
               <SidebarMenuButton size="sm" onClick={() => openUrl(link.url)}>
                 <NavIcon name={link.icon} />
                 <span>{link.label}</span>
-                <NavIcon name="open_in_new" className="ml-auto text-sidebar-foreground/50" />
+                <NavIcon name="open_in_new" className="ml-auto" />
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}

@@ -6,6 +6,7 @@ import {
   setzeProfilPasswort, setzeProfilStartEinstellungen,
 } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { Button } from '@/components/button/components/button'
 
 const inputCls = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
 
@@ -31,14 +32,14 @@ function NeustartHinweis({ profilName }: { profilName: string }) {
       <p className="text-sm font-medium text-green-800 dark:text-green-200">
         „{profilName}" ist bereit – RechnungsFee muss neu gestartet werden, damit der Wechsel wirksam wird.
       </p>
-      <button
+      <Button
         type="button"
+        size="lg"
         onClick={() => { setGestartet(true); neustart() }}
         disabled={gestartet}
-        className="px-4 py-2 text-sm font-medium bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded-lg transition-colors"
       >
         {gestartet ? 'Wird neu gestartet…' : 'Jetzt neu starten'}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -255,7 +256,7 @@ export function ProfilePage() {
   return (
     <div className={`p-6 max-w-2xl ${mxAuto} space-y-6`}>
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Profile</h1>
+        <h1 className="text-3xl font-medium tracking-tight text-foreground">Profile</h1>
         <p className="text-foreground mt-1 text-sm">
           Mehrere Firmen oder Tätigkeiten getrennt in derselben Installation führen – jedes Profil hat eine
           eigene Datenbank, eigene Belege und eigene Backups. Es findet keine automatische Zusammenrechnung
@@ -287,21 +288,24 @@ export function ProfilePage() {
                         autoFocus
                         className={inputCls}
                       />
-                      <button
+                      <Button
                         type="button"
+                        size="sm"
                         onClick={() => umbenennenSpeichern(p.name)}
                         disabled={umbenennenMut.isPending || !umbenennenWert.trim()}
-                        className="shrink-0 px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition-colors"
+                        className="shrink-0"
                       >
                         Speichern
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => setUmbenennenFuer(null)}
-                        className="shrink-0 px-3 py-1.5 text-xs border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                        className="shrink-0"
                       >
                         Abbrechen
-                      </button>
+                      </Button>
                     </div>
                   ) : (
                     <>
@@ -316,42 +320,48 @@ export function ProfilePage() {
                       </div>
                       <div className="flex items-center gap-2">
                         {!p.aktiv && (
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={() => aktivieren(p.name, p.passwort)}
                             disabled={aktivierenMut.isPending}
-                            className="px-3 py-1.5 text-xs border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950 disabled:opacity-50 transition-colors"
                           >
                             Aktivieren
-                          </button>
+                          </Button>
                         )}
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-sm"
                           onClick={() => umbenennenStarten(p.name)}
                           title="Umbenennen"
-                          className="px-2 py-1.5 text-xs border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                          aria-label="Umbenennen"
                         >
                           ✏️
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-sm"
                           onClick={() => passwortStarten(p.name)}
                           title={p.passwort ? 'Passwort ändern oder entfernen' : 'Passwort festlegen'}
                           aria-label={p.passwort ? 'Passwort ändern oder entfernen' : 'Passwort festlegen'}
-                          className="px-2 py-1.5 text-xs border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                         >
                           🔑
-                        </button>
+                        </Button>
                         {!p.aktiv && (
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="icon-sm"
                             onClick={() => archivieren(p.name)}
                             disabled={archivierenMut.isPending}
                             title="Archivieren (aus der Liste ausblenden, nichts wird gelöscht)"
-                            className="px-2 py-1.5 text-xs border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950 disabled:opacity-50 transition-colors"
+                            aria-label="Archivieren"
                           >
                             📥
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </>
@@ -371,14 +381,14 @@ export function ProfilePage() {
                       <input id={`aktivieren-pw-${p.name}`} type="password" value={aktivierenPw}
                         onChange={(e) => setAktivierenPw(e.target.value)} autoFocus autoComplete="current-password" className={inputCls} />
                     </div>
-                    <button type="submit" disabled={aktivierenMut.isPending || !aktivierenPw}
-                      className="shrink-0 px-3 py-2 text-xs font-medium bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition-colors">
+                    <Button type="submit" size="lg" disabled={aktivierenMut.isPending || !aktivierenPw}
+                      className="shrink-0">
                       Wechseln
-                    </button>
-                    <button type="button" onClick={() => { setAktivierenFuer(null); setFormFehler(null) }}
-                      className="shrink-0 px-3 py-2 text-xs border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                    </Button>
+                    <Button type="button" variant="outline" size="lg" onClick={() => { setAktivierenFuer(null); setFormFehler(null) }}
+                      className="shrink-0">
                       Abbrechen
-                    </button>
+                    </Button>
                   </form>
                   <FormFehler text={formFehler} />
                   </div>
@@ -415,20 +425,17 @@ export function ProfilePage() {
                     <PasswortHinweis />
                     <FormFehler text={formFehler} />
                     <div className="flex flex-wrap gap-2">
-                      <button type="submit" disabled={passwortMut.isPending || pwNeu.length < PW_MIN || pwNeu !== pwNeu2 || (p.passwort && !pwAlt)}
-                        className="px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition-colors">
+                      <Button type="submit" size="sm" disabled={passwortMut.isPending || pwNeu.length < PW_MIN || pwNeu !== pwNeu2 || (p.passwort && !pwAlt)}>
                         Speichern
-                      </button>
+                      </Button>
                       {p.passwort && (
-                        <button type="button" onClick={() => passwortSpeichern(p.name, true)} disabled={passwortMut.isPending || !pwAlt}
-                          className="px-3 py-1.5 text-xs border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-50 transition-colors">
+                        <Button type="button" variant="destructive" size="sm" onClick={() => passwortSpeichern(p.name, true)} disabled={passwortMut.isPending || !pwAlt}>
                           Passwort entfernen
-                        </button>
+                        </Button>
                       )}
-                      <button type="button" onClick={() => { setPasswortFuer(null); setFormFehler(null) }}
-                        className="px-3 py-1.5 text-xs border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                      <Button type="button" variant="outline" size="sm" onClick={() => { setPasswortFuer(null); setFormFehler(null) }}>
                         Abbrechen
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 )}
@@ -503,13 +510,13 @@ export function ProfilePage() {
               <PasswortPruefung pw={neuesPw} pw2={neuesPw2} />
               <PasswortHinweis />
               <FormFehler text={formFehler} />
-              <button
+              <Button
                 type="submit"
+                size="lg"
                 disabled={createMut.isPending || !neuerName.trim() || (!!neuesPw && (neuesPw.length < PW_MIN || neuesPw !== neuesPw2))}
-                className="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition-colors"
               >
                 Anlegen
-              </button>
+              </Button>
             </form>
           </div>
 
@@ -527,22 +534,25 @@ export function ProfilePage() {
                     <div className="flex items-center justify-between px-4 py-3">
                       <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{name}</span>
                       <div className="flex items-center gap-2">
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
                           onClick={() => wiederherstellenMut.mutate(name)}
                           disabled={wiederherstellenMut.isPending}
-                          className="px-3 py-1.5 text-xs border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950 disabled:opacity-50 transition-colors"
                         >
                           Wiederherstellen
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-sm"
                           onClick={() => loeschenStarten(name)}
                           title="Endgültig löschen"
-                          className="px-2 py-1.5 text-xs border border-red-200 dark:border-red-800 text-red-500 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950 transition-colors"
+                          aria-label="Endgültig löschen"
                         >
                           🗑
-                        </button>
+                        </Button>
                       </div>
                     </div>
 
@@ -570,21 +580,23 @@ export function ProfilePage() {
                           />
                         </div>
                         <div className="flex gap-2">
-                          <button
+                          <Button
                             type="button"
+                            variant="destructive"
+                            size="lg"
                             onClick={() => loeschenMut.mutate({ name, eingabe: loeschenEingabe })}
                             disabled={loeschenMut.isPending || loeschenEingabe !== name}
-                            className="px-4 py-2 text-sm font-medium bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg transition-colors"
                           >
                             Endgültig löschen
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="lg"
                             onClick={() => setLoeschenFuer(null)}
-                            className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                           >
                             Abbrechen
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     )}

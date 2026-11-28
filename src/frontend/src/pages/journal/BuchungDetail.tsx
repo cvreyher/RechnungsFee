@@ -4,6 +4,7 @@ import {
   stornoJournaleintrag, getUnternehmen, getJournalBelegUrl, getJournalAnhangUrl, journalBelege, openUrl, isTauri, type JournalEintrag,
 } from '../../api/client'
 import { InfoTooltip } from '../../components/InfoTooltip'
+import { Button } from '@/components/button/components/button'
 import { sendeUeberThunderbird, ThunderbirdNichtGefundenError } from '../../utils/thunderbirdVersand'
 
 function BelegnrKopieren({ belegnr }: { belegnr: string }) {
@@ -149,42 +150,42 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
         ) : (
           <div className="flex flex-wrap gap-2 mb-4">
             {onBearbeiten && !istStorno && !bereitsStorniert && (
-              <button
+              <Button
+                variant="outline"
                 onClick={() => { onClose(); onBearbeiten(e) }}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-blue-300 dark:border-blue-600 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950 text-blue-600 dark:text-blue-400"
                 title={istImKorrekturfenster(e.erstellt_am) ? 'Direktkorrektur – kein neuer Eintrag' : 'Erzeugt Storno + neue Buchung (GoBD)'}
               >
                 ✏️ Bearbeiten{!istImKorrekturfenster(e.erstellt_am) && <span className="text-xs opacity-60 ml-0.5">(Storno)</span>}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              variant="outline"
               onClick={() => oeffneBelegFenster(e.id, true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
             >
               🖨️ Drucken
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => oeffneBelegFenster(e.id, false)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
             >
               📄 PDF öffnen
-            </button>
+            </Button>
             {!istStorno && (
-              <button
+              <Button
+                variant="outline"
                 onClick={handleMail}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
               >
                 ✉️ Mail senden{!e.kunde_email ? ' …' : ''}
-              </button>
+              </Button>
             )}
             {kannStorniert && !zeigStornoEingabe && (
               <div className="flex items-center gap-1">
-                <button
+                <Button
+                  variant="destructive"
                   onClick={() => setZeigStornoEingabe(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-red-200 rounded-lg hover:bg-red-50 text-red-600"
                 >
                   ✕ Stornieren
-                </button>
+                </Button>
                 <InfoTooltip text="Journaleinträge sind nach GoBD §146 unveränderbar – löschen ist nicht erlaubt. Eine Stornierung erzeugt einen Gegeneintrag mit negativem Betrag. Beide Buchungen bleiben sichtbar und bilden gemeinsam die korrekte Buchungshistorie." side="bottom" />
               </div>
             )}
@@ -203,15 +204,16 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
               📎 {journalBelege(e).length === 1 ? 'Angehängter Beleg:' : 'Angehängte Belege:'}
             </span>
             {journalBelege(e).map((a) => (
-              <button
+              <Button
+                variant="link"
                 key={a.anhang_id || a.id}
                 type="button"
                 onClick={async () => openUrl(await getJournalAnhangUrl(e.id, a.anhang_id || undefined))}
-                className="text-blue-600 dark:text-blue-400 hover:underline truncate text-left"
+                className="h-auto min-w-0 justify-start p-0"
                 title="Angehängten Beleg ansehen"
               >
-                {a.original_name}
-              </button>
+                <span className="truncate">{a.original_name}</span>
+              </Button>
             ))}
           </div>
         )}
@@ -235,19 +237,18 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
               autoFocus
               onKeyDown={(ev) => ev.key === 'Enter' && handleMail()}
             />
-            <button
+            <Button
               onClick={handleMail}
               disabled={!mailAdresse.trim()}
-              className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
             >
               Öffnen
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => { setZeigMailEingabe(false); setMailAdresse('') }}
-              className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
             >
               Abbrechen
-            </button>
+            </Button>
           </div>
         )}
 
@@ -262,19 +263,20 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
               className="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
               autoFocus
             />
-            <button
+            <Button
+              variant="destructive"
               onClick={() => stornoMutation.mutate()}
-              disabled={!stornoGrund.trim() || stornoMutation.isPending}
-              className="px-3 py-1.5 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700 disabled:opacity-50"
+              disabled={!stornoGrund.trim()}
+              loading={stornoMutation.isPending}
             >
-              {stornoMutation.isPending ? '…' : 'Bestätigen'}
-            </button>
-            <button
+              Bestätigen
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => { setZeigStornoEingabe(false); setStornoGrund('') }}
-              className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
             >
               Abbrechen
-            </button>
+            </Button>
           </div>
         )}
         {stornoMutation.isError && (
@@ -319,13 +321,15 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Kunde</p>
                 <p className="font-medium text-slate-800 dark:text-slate-100">{e.kunde_name}</p>
                 {e.kunde_email ? (
-                  <button
+                  <Button
+                    variant="link"
+                    size="xs"
                     type="button"
                     onClick={() => openUrl(`mailto:${e.kunde_email}`)}
-                    className="text-blue-600 dark:text-blue-400 hover:underline text-xs break-all text-left"
+                    className="h-auto px-0 break-all whitespace-normal text-left"
                   >
                     {e.kunde_email}
-                  </button>
+                  </Button>
                 ) : (
                   <p className="text-xs text-slate-400 dark:text-slate-500 italic">Keine E-Mail hinterlegt</p>
                 )}

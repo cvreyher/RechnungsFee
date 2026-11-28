@@ -16,6 +16,8 @@ import {
   type ArtikelSuche, type Rechnung,
 } from '../../api/client'
 import { ArtikelAutocomplete } from '../../components/ArtikelAutocomplete'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Konstanten & Hilfsfunktionen
@@ -182,7 +184,7 @@ function PositionenTabelle({
                   type="text" placeholder="0,00" className={`${cellInput} text-right`} />
               </td>
               <td className="px-2 py-1.5">
-                <select value={pos.ust_satz} onChange={e => update(i, 'ust_satz', e.target.value)}
+                <SelectFeld value={pos.ust_satz} onChange={e => update(i, 'ust_satz', e.target.value)}
                   disabled={sperreUstAufNull}
                   className={`${cellInput} text-right disabled:text-slate-400 dark:disabled:text-slate-500 disabled:cursor-not-allowed`}>
                   {sperreUstAufNull ? (
@@ -192,12 +194,12 @@ function PositionenTabelle({
                       <option key={u.satz} value={u.satz}>{u.satz} %</option>
                     ))
                   )}
-                </select>
+                </SelectFeld>
               </td>
               <td className="px-2 py-1.5 text-center">
                 {positionen.length > 1 && (
-                  <button type="button" onClick={() => onChange(positionen.filter((_, idx) => idx !== i))}
-                    className="text-slate-300 hover:text-red-500 text-base leading-none">×</button>
+                  <Button type="button" variant="ghost-muted" size="icon-xs" aria-label="Position entfernen" onClick={() => onChange(positionen.filter((_, idx) => idx !== i))}
+                    className="hover:text-destructive">×</Button>
                 )}
               </td>
             </tr>
@@ -396,11 +398,11 @@ function VorlageFormular({
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Intervall *</label>
-          <select value={intervall} onChange={e => setIntervall(e.target.value as 'monatlich' | 'quartalsweise' | 'jaehrlich')} className={selectCls}>
+          <SelectFeld value={intervall} onChange={e => setIntervall(e.target.value as 'monatlich' | 'quartalsweise' | 'jaehrlich')} className={selectCls}>
             <option value="monatlich">Monatlich</option>
             <option value="quartalsweise">Quartalsweise</option>
             <option value="jaehrlich">Jährlich</option>
-          </select>
+          </SelectFeld>
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Erster / nächster Entwurf *</label>
@@ -415,14 +417,14 @@ function VorlageFormular({
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Kunde</label>
-          <select value={kundeId} onChange={e => setKundeId(e.target.value)} className={selectCls}>
+          <SelectFeld value={kundeId} onChange={e => setKundeId(e.target.value)} className={selectCls}>
             <option value="">— Kein Kunde —</option>
             {kunden?.map(k => (
               <option key={k.id} value={k.id}>
                 {k.firmenname || [k.vorname, k.nachname].filter(Boolean).join(' ')}
               </option>
             ))}
-          </select>
+          </SelectFeld>
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Zahlungsziel (Tage)</label>
@@ -450,14 +452,14 @@ function VorlageFormular({
       {auftraegeAktiv && (
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Auftrag verknüpfen</label>
-          <select value={auftragId} onChange={e => setAuftragId(e.target.value)} className={selectCls}>
+          <SelectFeld value={auftragId} onChange={e => setAuftragId(e.target.value)} className={selectCls}>
             <option value="">— Kein Auftrag —</option>
             {auftraege.map(a => (
               <option key={a.id} value={a.id}>
                 {a.rechnungsnummer} · {a.kunde_name ?? ''}
               </option>
             ))}
-          </select>
+          </SelectFeld>
           {auftragId && (
             <p className="text-xs text-teal-600 dark:text-teal-400 mt-1">
               Der Auftrag wird auf „Laufend" gesetzt, solange diese Vorlage aktiv ist.
@@ -475,11 +477,11 @@ function VorlageFormular({
             <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2">
               <span className="text-slate-400 dark:text-slate-500 text-lg">📄</span>
               <span className="text-sm text-slate-700 dark:text-slate-200 flex-1 truncate">{initial.beleg_name}</span>
-              <button type="button" onClick={onVertragDelete}
+              <Button type="button" variant="ghost" size="xs" onClick={onVertragDelete}
                 disabled={isVertragUploading}
-                className="text-xs text-red-500 hover:text-red-700 dark:text-red-400 disabled:opacity-50 shrink-0">
+                className="text-destructive shrink-0">
                 Entfernen
-              </button>
+              </Button>
             </div>
           ) : (
             <label className={`flex items-center gap-3 cursor-pointer rounded-lg border border-dashed border-slate-300 dark:border-slate-600 px-4 py-3 hover:border-blue-400 dark:hover:border-blue-600 transition-colors${isVertragUploading ? ' opacity-50 pointer-events-none' : ''}`}>
@@ -506,18 +508,16 @@ function VorlageFormular({
           <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Positionen</label>
           <div className="flex items-center gap-3">
             {!istKleinunternehmer && (
-              <button type="button"
+              <Button type="button" variant="link" size="xs"
                 onClick={() => setEingabeModus(eingabeModus === 'netto' ? 'brutto' : 'netto')}
-                className="text-xs text-blue-600 hover:text-blue-700 underline"
                 title={eingabeModus === 'netto' ? 'mit MwSt' : 'ohne MwSt'}>
                 {eingabeModus === 'netto' ? 'Brutto eingeben' : 'Netto eingeben'}
-              </button>
+              </Button>
             )}
-            <button type="button"
-              onClick={() => setPositionen(prev => [...prev, leerPosition(defaultSatz)])}
-              className="text-xs text-blue-600 hover:text-blue-700 font-medium">
+            <Button type="button" variant="ghost" size="xs"
+              onClick={() => setPositionen(prev => [...prev, leerPosition(defaultSatz)])}>
               + Position hinzufügen
-            </button>
+            </Button>
           </div>
         </div>
         <PositionenTabelle
@@ -546,14 +546,13 @@ function VorlageFormular({
       {fehler && <p className="text-sm text-red-600">{fehler}</p>}
 
       <div className="flex gap-2">
-        <button type="button" onClick={onAbbrechen}
-          className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-300 transition-colors">
+        <Button type="button" variant="outline" size="lg" onClick={onAbbrechen}>
           Abbrechen
-        </button>
-        <button type="button" onClick={handleSpeichern} disabled={isSaving}
-          className="flex-1 px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors">
-          {isSaving ? 'Speichern…' : initial ? '✓ Speichern' : '✓ Vorlage erstellen'}
-        </button>
+        </Button>
+        <Button type="button" size="lg" onClick={handleSpeichern} loading={isSaving}
+          className="flex-1">
+          {initial ? '✓ Speichern' : '✓ Vorlage erstellen'}
+        </Button>
       </div>
     </form>
   )
@@ -647,15 +646,14 @@ function VorlageKarte({
       )}
 
       <div className="flex gap-2 pt-1">
-        <button onClick={e => { e.stopPropagation(); onEntwurfJetzt() }}
+        <Button variant="outline" size="sm" onClick={e => { e.stopPropagation(); onEntwurfJetzt() }}
           disabled={vorlage.beendet}
-          className="flex-1 px-3 py-1.5 text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          className="flex-1">
           RE-Entwurf jetzt erstellen
-        </button>
-        <button onClick={e => { e.stopPropagation(); onPreisSync() }} title="Artikel-Preise auf aktuellen Stand bringen"
-          className="px-3 py-1.5 text-xs font-medium bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors">
+        </Button>
+        <Button variant="outline" size="sm" onClick={e => { e.stopPropagation(); onPreisSync() }} title="Artikel-Preise auf aktuellen Stand bringen">
           Preise sync
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -701,29 +699,27 @@ function VorlageDetail({
           <p className="font-semibold text-slate-800 dark:text-slate-100 truncate max-w-[200px]">{vorlage.bezeichnung}</p>
           <p className="text-xs text-slate-400 dark:text-slate-500">{INTERVALL_LABEL[vorlage.intervall]} · {vorlage.kunde_name ?? 'Kein Kunde'}</p>
         </div>
-        <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl shrink-0">×</button>
+        <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Schließen" className="text-xl shrink-0">×</Button>
       </div>
 
       <div className="p-5 space-y-4 flex-1 overflow-y-auto">
         {/* Schnellaktionen */}
         <div className="flex gap-2 flex-wrap">
           {!vorlage.beendet && (
-            <button onClick={onBearbeiten}
-              className="px-3 py-1.5 text-xs border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+            <Button variant="outline" size="sm" onClick={onBearbeiten}>
               ✏️ Bearbeiten
-            </button>
+            </Button>
           )}
           {!vorlage.beendet && (
-            <button onClick={onBeenden}
-              className="px-3 py-1.5 text-xs border border-amber-300 dark:border-amber-700 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-700 dark:text-amber-400 transition-colors">
+            <Button variant="outline" size="sm" onClick={onBeenden}
+              className="text-amber-700 dark:text-amber-400">
               ⏹ Beenden
-            </button>
+            </Button>
           )}
           {kannLoeschen && (
-            <button onClick={onLoeschen}
-              className="px-3 py-1.5 text-xs border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 dark:text-red-400 transition-colors">
+            <Button variant="destructive" size="sm" onClick={onLoeschen}>
               Löschen
-            </button>
+            </Button>
           )}
         </div>
 
@@ -965,32 +961,33 @@ export function WiederkehrendePage() {
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
           <div className="flex items-center justify-between gap-3 mb-3">
-            <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">Wiederkehrende Rechnungen</h1>
-            <button
+            <h1 className="text-3xl font-medium tracking-tight text-foreground">Wiederkehrende Rechnungen</h1>
+            <Button
+              size="lg"
               onClick={() => { setFormModus('neu'); setSelId(null) }}
-              className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors shrink-0">
+              className="shrink-0">
               + Neue Vorlage
-            </button>
+            </Button>
           </div>
           <div className="flex flex-wrap gap-2">
             <input type="search" data-search-input placeholder="Bezeichnung oder Kunde suchen…"
               value={suche} onChange={e => setSuche(e.target.value)}
               className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 flex-1 min-w-[140px]"
             />
-            <select value={intervallFilter} onChange={e => setIntervallFilter(e.target.value)}
+            <SelectFeld value={intervallFilter} onChange={e => setIntervallFilter(e.target.value)}
               className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 bg-white dark:bg-slate-700">
               <option value="">Alle Intervalle</option>
               <option value="monatlich">Monatlich</option>
               <option value="quartalsweise">Quartalsweise</option>
               <option value="jaehrlich">Jährlich</option>
-            </select>
-            <select value={aktivFilter} onChange={e => setAktivFilter(e.target.value)}
+            </SelectFeld>
+            <SelectFeld value={aktivFilter} onChange={e => setAktivFilter(e.target.value)}
               className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 bg-white dark:bg-slate-700">
               <option value="">Aktiv &amp; Pausiert</option>
               <option value="aktiv">Nur aktive</option>
               <option value="pausiert">Nur pausierte</option>
               <option value="beendet">Beendete</option>
-            </select>
+            </SelectFeld>
           </div>
         </div>
 
@@ -1018,7 +1015,7 @@ export function WiederkehrendePage() {
                   </div>
                 )}
               </div>
-              <button onClick={() => setLetzterEntwurf(null)} className="text-green-400 hover:text-green-600 text-lg leading-none">×</button>
+              <Button variant="ghost-muted" size="icon-xs" onClick={() => setLetzterEntwurf(null)} aria-label="Schließen" className="text-lg">×</Button>
             </div>
           )}
 
@@ -1063,8 +1060,8 @@ export function WiederkehrendePage() {
             <h3 className="font-semibold text-slate-800 dark:text-slate-100">
               {formModus === 'neu' ? 'Neue Vorlage' : 'Vorlage bearbeiten'}
             </h3>
-            <button onClick={() => setFormModus(null)}
-              className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-xl">×</button>
+            <Button variant="ghost-muted" size="icon-sm" onClick={() => setFormModus(null)} aria-label="Schließen"
+              className="text-xl">×</Button>
           </div>
           <div className="p-6">
             <VorlageFormular

@@ -52,6 +52,8 @@ import { BankImportPage } from './pages/bank-import/BankImportPage'
 import { DatensmigrationsPage } from './pages/datenmigration/DatensmigrationsPage'
 import { AnsichtPage } from './pages/einstellungen/AnsichtPage'
 import { AnsichtContext, useAnsichtState } from './hooks/useAnsicht'
+import { Button } from '@/components/button/components/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/dialog/components/dialog'
 
 function AppRoutes() {
   const qc = useQueryClient()
@@ -283,21 +285,24 @@ export default function App() {
       <AnsichtProvider>
       <AppRoutes />
       {zeigSchliessen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6 w-96 space-y-4">
+        <Dialog open onOpenChange={(open) => { if (!open) abbrechen() }}>
+          <DialogContent className="sm:max-w-96 p-6 gap-0 block space-y-4" showCloseButton={false}
+            aria-describedby={undefined}
+            onInteractOutside={(e) => e.preventDefault()}
+            onEscapeKeyDown={(e) => { if (phase === 'backup-laeuft') e.preventDefault() }}>
 
             {phase === 'backup-laeuft' && (
               <>
-                <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">Backup wird erstellt…</h2>
+                <DialogTitle>Backup wird erstellt…</DialogTitle>
                 <p className="text-sm text-slate-500 dark:text-slate-400">Bitte warten – Daten werden gesichert.</p>
               </>
             )}
 
             {phase === 'backup-ok' && (
               <>
-                <h2 className="text-base font-semibold text-emerald-700 dark:text-emerald-400">
+                <DialogTitle className="text-emerald-700 dark:text-emerald-400">
                   {externKonfiguriert ? 'Lokales & externes Backup erstellt' : 'Lokales Backup erstellt'}
-                </h2>
+                </DialogTitle>
                 {externKonfiguriert ? (
                   <p className="text-sm text-slate-500 dark:text-slate-400">
                     Daten wurden lokal und verschlüsselt auf dem externen Ziel gesichert.
@@ -320,21 +325,19 @@ export default function App() {
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <button onClick={abbrechen}
-                    className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+                  <Button variant="outline" size="lg" onClick={abbrechen}>
                     Abbrechen
-                  </button>
-                  <button onClick={schliessenOhneBackup}
-                    className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
+                  </Button>
+                  <Button size="lg" onClick={schliessenOhneBackup}>
                     App beenden
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
 
             {phase === 'extern-fehler' && (
               <>
-                <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">Externes Backup fehlgeschlagen</h2>
+                <DialogTitle>Externes Backup fehlgeschlagen</DialogTitle>
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   Das lokale Backup wurde erstellt. Das externe Backup konnte nicht gespeichert werden:
                 </p>
@@ -345,26 +348,23 @@ export default function App() {
                   Laufwerk anstecken oder NAS starten und dann erneut versuchen.
                 </p>
                 <div className="flex gap-2 justify-between">
-                  <button onClick={abbrechen}
-                    className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+                  <Button variant="outline" size="lg" onClick={abbrechen}>
                     Abbrechen
-                  </button>
+                  </Button>
                   <div className="flex gap-2">
-                    <button onClick={schliessenOhneBackup}
-                      className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+                    <Button variant="outline" size="lg" onClick={schliessenOhneBackup}>
                       Trotzdem beenden
-                    </button>
-                    <button onClick={führeBackupUndSchliesseDurch}
-                      className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                    </Button>
+                    <Button size="lg" onClick={führeBackupUndSchliesseDurch}>
                       Erneut versuchen
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </>
             )}
 
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
       </AnsichtProvider>
     </BrowserRouter>

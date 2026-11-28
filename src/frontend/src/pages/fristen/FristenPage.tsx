@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { getFristen, type FristenResponse } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { SelectFeld } from '@/components/SelectFeld'
 
 const TYP_STYLE: Record<string, string> = {
   UStVA:     'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
@@ -60,7 +61,7 @@ export function FristenPage() {
     <div className={`p-6 max-w-3xl ${mxAuto}`}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Steuer-Fristenliste</h1>
+          <h1 className="text-3xl font-medium tracking-tight text-foreground">Steuer-Fristenliste</h1>
           {data?.bundesland_name && (
             <p className="text-sm text-foreground mt-0.5">
               Bundesland: {data.bundesland_name}
@@ -68,7 +69,7 @@ export function FristenPage() {
             </p>
           )}
         </div>
-        <select
+        <SelectFeld
           value={monate}
           onChange={e => setMonate(Number(e.target.value))}
           className="rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm bg-white dark:bg-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -76,7 +77,7 @@ export function FristenPage() {
           {MONATE_OPTIONS.map(o => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
-        </select>
+        </SelectFeld>
       </div>
 
       {!data?.konfiguriert && !isLoading && (

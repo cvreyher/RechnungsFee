@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from '@/components/button/components/button'
 
 interface Props {
   onClose: () => void
@@ -19,14 +20,16 @@ export function ThunderbirdInstallHinweis({ onClose, details }: Props) {
         <p className="text-xs font-semibold text-orange-700 dark:text-orange-300">
           ✉️ Thunderbird wurde nicht gefunden
         </p>
-        <button
+        <Button
+          variant="ghost"
+          size="icon-xs"
           type="button"
           onClick={onClose}
-          className="text-orange-400 hover:text-orange-600 dark:hover:text-orange-200 text-sm leading-none shrink-0"
+          className="shrink-0"
           aria-label="Schließen"
         >
           ✕
-        </button>
+        </Button>
       </div>
       <p className="text-xs text-orange-600 dark:text-orange-400">
         Der Thunderbird-Versand ist aktiviert (Einstellungen → Unternehmen → E-Mail), aber RechnungsFee konnte Thunderbird auf diesem Rechner nicht starten. Geprüft wurden der normale Programmpfad sowie Snap- und Flatpak-Installationen.
@@ -42,13 +45,15 @@ export function ThunderbirdInstallHinweis({ onClose, details }: Props) {
 
       {details && details.length > 0 && (
         <div className="pt-1">
-          <button
+          <Button
+            variant="link"
+            size="xs"
             type="button"
             onClick={() => setZeigDetails(z => !z)}
-            className="text-xs text-orange-700 dark:text-orange-300 underline hover:no-underline"
+            className="h-auto px-0"
           >
             {zeigDetails ? 'Technische Details ausblenden' : 'Technische Details anzeigen'}
-          </button>
+          </Button>
           {zeigDetails && (
             <div className="mt-1.5 bg-white dark:bg-slate-900 border border-orange-200 dark:border-orange-800 rounded-lg p-2 space-y-1">
               {details.map((d, i) => (

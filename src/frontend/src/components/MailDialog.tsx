@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { sendeMailMitAnhang, type Rechnung, type Unternehmen, type MailSendenRequest } from '../api/client'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
+import { Button } from '@/components/button/components/button'
 
 type DokumentTyp = 'Rechnung' | 'Angebot' | 'Proforma' | 'Auftrag' | 'Lieferschein'
 
@@ -102,14 +104,14 @@ export function MailDialog({ dokument, dokumentTyp, unternehmen, onClose }: Prop
   const inputCls = 'w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-slate-700 dark:text-slate-100'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-2xl flex flex-col gap-4 p-6 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-2xl flex flex-col gap-4 p-6 max-h-[90vh] overflow-y-auto"
+        aria-describedby={undefined} onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader className="pr-8">
+          <DialogTitle>
             ✉️ {dokumentTyp} per Mail senden
-          </h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-lg leading-none">✕</button>
-        </div>
+          </DialogTitle>
+        </DialogHeader>
 
         {gesendet ? (
           <div className="flex flex-col items-start gap-2 text-green-600 dark:text-green-400 text-sm font-medium py-4">
@@ -155,16 +157,16 @@ export function MailDialog({ dokument, dokumentTyp, unternehmen, onClose }: Prop
             )}
 
             <div className="flex gap-2 justify-end pt-1">
-              <button onClick={onClose} className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+              <Button variant="outline" size="lg" onClick={onClose}>
                 Abbrechen
-              </button>
-              <button onClick={senden} disabled={!an.trim() || sendet} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">
-                {sendet ? 'Wird gesendet…' : '✉️ Senden'}
-              </button>
+              </Button>
+              <Button size="lg" onClick={senden} disabled={!an.trim()} loading={sendet}>
+                ✉️ Senden
+              </Button>
             </div>
           </>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

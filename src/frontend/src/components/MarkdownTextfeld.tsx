@@ -1,4 +1,5 @@
 import { useRef, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { Button } from '@/components/button/components/button'
 
 /**
  * Issue #583: Textfeld mit Formatierleiste statt reinem Markdown-Hinweis.
@@ -14,8 +15,6 @@ type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChan
   /** Vorschau unter dem Feld (fett, kursiv, Zeilenumbrüche) */
   vorschau?: boolean
 }
-
-const KNOPF = 'min-w-7 h-7 px-1.5 text-xs rounded border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500'
 
 export default function MarkdownTextfeld({ value, onChange, links = false, vorschau = false, onKeyDown, ...rest }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -73,13 +72,13 @@ export default function MarkdownTextfeld({ value, onChange, links = false, vorsc
   return (
     <div>
       <div role="toolbar" aria-label="Formatierung" className="flex items-center gap-1 mb-1">
-        <button type="button" className={`${KNOPF} font-bold`} title="Fett (Strg+B)" aria-label="Fett"
-          onMouseDown={e => e.preventDefault()} onClick={() => umschliessen('**', 'fett')}>F</button>
-        <button type="button" className={`${KNOPF} italic font-serif`} title="Kursiv (Strg+I)" aria-label="Kursiv"
-          onMouseDown={e => e.preventDefault()} onClick={() => umschliessen('*', 'kursiv')}>K</button>
+        <Button variant="outline" size="icon-sm" type="button" className="font-bold" title="Fett (Strg+B)" aria-label="Fett"
+          onMouseDown={e => e.preventDefault()} onClick={() => umschliessen('**', 'fett')}>F</Button>
+        <Button variant="outline" size="icon-sm" type="button" className="italic font-serif" title="Kursiv (Strg+I)" aria-label="Kursiv"
+          onMouseDown={e => e.preventDefault()} onClick={() => umschliessen('*', 'kursiv')}>K</Button>
         {links && (
-          <button type="button" className={KNOPF} title="Link (Strg+K)" aria-label="Link"
-            onMouseDown={e => e.preventDefault()} onClick={link}>🔗</button>
+          <Button variant="outline" size="icon-sm" type="button" title="Link (Strg+K)" aria-label="Link"
+            onMouseDown={e => e.preventDefault()} onClick={link}>🔗</Button>
         )}
         <span className="ml-1 text-[11px] text-slate-400 dark:text-slate-500">Text markieren, dann Knopf oder Strg+B / Strg+I · Zeilenumbruch mit Enter</span>
       </div>

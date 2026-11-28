@@ -7,6 +7,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { abschlagAusDokument, type Rechnung } from '../api/client'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/dialog/components/dialog'
+import { Button } from '@/components/button/components/button'
 
 function euro(wert: number | string) {
   const n = typeof wert === 'number' ? wert : parseFloat(wert) || 0
@@ -81,17 +83,15 @@ function AbschlagDialog({ dokument, onClose }: { dokument: Rechnung; onClose: ()
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="abschlag-titel"
-        className="w-full max-w-sm bg-white dark:bg-slate-800 rounded-xl shadow-xl p-5 space-y-4"
-        onClick={e => e.stopPropagation()}>
-        <h2 id="abschlag-titel" className="font-semibold text-slate-800 dark:text-slate-100">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-sm p-5 gap-0 block space-y-4" showCloseButton={false}>
+        <DialogTitle>
           Abschlagsrechnung erstellen
-        </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        </DialogTitle>
+        <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
           {dokument.dokument_typ} {dokument.rechnungsnummer ?? ''}: {euro(gesamt)}
           {abgerechnet > 0 && <> · bereits abgerechnet {euro(abgerechnet)} · offen {euro(rest)}</>}
-        </p>
+        </DialogDescription>
 
         <div className="flex gap-4 text-sm text-slate-700 dark:text-slate-200">
           <label className="flex items-center gap-1.5">
@@ -125,17 +125,15 @@ function AbschlagDialog({ dokument, onClose }: { dokument: Rechnung; onClose: ()
         {fehler && <p className="text-sm text-red-600 dark:text-red-400">{fehler}</p>}
 
         <div className="flex justify-end gap-2">
-          <button onClick={onClose}
-            className="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+          <Button variant="outline" onClick={onClose}>
             Abbrechen
-          </button>
-          <button onClick={erstellen} disabled={ungueltig || laedt}
-            className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">
-            {laedt ? 'Erstelle…' : 'Erstellen'}
-          </button>
+          </Button>
+          <Button onClick={erstellen} disabled={ungueltig} loading={laedt}>
+            Erstellen
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -161,10 +159,10 @@ export function AbschlagListe({ dokument }: { dokument: Rechnung }) {
       <ul className="space-y-1">
         {abschlaege.map(a => (
           <li key={a.id} className="flex items-center justify-between gap-3">
-            <button onClick={() => navigate(`/abschlagsrechnungen?id=${a.id}`)}
-              className={`text-blue-600 hover:underline font-medium ${a.storniert ? 'line-through opacity-60' : ''}`}>
+            <Button variant="link" onClick={() => navigate(`/abschlagsrechnungen?id=${a.id}`)}
+              className={`h-auto p-0 ${a.storniert ? 'line-through opacity-60' : ''}`}>
               {a.rechnungsnummer ?? `Entwurf #${a.id}`}
-            </button>
+            </Button>
             <span className="text-slate-500 dark:text-slate-400 text-xs">{datum(a.datum)} · {status(a)}</span>
             <span className="tabular-nums text-slate-700 dark:text-slate-200">{euro(a.brutto_gesamt)}</span>
           </li>

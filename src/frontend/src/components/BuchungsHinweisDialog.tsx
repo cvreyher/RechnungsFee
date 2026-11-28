@@ -2,6 +2,9 @@
 // React-Modal statt window.alert(): native Dialoge erscheinen in Tauri/WebView nicht
 // zuverlaessig (vgl. Issue #156, #158). Reiner Hinweis, die Buchung ist bereits gespeichert.
 
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/dialog/components/dialog'
+import { Button } from '@/components/button/components/button'
+
 interface Props {
   text: string
   onClose: () => void
@@ -9,22 +12,22 @@ interface Props {
 
 export function BuchungsHinweisDialog({ text, onClose }: Props) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="karte bg-card text-card-foreground rounded-xl shadow-xl border border-border w-full max-w-md mx-4 p-6">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="karte sm:max-w-md p-6 gap-0 block" showCloseButton={false}
+        onInteractOutside={(e) => e.preventDefault()}>
         <div className="flex items-start gap-3 mb-4">
           <span className="text-2xl shrink-0">⚠️</span>
           <div>
-            <p className="font-semibold text-slate-800 dark:text-slate-100 mb-1">Buchung gespeichert – bitte prüfen</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300">{text}</p>
+            <DialogTitle className="mb-1">Buchung gespeichert – bitte prüfen</DialogTitle>
+            <DialogDescription className="text-sm text-slate-600 dark:text-slate-300">{text}</DialogDescription>
           </div>
         </div>
         <div className="flex justify-end">
-          <button onClick={onClose} autoFocus
-            className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-medium">
+          <Button size="lg" onClick={onClose} autoFocus>
             OK
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

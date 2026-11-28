@@ -1,7 +1,7 @@
 import type { ComponentProps, FormEventHandler, ReactNode } from 'react'
 import { Button } from '@/components/button/components/button'
 import { FieldGroup } from '@/components/ui/field'
-import { SelectContent } from '@/components/ui/select'
+import { SelectContent } from '@/components/select/components/select'
 
 type Props = {
   onSubmit: FormEventHandler<HTMLFormElement>

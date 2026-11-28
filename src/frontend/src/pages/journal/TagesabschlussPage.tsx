@@ -10,6 +10,8 @@ import { TagesabschlussDialog } from './TagesabschlussDialog'
 import { InfoTooltip } from '../../components/InfoTooltip'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen
@@ -141,13 +143,15 @@ function SignaturBlock({ abschluss }: { abschluss: Tagesabschluss }) {
           Integritätsprüfung (SHA-256)
           <InfoTooltip text="Jeder Eintrag wird mit einem SHA-256-Hash digital signiert. Damit kann bei einer Betriebsprüfung bewiesen werden, dass keine nachträglichen Änderungen vorgenommen wurden (GoBD-Konformität nach §146 AO)." />
         </span>
-        <button
+        <Button
+          variant="outline"
+          size="xs"
           onClick={pruefen}
           disabled={laden}
-          className="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 disabled:opacity-50 transition-colors shrink-0 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 dark:border-slate-600"
+          className="shrink-0"
         >
           {laden ? 'Prüfe…' : ergebnis ? 'Erneut prüfen' : 'Prüfen'}
-        </button>
+        </Button>
       </div>
 
       {hash ? (
@@ -410,22 +414,22 @@ export function TagesabschlussPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+          <h1 className="text-3xl font-medium tracking-tight text-foreground flex items-center gap-2">
             Tagesabschlüsse
             <InfoTooltip text="Der Tagesabschluss dokumentiert den Kassenstand am Tagesende. Er ist nach §146 AO und den GoBD für jeden Tag vorgeschrieben, an dem Bargeschäfte stattfanden, und nach dem Erstellen unveränderlich. Bei einer Betriebsprüfung dient er als lückenloser Nachweis." side="bottom" />
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-sm text-foreground mt-0.5">
             {abschluesse.length > 0
               ? `${abschluesse.length} Abschlüsse gespeichert`
               : 'Noch keine Abschlüsse vorhanden'}
           </p>
         </div>
-        <button
+        <Button
+          size="lg"
           onClick={() => setDialogOffen(true)}
-          className="bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
         >
           + Heute abschließen
-        </button>
+        </Button>
       </div>
 
       {/* Export-Leiste */}
@@ -433,7 +437,7 @@ export function TagesabschlussPage() {
         <div className="mb-5 flex flex-wrap items-center gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">PDF-Export:</span>
 
-          <select
+          <SelectFeld
             value={exportZeitraum}
             onChange={(e) => setExportZeitraum(e.target.value as 'monat' | 'jahr' | 'alle')}
             className="text-sm border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-slate-700 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
@@ -441,7 +445,7 @@ export function TagesabschlussPage() {
             <option value="monat">Monat</option>
             <option value="jahr">Jahr</option>
             <option value="alle">Alle</option>
-          </select>
+          </SelectFeld>
 
           {exportZeitraum === 'monat' && (
             <input

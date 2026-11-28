@@ -4,6 +4,10 @@ import { berechneZM, downloadZmCsv, getUnternehmen, type ZMErgebnis } from '../.
 import { ExportButtons } from '../../components/ExportButtons'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { Calendar03Icon, CalendarRangeIcon } from '@hugeicons/core-free-icons'
+import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
 
 const MONATE = ['', 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
   'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
@@ -54,7 +58,7 @@ export function ZMPage() {
   if (unt?.ist_kleinunternehmer) {
     return (
       <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
-        <h1 className="text-2xl font-bold text-foreground mb-4">Zusammenfassende Meldung (ZM)</h1>
+        <h1 className="text-3xl font-medium tracking-tight text-foreground mb-4">Zusammenfassende Meldung (ZM)</h1>
         <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-6 text-sm text-slate-600 dark:text-slate-300">
           Als Kleinunternehmer nach §19 UStG bist du von der Zusammenfassenden Meldung befreit.
         </div>
@@ -64,7 +68,7 @@ export function ZMPage() {
 
   return (
     <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-2xl font-bold text-foreground mb-1">Zusammenfassende Meldung (ZM)</h1>
+      <h1 className="text-3xl font-medium tracking-tight text-foreground mb-1">Zusammenfassende Meldung (ZM)</h1>
       <p className="text-sm text-foreground mb-6">
         §18a UStG – Meldepflicht für innergemeinschaftliche Lieferungen und Dienstleistungen.
         Einzureichen beim <a href="https://www.bzst.de" target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">BZSt</a> (über ELSTER).
@@ -75,43 +79,43 @@ export function ZMPage() {
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Typ</label>
-            <div className="flex rounded-lg border border-slate-200 dark:border-slate-600 overflow-hidden">
-              {(['quartal', 'monat'] as const).map(m => (
-                <button key={m} type="button" onClick={() => setModus(m)}
-                  className={`px-3 py-1.5 text-sm font-medium transition-colors ${modus === m ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
-                  {m === 'quartal' ? 'Quartal' : 'Monat'}
-                </button>
-              ))}
-            </div>
+            <SegmentTabs
+              value={modus}
+              onChange={setModus}
+              aria-label="Typ"
+              tabs={[
+                { value: 'quartal', label: 'Quartal', icon: CalendarRangeIcon },
+                { value: 'monat', label: 'Monat', icon: Calendar03Icon },
+              ]}
+            />
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Jahr</label>
-            <select value={jahr} onChange={e => setJahr(Number(e.target.value))}
+            <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))}
               className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
               {jahre.map(j => <option key={j} value={j}>{j}</option>)}
-            </select>
+            </SelectFeld>
           </div>
           {modus === 'quartal' ? (
             <div>
               <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Quartal</label>
-              <select value={quartal} onChange={e => setQuartal(Number(e.target.value))}
+              <SelectFeld value={quartal} onChange={e => setQuartal(Number(e.target.value))}
                 className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
                 {[1, 2, 3, 4].map(q => <option key={q} value={q}>Q{q}</option>)}
-              </select>
+              </SelectFeld>
             </div>
           ) : (
             <div>
               <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Monat</label>
-              <select value={monat} onChange={e => setMonat(Number(e.target.value))}
+              <SelectFeld value={monat} onChange={e => setMonat(Number(e.target.value))}
                 className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
                 {MONATE.slice(1).map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
-              </select>
+              </SelectFeld>
             </div>
           )}
-          <button onClick={() => refetch()} disabled={isLoading}
-            className="px-4 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors">
-            {isLoading ? 'Berechne…' : 'Berechnen'}
-          </button>
+          <Button onClick={() => refetch()} loading={isLoading}>
+            Berechnen
+          </Button>
         </div>
       </div>
 

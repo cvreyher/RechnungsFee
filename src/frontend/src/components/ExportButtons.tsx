@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
+import { Button } from '@/components/button/components/button'
 
 type ExportFormat = 'pdf' | 'csv' | 'xml' | 'elster-csv'
 
@@ -24,20 +25,19 @@ export function ExportButtons<F extends ExportFormat = ExportFormat>({ onExport,
   }
 
   return (
-    <div className={`flex rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600 ${className ?? ''}`}>
-      {formats.map((format, i) => (
-        <Fragment key={format}>
-          {i > 0 && <div className="w-px bg-slate-300 dark:bg-slate-600" />}
-          <button
-            type="button"
-            onClick={() => handle(format)}
-            disabled={laedt}
-            title={`Als ${LABEL[format]} exportieren`}
-            className="px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
-          >
-            {format === 'pdf' ? `${laedt ? '⏳' : '📄'} ` : ''}{LABEL[format]}
-          </button>
-        </Fragment>
+    <div className={`flex gap-2 ${className ?? ''}`}>
+      {formats.map((format) => (
+        <Button
+          key={format}
+          variant="outline"
+          size="lg"
+          type="button"
+          onClick={() => handle(format)}
+          disabled={laedt}
+          title={`Als ${LABEL[format]} exportieren`}
+        >
+          {format === 'pdf' ? `${laedt ? '⏳' : '📄'} ` : ''}{LABEL[format]}
+        </Button>
       ))}
     </div>
   )

@@ -4,7 +4,7 @@ import { SchrittFormular, SetupSelectContent } from './SchrittFormular'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Select, SelectItem, SelectTrigger, SelectValue } from '@/components/select/components/select'
 
 const RECHTSFORMEN = [
   'Einzelunternehmer',
