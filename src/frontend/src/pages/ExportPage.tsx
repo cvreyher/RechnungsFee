@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { DateInput } from '../components/DateInput'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -11,15 +11,45 @@ import {
   updateUnternehmen,
 } from '../api/client'
 import { useBuchungsjahre } from '../hooks/useBuchungsjahre'
-import { Analytics01Icon, Archive02Icon, Csv01Icon } from '@hugeicons/core-free-icons'
-import { SegmentTabs, type SegmentTab } from '@/components/SegmentTabs'
+import {
+  Alert02Icon,
+  AlertCircleIcon,
+  Analytics01Icon,
+  Archive02Icon,
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  CheckmarkCircle02Icon,
+  Csv01Icon,
+  File02Icon,
+  InformationCircleIcon,
+  Settings02Icon,
+} from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { cn } from 'cn'
 import { SelectFeld } from '@/components/SelectFeld'
 import { Button } from '@/components/button/components/button'
+import { TitleCard } from '@/components/card/components/title-card'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Badge } from '@/components/status-badge/components/ui/badge'
 
 const AKTUELLES_JAHR = new Date().getFullYear()
 
 type Zeitraum = 'q1' | 'q2' | 'q3' | 'q4' | 'h1' | 'h2' | 'jahr' | 'custom'
-type Tab = 'gobd' | 'datev' | 'csv'
+
+const DATUM_CLS = 'h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+
+const GOBD_DATEIEN = [
+  { datei: 'journal.csv',               beschreibung: 'Alle Journaleinträge (IDEA-kompatibel)' },
+  { datei: 'tagesabschluesse.csv',      beschreibung: 'Alle Tagesabschlüsse mit Kennzahlen' },
+  { datei: 'kategorien.csv',            beschreibung: 'Kategorie-Stammdaten (SKR03/04/49)' },
+  { datei: 'kunden.csv',                beschreibung: 'Kunden-Stammdaten' },
+  { datei: 'lieferanten.csv',           beschreibung: 'Lieferanten-Stammdaten' },
+  { datei: 'integritaetspruefung.csv',  beschreibung: 'SHA-256-Signaturprüfung aller Datensätze' },
+  { datei: 'index.xml',                 beschreibung: 'GDPdU-Beschreibungsdatei (XML)' },
+  { datei: 'gobd_pruefbericht.pdf',     beschreibung: 'Zusammenfassender Prüfbericht (PDF)' },
+]
 
 function zeitraumZuDaten(z: Zeitraum, jahr: number, vonCustom: string, bisCustom: string) {
   const y = jahr
@@ -36,29 +66,58 @@ function zeitraumZuDaten(z: Zeitraum, jahr: number, vonCustom: string, bisCustom
   return map[z]
 }
 
+const HINWEIS = {
+  erfolg: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300',
+  info: 'border-blue-500/30 bg-blue-500/5 text-blue-700 dark:text-blue-300',
+  warnung: 'border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+  fehler: 'border-red-500/30 bg-red-500/5 text-red-700 dark:text-red-300',
+  neutral: 'border-border bg-muted/40 text-muted-foreground',
+} as const
+
+const HINWEIS_ICON = {
+  erfolg: CheckmarkCircle02Icon,
+  info: InformationCircleIcon,
+  warnung: Alert02Icon,
+  fehler: AlertCircleIcon,
+  neutral: InformationCircleIcon,
+} as const
+
+function Hinweis({ ton, children, className }: { ton: keyof typeof HINWEIS; children: ReactNode; className?: string }) {
+  return (
+    <div role={ton === 'fehler' ? 'alert' : undefined} className={cn('flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm', HINWEIS[ton], className)}>
+      <HugeiconsIcon icon={HINWEIS_ICON[ton]} size={16} className="mt-0.5 shrink-0" />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  )
+}
+
+function JahrFeld({ id, label, jahr, setJahr }: { id: string; label: string; jahr: number; setJahr: (v: number) => void }) {
+  const jahre = useBuchungsjahre()  // Issue #589
+  return (
+    <Field className="w-auto gap-1.5">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <SelectFeld id={id} value={jahr} onChange={(e) => setJahr(Number(e.target.value))} className="w-28">
+        {jahre.map((j) => <option key={j} value={j}>{j}</option>)}
+      </SelectFeld>
+    </Field>
+  )
+}
+
 function ZeitraumAuswahl({
-  jahr, setJahr, zeitraum, setZeitraum, vonCustom, setVonCustom, bisCustom, setBisCustom, accent,
+  idPrefix, jahr, setJahr, zeitraum, setZeitraum, vonCustom, setVonCustom, bisCustom, setBisCustom,
 }: {
+  idPrefix: string
   jahr: number; setJahr: (v: number) => void
   zeitraum: Zeitraum; setZeitraum: (v: Zeitraum) => void
   vonCustom: string; setVonCustom: (v: string) => void
   bisCustom: string; setBisCustom: (v: string) => void
-  accent: string
 }) {
-  const jahre = useBuchungsjahre()  // Issue #589
-  const sel = `border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 ${accent} bg-white dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100`
-  const inp = `border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 focus:outline-none focus:ring-2 ${accent}`
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div className="space-y-1">
-        <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Jahr</label>
-        <SelectFeld value={jahr} onChange={(e) => setJahr(Number(e.target.value))} className={sel}>
-          {jahre.map((j) => <option key={j} value={j}>{j}</option>)}
-        </SelectFeld>
-      </div>
-      <div className="space-y-1">
-        <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Zeitraum</label>
-        <SelectFeld value={zeitraum} onChange={(e) => setZeitraum(e.target.value as Zeitraum)} className={sel}>
+      <JahrFeld id={`${idPrefix}-jahr`} label="Jahr" jahr={jahr} setJahr={setJahr} />
+      <Field className="w-auto gap-1.5">
+        <FieldLabel htmlFor={`${idPrefix}-zeitraum`}>Zeitraum</FieldLabel>
+        <SelectFeld id={`${idPrefix}-zeitraum`} value={zeitraum} onChange={(e) => setZeitraum(e.target.value as Zeitraum)} className="w-52">
           <option value="q1">Q1 (Jan–Mär)</option>
           <option value="q2">Q2 (Apr–Jun)</option>
           <option value="q3">Q3 (Jul–Sep)</option>
@@ -68,45 +127,34 @@ function ZeitraumAuswahl({
           <option value="jahr">Ganzes Jahr</option>
           <option value="custom">Benutzerdefiniert</option>
         </SelectFeld>
-      </div>
+      </Field>
       {zeitraum === 'custom' && (
         <>
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Von</label>
-            <DateInput value={vonCustom} onChange={setVonCustom} className={inp} />
-          </div>
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Bis</label>
-            <DateInput value={bisCustom} onChange={setBisCustom} className={inp} />
-          </div>
+          <Field className="w-auto gap-1.5">
+            <FieldLabel>Von</FieldLabel>
+            <DateInput value={vonCustom} onChange={setVonCustom} className={DATUM_CLS} />
+          </Field>
+          <Field className="w-auto gap-1.5">
+            <FieldLabel>Bis</FieldLabel>
+            <DateInput value={bisCustom} onChange={setBisCustom} className={DATUM_CLS} />
+          </Field>
         </>
       )}
     </div>
   )
 }
 
-function Erfolg({ children }: { children: React.ReactNode }) {
+function FormatInfo({ titel, children }: { titel: string; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-3 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg px-4 py-3">
-      <span className="text-green-600 dark:text-green-400 shrink-0 mt-0.5">✓</span>
-      <div className="text-sm text-green-800 dark:text-green-300">{children}</div>
-    </div>
-  )
-}
-
-function Fehler({ text }: { text: string }) {
-  return (
-    <div className="flex items-start gap-3 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-lg px-4 py-3">
-      <span className="text-red-600 dark:text-red-400 shrink-0 mt-0.5">✗</span>
-      <p className="text-sm text-red-800 dark:text-red-300">{text}</p>
+    <div className="space-y-1.5 rounded-xl border border-border bg-muted/40 px-3 py-2.5">
+      <p className="text-xs font-medium text-foreground">{titel}</p>
+      {children}
     </div>
   )
 }
 
 export function ExportPage() {
   const mxAuto = useMxAuto()
-  const jahre = useBuchungsjahre()  // Issue #589
-  const [aktTab, setAktTab] = useState<Tab>('gobd')
 
   // GoBD
   const [gobdJahr, setGobdJahr] = useState(AKTUELLES_JAHR)
@@ -210,246 +258,257 @@ export function ExportPage() {
     finally { setCsvLaedt(false) }
   }
 
-  const inputCls = 'w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500'
-  const labelCls = 'block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1'
-
-  const TABS: SegmentTab<Tab>[] = [
-    { value: 'gobd',  label: 'GoBD-Export',    icon: Archive02Icon },
-    { value: 'datev', label: 'DATEV-Export',   icon: Analytics01Icon },
-    { value: 'csv',   label: 'Buchhalter-CSV', icon: Csv01Icon },
+  const KONTO_FELDER: { id: string; label: string; value: string; set: (v: string) => void; placeholder: string }[] = [
+    { id: 'datev-konto-bar',    label: 'Bar (Kasse)',        value: kontoBar,    set: setKontoBar,    placeholder: skr === 'SKR03' ? '1000' : '1600' },
+    { id: 'datev-konto-bank',   label: 'Bank / Überweisung', value: kontoBank,   set: setKontoBank,   placeholder: skr === 'SKR03' ? '1200' : '1800' },
+    { id: 'datev-konto-karte',  label: 'Karte (EC / Kredit)', value: kontoKarte, set: setKontoKarte,  placeholder: skr === 'SKR03' ? '1200' : '1800' },
+    { id: 'datev-konto-paypal', label: 'PayPal',             value: kontoPaypal, set: setKontoPaypal, placeholder: skr === 'SKR03' ? '1361' : '1460' },
   ]
 
   return (
-    <div className={`px-6 pt-8 pb-6 max-w-4xl ${mxAuto} space-y-4`}>
-      <h1 className="text-5xl font-normal tracking-tight text-foreground mb-8">Exporte</h1>
+    <div className={`w-full max-w-5xl px-6 pt-8 pb-6 ${mxAuto}`}>
+      <div className="mb-8">
+        <h1 className="text-5xl font-normal tracking-tight text-foreground">Exporte</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Daten für Betriebsprüfung, Steuerberater oder Tabellenkalkulation exportieren.
+        </p>
+      </div>
 
-      {/* Tab-Leiste */}
-      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
-        <div className="px-6 pt-5">
-          <SegmentTabs value={aktTab} onChange={setAktTab} tabs={TABS} aria-label="Exportart" />
-        </div>
-
-        {/* ── GoBD ──────────────────────────────────────────────────────── */}
-        {aktTab === 'gobd' && (
-          <div className="p-6 space-y-5">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {/* ── GoBD ──────────────────────────────────────────────────────── */}
+          <TitleCard
+            heading="GoBD-Export"
+            headingAs="h2"
+            icon={<HugeiconsIcon icon={Archive02Icon} />}
+            action={<Badge variant="info" size="sm" shape="rounded">ZIP</Badge>}
+            contentClassName="p-5 space-y-5"
+            footer={
+              <div className="flex w-full justify-end">
+                <Button onClick={handleGobd} loading={gobdLaedt}>
+                  {gobdLaedt ? 'Wird erstellt…' : 'Export erstellen'}
+                </Button>
+              </div>
+            }
+          >
+            <p className="text-sm text-muted-foreground">
               Vollständiger Datenexport nach GoBD für Betriebsprüfung und Archivierung (Z3-Datenträgerüberlassung).
             </p>
 
-            <div className="flex items-end gap-4">
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Wirtschaftsjahr</label>
-                <SelectFeld value={gobdJahr} onChange={(e) => setGobdJahr(Number(e.target.value))}
-                  className="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100">
-                  {jahre.map((j) => <option key={j} value={j}>{j}</option>)}
-                </SelectFeld>
-              </div>
-              <Button size="lg" onClick={handleGobd} disabled={gobdLaedt}>
-                {gobdLaedt ? <><span className="animate-spin">⏳</span>Wird erstellt…</> : <><span>📦</span>Export erstellen</>}
-              </Button>
-            </div>
+            <JahrFeld id="gobd-jahr" label="Wirtschaftsjahr" jahr={gobdJahr} setJahr={setGobdJahr} />
 
-            {gobdErfolg && <Erfolg><p className="font-medium">Export erstellt</p><p className="mt-0.5 font-mono text-xs">{gobdErfolg}</p></Erfolg>}
-            {gobdFehler && <Fehler text={gobdFehler} />}
-
-            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-4 space-y-3">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Das ZIP-Archiv enthält:</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {[
-                  { datei: 'journal.csv',               beschreibung: 'Alle Journaleinträge (IDEA-kompatibel)' },
-                  { datei: 'tagesabschluesse.csv',       beschreibung: 'Alle Tagesabschlüsse mit Kennzahlen' },
-                  { datei: 'kategorien.csv',             beschreibung: 'Kategorie-Stammdaten (SKR03/04/49)' },
-                  { datei: 'kunden.csv',                 beschreibung: 'Kunden-Stammdaten' },
-                  { datei: 'lieferanten.csv',            beschreibung: 'Lieferanten-Stammdaten' },
-                  { datei: 'integritaetspruefung.csv',   beschreibung: 'SHA-256-Signaturprüfung aller Datensätze' },
-                  { datei: 'index.xml',                  beschreibung: 'GDPdU-Beschreibungsdatei (XML)' },
-                  { datei: 'gobd_pruefbericht.pdf',      beschreibung: 'Zusammenfassender Prüfbericht (PDF)' },
-                ].map(({ datei, beschreibung }) => (
-                  <div key={datei} className="flex items-start gap-2">
-                    <span className="text-blue-500 mt-0.5 shrink-0">📄</span>
-                    <div>
-                      <p className="text-xs font-mono font-medium text-slate-800 dark:text-slate-100">{datei}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{beschreibung}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  UTF-8 mit BOM · Semikolon-getrennt · Dezimalkomma · Datum TT.MM.JJJJ · kompatibel mit IDEA, Excel und LibreOffice
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-4 py-3 flex gap-3">
-              <span className="text-amber-500 dark:text-amber-400 shrink-0">⚠</span>
-              <p className="text-xs text-amber-800 dark:text-amber-300">
-                Alle Journaldaten sind GoBD-konform unveränderbar gespeichert und durch SHA-256-Signaturen gesichert.
-                Bei einer Betriebsprüfung nach §147 AO ist dieser Export als Z3-Datenträgerüberlassung geeignet.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* ── DATEV ─────────────────────────────────────────────────────── */}
-        {aktTab === 'datev' && (
-          <div className="p-6 space-y-5">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Buchungsstapel im DATEV EXTF-Format (v700/9) für den Steuerberater – Modus A (Zuflussprinzip).
-            </p>
-
-            <ZeitraumAuswahl
-              jahr={datevJahr} setJahr={setDatevJahr}
-              zeitraum={datevZeitraum} setZeitraum={setDatevZeitraum}
-              vonCustom={datevVon} setVonCustom={setDatevVon}
-              bisCustom={datevBis} setBisCustom={setDatevBis}
-              accent="focus:ring-emerald-500"
-            />
-
-            <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
-              <input type="checkbox" checked={datevMitBelegen} onChange={(e) => setDatevMitBelegen(e.target.checked)}
-                className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500" />
-              Belege mitexportieren (ZIP mit Belege/-Ordner, benannt nach Belegnummer)
-            </label>
-
-            <Button size="lg" onClick={handleDatev} disabled={datevLaedt}>
-              {datevLaedt ? <><span className="animate-spin">⏳</span>Wird erstellt…</> : <><span>📊</span>DATEV exportieren</>}
-            </Button>
-
-            {datevErgebnis && (
-              <Erfolg>
-                <p className="font-medium">Buchungsstapel exportiert</p>
-                <p className="mt-0.5 font-mono text-xs">{datevErgebnis.filename}</p>
-                <p className="mt-1 text-xs">
-                  {datevErgebnis.eintraege} Buchung{datevErgebnis.eintraege !== 1 ? 'en' : ''} exportiert
-                  {datevErgebnis.belege !== null && (
-                    <span className="ml-2">· {datevErgebnis.belege} Beleg{datevErgebnis.belege !== 1 ? 'e' : ''} mitexportiert</span>
-                  )}
-                  {datevErgebnis.uebersprungen > 0 && (
-                    <span className="text-red-600 dark:text-red-400 ml-2">
-                      · {datevErgebnis.uebersprungen} übersprungen (kein Zahlungskonto)
-                    </span>
-                  )}
-                  {datevErgebnis.leer_konto > 0 && (
-                    <span className="text-amber-600 dark:text-amber-400 ml-2">
-                      · {datevErgebnis.leer_konto} ohne Sachkonto (DATEV meldet Importfehler – im Programm ergänzen)
-                    </span>
-                  )}
-                </p>
-                {datevErgebnis.verrechnung > 0 && (
-                  <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">
-                    Davon {datevErgebnis.verrechnung} Guthaben-Verrechnung{datevErgebnis.verrechnung !== 1 ? 'en' : ''}:
-                    Diese Buchungen enthalten Aufwand bzw. Erlös samt Steuer, haben aber noch kein Gegenkonto und
-                    fehlen deshalb im Export. Bitte deinem Steuerbüro melden
-                    {datevErgebnis.verrechnung_belege.length > 0 && <> (Belegnummern: {datevErgebnis.verrechnung_belege.join(', ')}
-                      {datevErgebnis.verrechnung > datevErgebnis.verrechnung_belege.length && ' …'})</>}.
-                  </p>
-                )}
-                <p className="mt-0.5 text-xs opacity-70">Datei gespeichert im Downloads-Ordner</p>
-              </Erfolg>
+            {gobdErfolg && (
+              <Hinweis ton="erfolg">
+                <p className="font-medium">Export erstellt</p>
+                <p className="mt-0.5 font-mono text-xs break-all">{gobdErfolg}</p>
+              </Hinweis>
             )}
-            {datevFehler && <Fehler text={datevFehler} />}
+            {gobdFehler && <Hinweis ton="fehler">{gobdFehler}</Hinweis>}
 
-            {/* Konfiguration */}
-            <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
-              <Button
-                variant="ghost"
-                size="lg"
-                onClick={() => konfigOffen ? setKonfigOffen(false) : oeffneKonfig()}
-                className="w-full justify-between rounded-none px-4"
-              >
-                <span>⚙ DATEV-Konfiguration (Berater- / Kontonummern)</span>
-                <span className="text-slate-400">{konfigOffen ? '▲' : '▼'}</span>
-              </Button>
-              {konfigOffen && (
-                <div className="border-t border-slate-200 dark:border-slate-700 p-4 space-y-4 bg-slate-50 dark:bg-slate-900">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Diese Nummern bekommst du von deinem Steuerberater. Ohne Konfiguration werden SKR-Standardkonten und Beraternr. 1001 / Mandant 1 verwendet.
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div><label className={labelCls}>Beraternummer</label>
-                      <input type="text" value={beraternr} onChange={(e) => setBeraternr(e.target.value)} placeholder="z. B. 12345" className={inputCls} /></div>
-                    <div><label className={labelCls}>Mandantennummer</label>
-                      <input type="text" value={mandantennr} onChange={(e) => setMandantennr(e.target.value)} placeholder="z. B. 1" className={inputCls} /></div>
-                  </div>
-                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Gegenkonto-Nummern (Zahlungsweg → DATEV-Konto)</p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div><label className={labelCls}>Bar (Kasse)</label>
-                      <input type="text" value={kontoBar} onChange={(e) => setKontoBar(e.target.value)} placeholder={skr === 'SKR03' ? '1000' : '1600'} className={inputCls} /></div>
-                    <div><label className={labelCls}>Bank / Überweisung</label>
-                      <input type="text" value={kontoBank} onChange={(e) => setKontoBank(e.target.value)} placeholder={skr === 'SKR03' ? '1200' : '1800'} className={inputCls} /></div>
-                    <div><label className={labelCls}>Karte (EC / Kredit)</label>
-                      <input type="text" value={kontoKarte} onChange={(e) => setKontoKarte(e.target.value)} placeholder={skr === 'SKR03' ? '1200' : '1800'} className={inputCls} /></div>
-                    <div><label className={labelCls}>PayPal</label>
-                      <input type="text" value={kontoPaypal} onChange={(e) => setKontoPaypal(e.target.value)} placeholder={skr === 'SKR03' ? '1361' : '1460'} className={inputCls} /></div>
-                  </div>
-                  <div className="flex items-center gap-3 pt-1">
-                    <Button size="lg" onClick={() => speicherMut.mutate()} loading={speicherMut.isPending}>
-                      Speichern
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-3 space-y-1.5">
-              <p className="text-xs font-medium text-slate-700 dark:text-slate-200">BU-Schlüssel werden automatisch gesetzt:</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                leer = steuerfrei / §19 · <strong>2</strong> = 7 % · <strong>9</strong> = 19 % · <strong>89/93</strong> = ig. Erwerb · <strong>94</strong> = §13b · <strong>57</strong> = §25a Marge
+            <FormatInfo titel="Das ZIP-Archiv enthält:">
+              <ul className="space-y-1.5 pt-0.5">
+                {GOBD_DATEIEN.map(({ datei, beschreibung }) => (
+                  <li key={datei} className="flex items-start gap-2">
+                    <HugeiconsIcon icon={File02Icon} size={14} className="mt-0.5 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-medium text-foreground">{datei}</p>
+                      <p className="text-xs text-muted-foreground">{beschreibung}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="border-t border-border pt-2 text-xs text-muted-foreground">
+                UTF-8 mit BOM · Semikolon-getrennt · Dezimalkomma · Datum TT.MM.JJJJ · kompatibel mit IDEA, Excel und LibreOffice
               </p>
-            </div>
+            </FormatInfo>
 
-            <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-4 py-3 flex gap-3">
-              <span className="text-amber-500 dark:text-amber-400 shrink-0">⚠</span>
-              <p className="text-xs text-amber-800 dark:text-amber-300">
-                <span className="font-semibold">Beta:</span> Das EXTF-Format wurde nach DATEV-Spezifikation implementiert, konnte mangels DATEV-Lizenz aber nicht gegen die echte Software getestet werden.
-                Wir bitten um Rückmeldung – Fehler gerne als{' '}
-                <a href="https://github.com/nicolettas-muggelbude/RechnungsFee/issues" target="_blank" rel="noreferrer" className="underline">GitHub-Issue</a> melden.
-              </p>
-            </div>
-          </div>
-        )}
+            <Hinweis ton="warnung" className="text-xs">
+              Alle Journaldaten sind GoBD-konform unveränderbar gespeichert und durch SHA-256-Signaturen gesichert.
+              Bei einer Betriebsprüfung nach §147 AO ist dieser Export als Z3-Datenträgerüberlassung geeignet.
+            </Hinweis>
+          </TitleCard>
 
-        {/* ── Buchhalter-CSV ────────────────────────────────────────────── */}
-        {aktTab === 'csv' && (
-          <div className="p-6 space-y-5">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+          {/* ── Buchhalter-CSV ────────────────────────────────────────────── */}
+          <TitleCard
+            heading="Buchhalter-CSV"
+            headingAs="h2"
+            icon={<HugeiconsIcon icon={Csv01Icon} />}
+            action={<Badge variant="secondary" size="sm" shape="rounded">CSV</Badge>}
+            contentClassName="p-5 space-y-5"
+            footer={
+              <div className="flex w-full justify-end">
+                <Button onClick={handleCsv} loading={csvLaedt}>
+                  {csvLaedt ? 'Wird erstellt…' : 'CSV exportieren'}
+                </Button>
+              </div>
+            }
+          >
+            <p className="text-sm text-muted-foreground">
               Einfaches Journal-CSV für Excel, LibreOffice oder andere Buchhaltungsprogramme ohne DATEV-Import.
             </p>
 
             <ZeitraumAuswahl
+              idPrefix="csv"
               jahr={csvJahr} setJahr={setCsvJahr}
               zeitraum={csvZeitraum} setZeitraum={setCsvZeitraum}
               vonCustom={csvVon} setVonCustom={setCsvVon}
               bisCustom={csvBis} setBisCustom={setCsvBis}
-              accent="focus:ring-violet-500"
             />
 
-            <Button size="lg" onClick={handleCsv} disabled={csvLaedt}>
-              {csvLaedt ? <><span className="animate-spin">⏳</span>Wird erstellt…</> : <><span>📋</span>CSV exportieren</>}
-            </Button>
-
             {csvErgebnis && (
-              <Erfolg>
+              <Hinweis ton="erfolg">
                 <p className="font-medium">CSV exportiert</p>
-                <p className="mt-0.5 font-mono text-xs">{csvErgebnis.filename}</p>
+                <p className="mt-0.5 font-mono text-xs break-all">{csvErgebnis.filename}</p>
                 <p className="mt-1 text-xs">{csvErgebnis.eintraege} Buchung{csvErgebnis.eintraege !== 1 ? 'en' : ''}</p>
                 <p className="mt-0.5 text-xs opacity-70">Datei gespeichert im Downloads-Ordner</p>
-              </Erfolg>
+              </Hinweis>
             )}
-            {csvFehler && <Fehler text={csvFehler} />}
+            {csvFehler && <Hinweis ton="fehler">{csvFehler}</Hinweis>}
 
-            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-3 space-y-1.5">
-              <p className="text-xs font-medium text-slate-700 dark:text-slate-200">Spalten:</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+            <FormatInfo titel="Spalten:">
+              <p className="font-mono text-xs text-muted-foreground">
                 Datum · Belegnr · Externe Belegnr · Beschreibung · Kategorie · Zahlungsart · Art · Netto · USt-Satz % · USt-Betrag · Brutto
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <p className="mt-1 text-xs text-muted-foreground">
                 UTF-8 mit BOM · Semikolon-getrennt · Dezimalkomma · Datum TT.MM.JJJJ · direkt in Excel / LibreOffice öffenbar
               </p>
+            </FormatInfo>
+          </TitleCard>
+        </div>
+
+        {/* ── DATEV ─────────────────────────────────────────────────────── */}
+        <TitleCard
+          heading="DATEV-Export"
+          headingAs="h2"
+          icon={<HugeiconsIcon icon={Analytics01Icon} />}
+          action={<Badge variant="warning" size="sm" shape="rounded">Beta</Badge>}
+          contentClassName="p-5 space-y-5"
+          footer={
+            <div className="flex w-full flex-wrap items-center justify-between gap-3">
+              <Button
+                variant="ghost-muted"
+                size="sm"
+                onClick={() => konfigOffen ? setKonfigOffen(false) : oeffneKonfig()}
+                aria-expanded={konfigOffen}
+              >
+                <HugeiconsIcon icon={Settings02Icon} size={16} />
+                DATEV-Konfiguration
+                <HugeiconsIcon icon={konfigOffen ? ArrowUp01Icon : ArrowDown01Icon} size={14} />
+              </Button>
+              <Button onClick={handleDatev} loading={datevLaedt}>
+                {datevLaedt ? 'Wird erstellt…' : 'DATEV exportieren'}
+              </Button>
             </div>
-          </div>
-        )}
+          }
+        >
+          <p className="text-sm text-muted-foreground">
+            Buchungsstapel im DATEV EXTF-Format (v700/9) für den Steuerberater – Modus A (Zuflussprinzip).
+          </p>
+
+          <ZeitraumAuswahl
+            idPrefix="datev"
+            jahr={datevJahr} setJahr={setDatevJahr}
+            zeitraum={datevZeitraum} setZeitraum={setDatevZeitraum}
+            vonCustom={datevVon} setVonCustom={setDatevVon}
+            bisCustom={datevBis} setBisCustom={setDatevBis}
+          />
+
+          <Field orientation="horizontal" className="gap-2">
+            <Checkbox
+              id="datev-belege"
+              checked={datevMitBelegen}
+              onCheckedChange={(c) => setDatevMitBelegen(c === true)}
+            />
+            <FieldLabel htmlFor="datev-belege" className="font-normal">
+              Belege mitexportieren (ZIP mit Belege/-Ordner, benannt nach Belegnummer)
+            </FieldLabel>
+          </Field>
+
+          {datevErgebnis && (
+            <Hinweis ton="erfolg">
+              <p className="font-medium">Buchungsstapel exportiert</p>
+              <p className="mt-0.5 font-mono text-xs break-all">{datevErgebnis.filename}</p>
+              <p className="mt-1 text-xs">
+                {datevErgebnis.eintraege} Buchung{datevErgebnis.eintraege !== 1 ? 'en' : ''} exportiert
+                {datevErgebnis.belege !== null && (
+                  <span className="ml-2">· {datevErgebnis.belege} Beleg{datevErgebnis.belege !== 1 ? 'e' : ''} mitexportiert</span>
+                )}
+                {datevErgebnis.uebersprungen > 0 && (
+                  <span className="ml-2 text-red-600 dark:text-red-400">
+                    · {datevErgebnis.uebersprungen} übersprungen (kein Zahlungskonto)
+                  </span>
+                )}
+                {datevErgebnis.leer_konto > 0 && (
+                  <span className="ml-2 text-amber-600 dark:text-amber-400">
+                    · {datevErgebnis.leer_konto} ohne Sachkonto (DATEV meldet Importfehler – im Programm ergänzen)
+                  </span>
+                )}
+              </p>
+              {datevErgebnis.verrechnung > 0 && (
+                <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">
+                  Davon {datevErgebnis.verrechnung} Guthaben-Verrechnung{datevErgebnis.verrechnung !== 1 ? 'en' : ''}:
+                  Diese Buchungen enthalten Aufwand bzw. Erlös samt Steuer, haben aber noch kein Gegenkonto und
+                  fehlen deshalb im Export. Bitte deinem Steuerbüro melden
+                  {datevErgebnis.verrechnung_belege.length > 0 && <> (Belegnummern: {datevErgebnis.verrechnung_belege.join(', ')}
+                    {datevErgebnis.verrechnung > datevErgebnis.verrechnung_belege.length && ' …'})</>}.
+                </p>
+              )}
+              <p className="mt-0.5 text-xs opacity-70">Datei gespeichert im Downloads-Ordner</p>
+            </Hinweis>
+          )}
+          {datevFehler && <Hinweis ton="fehler">{datevFehler}</Hinweis>}
+
+          {/* Konfiguration */}
+          {konfigOffen && (
+            <div className="space-y-4 rounded-xl border border-border bg-muted/40 p-4">
+              <div>
+                <p className="text-sm font-medium text-foreground">DATEV-Konfiguration (Berater- / Kontonummern)</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Diese Nummern bekommst du von deinem Steuerberater. Ohne Konfiguration werden SKR-Standardkonten und Beraternr. 1001 / Mandant 1 verwendet.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field className="gap-1.5">
+                  <FieldLabel htmlFor="datev-beraternr">Beraternummer</FieldLabel>
+                  <Input id="datev-beraternr" value={beraternr} onChange={(e) => setBeraternr(e.target.value)} placeholder="z. B. 12345" />
+                </Field>
+                <Field className="gap-1.5">
+                  <FieldLabel htmlFor="datev-mandantennr">Mandantennummer</FieldLabel>
+                  <Input id="datev-mandantennr" value={mandantennr} onChange={(e) => setMandantennr(e.target.value)} placeholder="z. B. 1" />
+                </Field>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-foreground">Gegenkonto-Nummern</p>
+                <FieldDescription className="text-xs">Zahlungsweg → DATEV-Konto</FieldDescription>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {KONTO_FELDER.map((f) => (
+                  <Field key={f.id} className="gap-1.5">
+                    <FieldLabel htmlFor={f.id}>{f.label}</FieldLabel>
+                    <Input id={f.id} value={f.value} onChange={(e) => f.set(e.target.value)} placeholder={f.placeholder} className="tabular-nums" />
+                  </Field>
+                ))}
+              </div>
+              <div className="flex justify-end">
+                <Button variant="outline" onClick={() => speicherMut.mutate()} loading={speicherMut.isPending}>
+                  Speichern
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <FormatInfo titel="BU-Schlüssel werden automatisch gesetzt:">
+            <p className="text-xs text-muted-foreground">
+              leer = steuerfrei / §19 · <strong className="text-foreground">2</strong> = 7 % · <strong className="text-foreground">9</strong> = 19 % · <strong className="text-foreground">89/93</strong> = ig. Erwerb · <strong className="text-foreground">94</strong> = §13b · <strong className="text-foreground">57</strong> = §25a Marge
+            </p>
+          </FormatInfo>
+
+          <Hinweis ton="warnung" className="text-xs">
+            <span className="font-semibold">Beta:</span> Das EXTF-Format wurde nach DATEV-Spezifikation implementiert, konnte mangels DATEV-Lizenz aber nicht gegen die echte Software getestet werden.
+            Wir bitten um Rückmeldung – Fehler gerne als{' '}
+            <a href="https://github.com/nicolettas-muggelbude/RechnungsFee/issues" target="_blank" rel="noreferrer" className="underline">GitHub-Issue</a> melden.
+          </Hinweis>
+        </TitleCard>
       </div>
     </div>
   )

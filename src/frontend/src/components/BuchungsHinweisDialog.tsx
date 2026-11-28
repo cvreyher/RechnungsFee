@@ -19,7 +19,7 @@ export function BuchungsHinweisDialog({ text, onClose }: Props) {
           <span className="text-2xl shrink-0">⚠️</span>
           <div>
             <DialogTitle className="mb-1">Buchung gespeichert – bitte prüfen</DialogTitle>
-            <DialogDescription className="text-sm text-slate-600 dark:text-slate-300">{text}</DialogDescription>
+            <DialogDescription className="text-sm text-muted-foreground">{text}</DialogDescription>
           </div>
         </div>
         <div className="flex justify-end">

@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
@@ -22,9 +24,33 @@ export type {
   TableColumn,
 } from "../types/data-table";
 
-/** The app's table: sortable, selectable, paged or bounded with a scrolling body. */
-function DataTable<T>(props: DataTableProps<T>) {
-  return <DataTableRoot {...props} />;
+/** Zeilen pro Seite, ab denen eine Tabelle automatisch seitenweise blättert. */
+const AUTO_SEITENGROESSE = 25;
+
+/**
+ * The app's table: sortable, selectable, paged or bounded with a scrolling body.
+ * Ohne eigene `pagination` blättert sie automatisch seitenweise, sobald mehr als
+ * AUTO_SEITENGROESSE Zeilen da sind; bei geänderten Daten (Filter) zurück auf Seite 1.
+ */
+function DataTable<T>({ pagination, ...props }: DataTableProps<T>) {
+  const [seite, setSeite] = useState(1);
+  const [vorherAnzahl, setVorherAnzahl] = useState(props.data.length);
+  if (props.data.length !== vorherAnzahl) {
+    setVorherAnzahl(props.data.length);
+    setSeite(1);
+  }
+  const autoPagination =
+    pagination ??
+    (props.data.length > AUTO_SEITENGROESSE
+      ? {
+          page: seite,
+          pageSize: AUTO_SEITENGROESSE,
+          onPageChange: setSeite,
+          itemLabel: "Einträge",
+          pageSizeOptions: [25, 50, 100] as const,
+        }
+      : undefined);
+  return <DataTableRoot {...props} pagination={autoPagination} />;
 }
 
 /** A fixed-height, virtualized table that asks for the next page near the bottom. */

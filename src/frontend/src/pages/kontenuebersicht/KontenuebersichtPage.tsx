@@ -54,7 +54,7 @@ export function KontenuebersichtPage() {
   }
 
   return (
-    <div className={`max-w-3xl ${mxAuto} px-6 py-8`}>
+    <div className={`w-full max-w-5xl px-6 pt-8 pb-6 ${mxAuto}`}>
       <h1 className="text-5xl font-normal tracking-tight text-foreground">
         Kontenübersicht
       </h1>
@@ -80,7 +80,7 @@ export function KontenuebersichtPage() {
             <SelectFeld
               value={jahr}
               onChange={e => setJahr(Number(e.target.value))}
-              className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+              className="border border-border rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-card text-foreground"
             >
               {jahre.map(j => <option key={j} value={j}>{j}</option>)}
             </SelectFeld>
@@ -90,7 +90,7 @@ export function KontenuebersichtPage() {
               type="month"
               value={monat}
               onChange={e => setMonat(e.target.value)}
-              className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+              className="border border-border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
             />
           )}
           {filterModus === 'zeitraum' && (
@@ -98,19 +98,19 @@ export function KontenuebersichtPage() {
               <DateInput
                 value={datumVon}
                 onChange={setDatumVon}
-                className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                className="border border-border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
               />
               <span className="text-sm text-muted-foreground">bis</span>
               <DateInput
                 value={datumBis}
                 min={datumVon}
                 onChange={setDatumBis}
-                className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                className="border border-border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
               />
             </div>
           )}
 
-          {isLoading && <span className="text-sm text-slate-500 dark:text-slate-400">Berechne…</span>}
+          {isLoading && <span className="text-sm text-muted-foreground">Berechne…</span>}
 
           {ergebnis && ergebnis.zeilen.length > 0 && (
             <div className="ml-auto">
@@ -130,7 +130,7 @@ export function KontenuebersichtPage() {
         <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <tr className="bg-muted/50 border-b border-border text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <th className="text-left px-4 py-2">Kategorie</th>
                 <th className="text-left px-4 py-2">Konto</th>
                 <th className="text-right px-4 py-2">Buchungen</th>
@@ -140,15 +140,15 @@ export function KontenuebersichtPage() {
             <tbody>
               {ergebnis.zeilen.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-6 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
                     Keine Buchungen im gewählten Zeitraum.
                   </td>
                 </tr>
               )}
               {ergebnis.zeilen.map(z => (
-                <tr key={z.kategorie_id} className="border-b border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                <tr key={z.kategorie_id} className="border-b border-border text-foreground">
                   <td className="px-4 py-2">{z.kategorie_name}</td>
-                  <td className="px-4 py-2 tabular-nums text-slate-500 dark:text-slate-400">{z.kontonummer ?? '–'}</td>
+                  <td className="px-4 py-2 tabular-nums text-muted-foreground">{z.kontonummer ?? '–'}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{z.anzahl}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{euroFmt(z.summe)}</td>
                 </tr>
@@ -156,7 +156,7 @@ export function KontenuebersichtPage() {
             </tbody>
             {ergebnis.zeilen.length > 0 && (
               <tfoot>
-                <tr className="bg-slate-50 dark:bg-slate-700/50 font-semibold text-slate-800 dark:text-slate-100">
+                <tr className="bg-muted/50 font-semibold text-foreground">
                   <td className="px-4 py-2.5" colSpan={3}>Gesamtsumme</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">
                     {euroFmt(gesamtsumme.toFixed(2))}

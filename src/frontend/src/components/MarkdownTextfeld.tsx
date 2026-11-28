@@ -80,12 +80,12 @@ export default function MarkdownTextfeld({ value, onChange, links = false, vorsc
           <Button variant="outline" size="icon-sm" type="button" title="Link (Strg+K)" aria-label="Link"
             onMouseDown={e => e.preventDefault()} onClick={link}>🔗</Button>
         )}
-        <span className="ml-1 text-[11px] text-slate-400 dark:text-slate-500">Text markieren, dann Knopf oder Strg+B / Strg+I · Zeilenumbruch mit Enter</span>
+        <span className="ml-1 text-[11px] text-muted-foreground">Text markieren, dann Knopf oder Strg+B / Strg+I · Zeilenumbruch mit Enter</span>
       </div>
       <textarea ref={ref} value={value} onChange={e => onChange(e.target.value)} onKeyDown={tasten} {...rest} />
       {vorschau && value.trim() && (
-        <div className="mt-1 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300" aria-label="Vorschau">
-          <span className="text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500 mr-2">Vorschau</span>
+        <div className="mt-1 rounded-lg border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground" aria-label="Vorschau">
+          <span className="text-[10px] uppercase tracking-wide text-muted-foreground mr-2">Vorschau</span>
           {markdownVorschau(value)}
         </div>
       )}

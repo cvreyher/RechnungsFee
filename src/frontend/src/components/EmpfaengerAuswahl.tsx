@@ -38,7 +38,7 @@ export function KundenadresseAuswahl({ kundeId, value, onChange, label, leerText
 
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
+      <label htmlFor={id} className="block text-sm font-medium text-foreground mb-1">
         {label}
       </label>
       <SelectFeld id={id} value={value} onChange={e => onChange(e.target.value)} className={className}>
@@ -49,7 +49,7 @@ export function KundenadresseAuswahl({ kundeId, value, onChange, label, leerText
           </option>
         ))}
       </SelectFeld>
-      {hinweis && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hinweis}</p>}
+      {hinweis && <p className="mt-1 text-xs text-muted-foreground">{hinweis}</p>}
     </div>
   )
 }

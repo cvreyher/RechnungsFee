@@ -14,26 +14,26 @@ function VersionsBlock({ v, defaultOffen }: { v: ChangelogVersion; defaultOffen:
   const [offen, setOffen] = useState(defaultOffen)
 
   return (
-    <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+    <div className="border border-border rounded-xl overflow-hidden">
       <button
         type="button"
         onClick={() => setOffen(o => !o)}
-        className="w-full flex items-center justify-between px-5 py-4 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors text-left"
+        className="w-full flex items-center justify-between px-5 py-4 bg-muted/50 hover:bg-muted transition-colors text-left"
       >
         <div className="flex items-center gap-3">
-          <span className="font-bold text-slate-800 dark:text-slate-100">{v.version}</span>
-          <span className="text-sm text-slate-500 dark:text-slate-400">{v.datum}</span>
+          <span className="font-bold text-foreground">{v.version}</span>
+          <span className="text-sm text-muted-foreground">{v.datum}</span>
           {defaultOffen && (
             <span className="text-xs font-medium bg-blue-600 text-white px-2 py-0.5 rounded-full">
               Aktuell
             </span>
           )}
         </div>
-        <span className="text-slate-400 dark:text-slate-500 text-sm">{offen ? '▲' : '▼'}</span>
+        <span className="text-muted-foreground text-sm">{offen ? '▲' : '▼'}</span>
       </button>
 
       {offen && (
-        <ul className="px-5 py-4 space-y-2.5 bg-white dark:bg-slate-900">
+        <ul className="px-5 py-4 space-y-2.5 bg-white dark:bg-muted/40">
           {v.eintraege.map((e, i) => {
             const cfg = TYP_CFG[e.typ]
             return (
@@ -41,7 +41,7 @@ function VersionsBlock({ v, defaultOffen }: { v: ChangelogVersion; defaultOffen:
                 <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded shrink-0 mt-0.5 ${cfg.cls}`}>
                   {cfg.label}
                 </span>
-                <span className="text-sm text-slate-700 dark:text-slate-200">{e.text}</span>
+                <span className="text-sm text-foreground">{e.text}</span>
               </li>
             )
           })}
@@ -108,74 +108,74 @@ export function InfoPage() {
 
       {/* Über RechnungsFee */}
       <div className="karte bg-card text-card-foreground border border-border rounded-xl p-5 space-y-2">
-        <h2 className="font-bold text-slate-800 dark:text-slate-100">Über RechnungsFee</h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <h2 className="font-bold text-foreground">Über RechnungsFee</h2>
+        <p className="text-sm text-muted-foreground">
           RechnungsFee ist eine <strong>Open-Source-Buchhaltungssoftware</strong> für
           Freiberufler, Selbstständige und Kleinunternehmer (§19 UStG). Sie unterstützt
           GoBD-konforme Journalführung, Rechnungsstellung und den gesetzlich
           vorgeschriebenen Datenexport für Betriebsprüfungen.
         </p>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-muted-foreground">
           Lizenz: <strong>AGPL-3.0</strong> · Alle Daten bleiben lokal auf deinem Gerät.
         </p>
       </div>
 
       {/* Links */}
       <div className="karte bg-card text-card-foreground border border-border rounded-xl p-5 space-y-3">
-        <h2 className="font-bold text-slate-800 dark:text-slate-100">Links</h2>
+        <h2 className="font-bold text-foreground">Links</h2>
         <div className="space-y-2">
           <a
             href="https://muggelbude.it/projects/rechnungsfee.html#handbuch"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
+            className="flex items-center gap-3 text-sm text-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
           >
-            <span className="w-7 h-7 bg-slate-100 dark:bg-slate-700 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">📖</span>
+            <span className="w-7 h-7 bg-muted group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">📖</span>
             <span>Handbuch</span>
           </a>
           <a
             href="https://community.rechnungsfee.app"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
+            className="flex items-center gap-3 text-sm text-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
           >
-            <span className="w-7 h-7 bg-slate-100 dark:bg-slate-700 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">💬</span>
+            <span className="w-7 h-7 bg-muted group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">💬</span>
             <span>Community-Forum</span>
           </a>
           <a
             href="https://github.com/nicolettas-muggelbude/RechnungsFee/issues/new"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
+            className="flex items-center gap-3 text-sm text-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
           >
-            <span className="w-7 h-7 bg-slate-100 dark:bg-slate-700 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">🐛</span>
+            <span className="w-7 h-7 bg-muted group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">🐛</span>
             <span>Fehler melden oder Feedback geben (GitHub Issues)</span>
           </a>
           <a
             href="https://github.com/nicolettas-muggelbude/RechnungsFee/blob/main/docs/ROADMAP.md"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
+            className="flex items-center gap-3 text-sm text-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
           >
-            <span className="w-7 h-7 bg-slate-100 dark:bg-slate-700 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">🗺️</span>
+            <span className="w-7 h-7 bg-muted group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">🗺️</span>
             <span>Roadmap – geplante Funktionen</span>
           </a>
           <a
             href="https://github.com/nicolettas-muggelbude/RechnungsFee/blob/main/LICENSE"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
+            className="flex items-center gap-3 text-sm text-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
           >
-            <span className="w-7 h-7 bg-slate-100 dark:bg-slate-700 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">📄</span>
+            <span className="w-7 h-7 bg-muted group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">📄</span>
             <span>Lizenz: GNU AGPL-3.0</span>
           </a>
           <a
             href="https://github.com/nicolettas-muggelbude/RechnungsFee"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
+            className="flex items-center gap-3 text-sm text-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
           >
-            <span className="w-7 h-7 bg-slate-100 dark:bg-slate-700 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">⭐</span>
+            <span className="w-7 h-7 bg-muted group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950 rounded-lg flex items-center justify-center shrink-0 transition-colors">⭐</span>
             <span>Quellcode auf GitHub</span>
           </a>
         </div>
@@ -196,7 +196,7 @@ export function InfoPage() {
 
       {/* Was ist neu */}
       <div className="space-y-3">
-        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Was ist neu</h2>
+        <h2 className="text-lg font-bold text-foreground">Was ist neu</h2>
         {CHANGELOG.map((v, i) => (
           <VersionsBlock key={v.version} v={v} defaultOffen={i === 0} />
         ))}

@@ -9,7 +9,7 @@ import {
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { Button } from '@/components/button/components/button'
 
-const inputCls = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
+const inputCls = "w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground dark:placeholder:text-muted-foreground"
 
 export async function neustart() {
   // Zwingend: nur ein Neustart lädt database/connection.py mit dem neuen Profil-Zeiger
@@ -69,7 +69,7 @@ function PasswortPruefung({ pw, pw2 }: { pw: string; pw2: string }) {
 /** Issue #593: Hinweis beim Anlegen bzw. Festlegen eines Passworts (nicht auf dem Startbildschirm). */
 function PasswortHinweis() {
   return (
-    <p className="text-xs text-slate-500 dark:text-slate-400">
+    <p className="text-xs text-muted-foreground">
       Das Passwort sperrt den Zugang zum Profil in RechnungsFee. Die Daten auf der Festplatte werden dadurch
       nicht verschlüsselt – wer an deinen Benutzerordner kommt, kann sie weiterhin lesen. Schutz bei Verlust
       oder Diebstahl des Geräts bietet die Festplattenverschlüsselung deines Betriebssystems (BitLocker,
@@ -276,8 +276,8 @@ export function ProfilePage() {
       {!neustartFuer && (
         <>
           <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
-            <div className="divide-y divide-slate-100 dark:divide-slate-700">
-              {isLoading && <p className="p-4 text-sm text-slate-400">Lade Profile…</p>}
+            <div className="divide-y divide-border">
+              {isLoading && <p className="p-4 text-sm text-muted-foreground">Lade Profile…</p>}
               {data?.profile.map((p) => (
                 <div key={p.name}>
                 <div className="flex items-center justify-between px-4 py-3">
@@ -316,7 +316,7 @@ export function ProfilePage() {
                   ) : (
                     <>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-slate-800 dark:text-slate-100">{p.name}</span>
+                        <span className="text-sm font-medium text-foreground">{p.name}</span>
                         {p.passwort && <span title="Mit Passwort geschützt" aria-label="Mit Passwort geschützt">🔒</span>}
                         {p.aktiv && (
                           <span className="text-[10px] font-medium text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded px-1.5 py-0.5">
@@ -381,7 +381,7 @@ export function ProfilePage() {
                     className="flex items-end gap-2"
                   >
                     <div className="flex-1">
-                      <label htmlFor={`aktivieren-pw-${p.name}`} className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                      <label htmlFor={`aktivieren-pw-${p.name}`} className="block text-xs font-medium text-muted-foreground mb-1">
                         Passwort für „{p.name}"
                       </label>
                       <input id={`aktivieren-pw-${p.name}`} type="password" value={aktivierenPw}
@@ -403,26 +403,26 @@ export function ProfilePage() {
                 {passwortFuer === p.name && (
                   <form
                     onSubmit={(e) => { e.preventDefault(); passwortSpeichern(p.name) }}
-                    className="mx-4 mb-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-4 space-y-3"
+                    className="mx-4 mb-3 bg-muted/50 border border-border rounded-lg p-4 space-y-3"
                   >
-                    <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
+                    <p className="text-sm font-medium text-foreground">
                       {p.passwort ? `Passwort für „${p.name}" ändern oder entfernen` : `Passwort für „${p.name}" festlegen`}
                     </p>
                     {p.passwort && (
                       <div>
-                        <label htmlFor={`pw-alt-${p.name}`} className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Bisheriges Passwort</label>
+                        <label htmlFor={`pw-alt-${p.name}`} className="block text-xs font-medium text-muted-foreground mb-1">Bisheriges Passwort</label>
                         <input id={`pw-alt-${p.name}`} type="password" value={pwAlt} onChange={(e) => setPwAlt(e.target.value)}
                           autoFocus autoComplete="current-password" className={inputCls} />
                       </div>
                     )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
-                        <label htmlFor={`pw-neu-${p.name}`} className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Neues Passwort</label>
+                        <label htmlFor={`pw-neu-${p.name}`} className="block text-xs font-medium text-muted-foreground mb-1">Neues Passwort</label>
                         <input id={`pw-neu-${p.name}`} type="password" value={pwNeu} onChange={(e) => setPwNeu(e.target.value)}
                           autoFocus={!p.passwort} autoComplete="new-password" className={inputCls} />
                       </div>
                       <div>
-                        <label htmlFor={`pw-neu2-${p.name}`} className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Wiederholen</label>
+                        <label htmlFor={`pw-neu2-${p.name}`} className="block text-xs font-medium text-muted-foreground mb-1">Wiederholen</label>
                         <input id={`pw-neu2-${p.name}`} type="password" value={pwNeu2} onChange={(e) => setPwNeu2(e.target.value)}
                           autoComplete="new-password" className={inputCls} />
                       </div>
@@ -462,11 +462,11 @@ export function ProfilePage() {
               checked={!!data?.auswahl_beim_start}
               onChange={(e) => startMut.mutate(e.target.checked)}
               disabled={startMut.isPending || !data}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300"
+              className="mt-0.5 h-4 w-4 rounded border-border"
             />
             <span>
-              <span className="block text-sm font-medium text-slate-800 dark:text-slate-100">Profilauswahl beim Start anzeigen</span>
-              <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <span className="block text-sm font-medium text-foreground">Profilauswahl beim Start anzeigen</span>
+              <span className="block text-xs text-muted-foreground mt-0.5">
                 RechnungsFee fragt beim Start, welches Profil du öffnen möchtest. Profile mit Passwort fragen
                 beim Start immer nach dem Passwort, auch ohne diese Auswahl.
               </span>
@@ -480,14 +480,14 @@ export function ProfilePage() {
           )}
 
           <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm p-6 space-y-3">
-            <h2 className="font-bold text-slate-900 dark:text-slate-100">Neues Profil anlegen</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <h2 className="font-bold text-foreground">Neues Profil anlegen</h2>
+            <p className="text-sm text-muted-foreground">
               Startet mit einer komplett leeren Datenbank – nach dem Neustart führt dich der
               Einrichtungs-Assistent durch die Ersteinrichtung, genau wie bei der ersten Installation.
             </p>
             <form onSubmit={(e) => { e.preventDefault(); anlegen() }} className="space-y-3">
               <div>
-                <label htmlFor="profil-neu-name" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Name</label>
+                <label htmlFor="profil-neu-name" className="block text-xs font-medium text-muted-foreground mb-1">Name</label>
                 <input
                   id="profil-neu-name"
                   type="text"
@@ -499,14 +499,14 @@ export function ProfilePage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="profil-neu-pw" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                  <label htmlFor="profil-neu-pw" className="block text-xs font-medium text-muted-foreground mb-1">
                     Passwort (optional)
                   </label>
                   <input id="profil-neu-pw" type="password" value={neuesPw} onChange={(e) => setNeuesPw(e.target.value)}
                     autoComplete="new-password" className={inputCls} />
                 </div>
                 <div>
-                  <label htmlFor="profil-neu-pw2" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                  <label htmlFor="profil-neu-pw2" className="block text-xs font-medium text-muted-foreground mb-1">
                     Passwort wiederholen
                   </label>
                   <input id="profil-neu-pw2" type="password" value={neuesPw2} onChange={(e) => setNeuesPw2(e.target.value)}
@@ -528,17 +528,17 @@ export function ProfilePage() {
 
           {!!data?.archiviert.length && (
             <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-                <h2 className="font-bold text-slate-900 dark:text-slate-100">Archivierte Profile</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="px-4 py-3 border-b border-border">
+                <h2 className="font-bold text-foreground">Archivierte Profile</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Ausgeblendet, aber vollständig erhalten – Datenbank, Belege und Backups liegen unverändert bereit.
                 </p>
               </div>
-              <div className="divide-y divide-slate-100 dark:divide-slate-700">
+              <div className="divide-y divide-border">
                 {data.archiviert.map((name) => (
                   <div key={name}>
                     <div className="flex items-center justify-between px-4 py-3">
-                      <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{name}</span>
+                      <span className="text-sm font-medium text-muted-foreground">{name}</span>
                       <div className="flex items-center gap-2">
                         <Button
                           type="button"
@@ -582,7 +582,7 @@ export function ProfilePage() {
                             value={loeschenEingabe}
                             onChange={(e) => setLoeschenEingabe(e.target.value)}
                             autoFocus
-                            className="w-full rounded-lg border border-red-300 dark:border-red-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 dark:bg-slate-800 dark:text-slate-100"
+                            className="w-full rounded-lg border border-red-300 dark:border-red-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 dark:bg-card dark:text-foreground"
                           />
                         </div>
                         <div className="flex gap-2">

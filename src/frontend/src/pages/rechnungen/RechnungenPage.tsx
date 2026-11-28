@@ -26,6 +26,7 @@ import {
 } from '@/components/dropdown-menu/components/dropdown-menu'
 import { useDetailBreite } from '../../hooks/useDetailBreite'
 import { SeitenPanel } from '@/components/seiten-panel'
+import { ExportButtons } from '@/components/ExportButtons'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { listen } from '@tauri-apps/api/event'
@@ -89,7 +90,7 @@ import { Cancel01Icon, Clock01Icon as StatusClockIcon, DeliveryTruck01Icon, Link
 import { Button, buttonVariants } from '@/components/button/components/button'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { SentIcon } from '@hugeicons/core-free-icons'
-import { ArrowRight01Icon, ArrowTurnBackwardIcon, Attachment01Icon, Copy01Icon, Csv01Icon, File01Icon, Invoice01Icon, Mail01Icon, MoreHorizontalIcon, Pdf01Icon, PrinterIcon, Search01Icon, ViewIcon } from '@hugeicons/core-free-icons'
+import { ArrowRight01Icon, ArrowTurnBackwardIcon, Attachment01Icon, Copy01Icon, File01Icon, Invoice01Icon, Mail01Icon, MoreHorizontalIcon, PrinterIcon, Search01Icon, ViewIcon } from '@hugeicons/core-free-icons'
 import { InstrumentModule } from '@/components/card/components/instrument-module'
 
 // ---------------------------------------------------------------------------
@@ -245,7 +246,7 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
       >
 
         {/* Header */}
-        <div className="px-6 py-4 pr-12 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+        <div className="px-6 py-4 pr-12 border-b border-border flex items-center justify-between">
           <DialogTitle>🔍 Texterkennung einrichten</DialogTitle>
         </div>
 
@@ -253,8 +254,8 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
 
           {/* Prüfen */}
           {schritt === 'pruefe' && (
-            <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
-              <div className="w-5 h-5 border-2 border-slate-300 border-t-blue-500 rounded-full animate-spin" />
+            <div className="flex items-center gap-3 text-muted-foreground">
+              <div className="w-5 h-5 border-2 border-border border-t-blue-500 rounded-full animate-spin" />
               <span className="text-sm">Prüfe Installation…</span>
             </div>
           )}
@@ -262,11 +263,11 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
           {/* Bereit – kann automatisch installieren */}
           {schritt === 'bereit' && kannAutoInstall && (
             <>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-muted-foreground">
                 Für gescannte Eingangsrechnungen und Kassenbons wird <strong>Tesseract OCR</strong> benötigt.
                 RechnungsFee richtet es automatisch ein.
               </p>
-              <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-4 space-y-1 text-sm text-slate-500 dark:text-slate-400">
+              <div className="bg-muted/50 rounded-xl p-4 space-y-1 text-sm text-muted-foreground">
                 <p>✓ {osLabel}-System erkannt</p>
                 {os === 'Windows' && <p>✓ Windows-Paketmanager (winget) verfügbar</p>}
                 {os === 'Darwin'  && <p>✓ Homebrew verfügbar</p>}
@@ -274,7 +275,7 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
                 <p className="text-xs pt-1">Dauer: ca. 1–3 Minuten · benötigt Internetverbindung</p>
               </div>
               {os === 'Linux' && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   ℹ️ Dein System fragt gleich nach dem Administratorpasswort – das ist normal.
                 </p>
               )}
@@ -298,9 +299,9 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <div className="w-5 h-5 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin shrink-0" />
-                <p className="text-sm text-slate-600 dark:text-slate-300">Texterkennung wird eingerichtet…</p>
+                <p className="text-sm text-muted-foreground">Texterkennung wird eingerichtet…</p>
               </div>
-              <p className="text-xs text-slate-400 dark:text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Das kann 1–3 Minuten dauern. Bitte warten.
               </p>
             </div>
@@ -313,7 +314,7 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
                 <span className="text-xl">✓</span>
                 <p className="font-medium text-sm">Texterkennung erfolgreich eingerichtet!</p>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-muted-foreground">
                 Bitte starte RechnungsFee neu, damit die Texterkennung aktiv wird.
                 Danach einfach den Import erneut starten.
               </p>
@@ -330,8 +331,8 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
           {/* Fehler: Homebrew fehlt (macOS) */}
           {schritt === 'fehler_brew' && (
             <div className="space-y-3">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Homebrew ist nicht installiert</p>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm font-medium text-foreground">Homebrew ist nicht installiert</p>
+              <p className="text-sm text-muted-foreground">
                 Homebrew ist ein kostenloser Paketmanager für macOS, der für die Installation benötigt wird.
               </p>
               <Button
@@ -343,7 +344,7 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
               >
                 brew.sh öffnen →
               </Button>
-              <p className="text-xs text-slate-400 dark:text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Nach der Homebrew-Installation diesen Assistenten erneut öffnen.
               </p>
             </div>
@@ -352,8 +353,8 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
           {/* Fehler: winget fehlt (Windows) */}
           {schritt === 'fehler_winget' && (
             <div className="space-y-3">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Automatische Installation nicht möglich</p>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm font-medium text-foreground">Automatische Installation nicht möglich</p>
+              <p className="text-sm text-muted-foreground">
                 Der Windows-Paketmanager (winget) ist nicht verfügbar. Bitte Tesseract OCR manuell installieren:
               </p>
               <Button
@@ -365,7 +366,7 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
               >
                 Tesseract Installer herunterladen →
               </Button>
-              <p className="text-xs text-slate-400 dark:text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Nach der Installation RechnungsFee neu starten.
               </p>
             </div>
@@ -380,7 +381,7 @@ function TesseractAssistentModal({ onClose }: { onClose: () => void }) {
           {schritt === 'fehler_sonstig' && (
             <div className="space-y-3">
               <p className="text-sm font-medium text-red-600 dark:text-red-400">Installation fehlgeschlagen</p>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-muted-foreground">
                 Die automatische Installation konnte nicht abgeschlossen werden. Bitte versuche es erneut oder installiere Tesseract OCR manuell.
               </p>
               <div className="flex gap-2">
@@ -432,13 +433,13 @@ function TesseractAnleitung({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-sm text-muted-foreground">
         Für gescannte Eingangsrechnungen und Kassenbons wird <strong>Tesseract OCR</strong> benötigt.
         Bitte einmalig installieren:
       </p>
       <ol className="space-y-2">
         {schritte.map((s, i) => (
-          <li key={i} className="text-sm text-slate-600 dark:text-slate-300 flex gap-2">
+          <li key={i} className="text-sm text-muted-foreground flex gap-2">
             <span className="shrink-0 w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 text-xs flex items-center justify-center font-medium">{i + 1}</span>
             <span>
               {s.label}
@@ -452,12 +453,12 @@ function TesseractAnleitung({
                   {s.url.replace('https://', '')}
                 </Button>
               )}
-              {s.hinweis && <span className="block mt-0.5 text-xs text-slate-400 font-mono">{s.hinweis}</span>}
+              {s.hinweis && <span className="block mt-0.5 text-xs text-muted-foreground font-mono">{s.hinweis}</span>}
             </span>
           </li>
         ))}
       </ol>
-      <p className="text-xs text-slate-400 dark:text-slate-500">
+      <p className="text-xs text-muted-foreground">
         Nach der Installation RechnungsFee neu starten.
       </p>
     </div>
@@ -780,7 +781,7 @@ function ZahlungsDialog({
         aria-describedby={undefined}
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <div className="px-6 py-4 pr-12 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+        <div className="px-6 py-4 pr-12 border-b border-border flex items-center justify-between">
           <DialogTitle>
             {istGutschrift ? 'Rückerstattung buchen'
               : nurMahngebuehr ? 'Mahngebühr/Verzugszinsen nachbuchen'
@@ -790,14 +791,14 @@ function ZahlungsDialog({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
           {/* Rechnungsinfo */}
-          <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-3 text-sm space-y-1">
+          <div className="bg-muted/50 rounded-xl p-3 text-sm space-y-1">
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">Rechnung</span>
-              <span className="font-medium dark:text-slate-200">{rechnung.rechnungsnummer}</span>
+              <span className="text-muted-foreground">Rechnung</span>
+              <span className="font-medium dark:text-foreground">{rechnung.rechnungsnummer}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">Gesamt</span>
-              <span className="font-medium dark:text-slate-200">{formatEuro(rechnung.brutto_gesamt)}</span>
+              <span className="text-muted-foreground">Gesamt</span>
+              <span className="font-medium dark:text-foreground">{formatEuro(rechnung.brutto_gesamt)}</span>
             </div>
             {parseFloat(rechnung.bezahlt_betrag) > 0 && (
               <div className="flex justify-between text-green-700 dark:text-green-400">
@@ -805,9 +806,9 @@ function ZahlungsDialog({
                 <span>{formatEuro(rechnung.bezahlt_betrag)}</span>
               </div>
             )}
-            <div className="flex justify-between font-semibold border-t border-slate-200 dark:border-slate-700 pt-1 mt-1">
-              <span className="text-slate-600 dark:text-slate-300">Restbetrag</span>
-              <span className="dark:text-slate-100">{formatEuro(restbetrag)}</span>
+            <div className="flex justify-between font-semibold border-t border-border pt-1 mt-1">
+              <span className="text-muted-foreground">Restbetrag</span>
+              <span className="dark:text-foreground">{formatEuro(restbetrag)}</span>
             </div>
             {nurMahngebuehr && (
               <div className="flex justify-between text-amber-700 dark:text-amber-400 pt-1">
@@ -826,12 +827,12 @@ function ZahlungsDialog({
 
           {/* Betrag */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Betrag (€)</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Betrag (€)</label>
             <input
               type="text"
               value={betrag}
               onChange={(e) => setBetrag(e.target.value)}
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
               placeholder="0,00"
             />
           </div>
@@ -896,7 +897,7 @@ function ZahlungsDialog({
 
           {/* Datum */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Zahlungsdatum</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Zahlungsdatum</label>
             <div className="flex gap-1.5 mb-1.5">
               <Button type="button"
                 onClick={() => { setDatum(heuteIso()); merkeZahlungsdatumWahl('heute') }}
@@ -920,13 +921,13 @@ function ZahlungsDialog({
               value={datum}
               max={new Date().toISOString().slice(0, 10)}
               onChange={setDatum}
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
             />
           </div>
 
           {/* Zahlungsart */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Zahlungsart</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Zahlungsart</label>
             <div className="flex gap-1">
               {((rechnung.typ === 'eingang' && !istGutschrift
                 ? [['Bar', 'Bar'], ['Karte', 'Karte'], ['PayPal', 'PayPal'], ['Bank', 'Bank'], ['Privat', 'Privat bezahlt']]
@@ -948,15 +949,15 @@ function ZahlungsDialog({
 
           {/* Beschreibung (optional) */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-              Beschreibung <span className="text-slate-400 dark:text-slate-500 font-normal">(optional)</span>
+            <label className="block text-sm font-medium text-foreground mb-1">
+              Beschreibung <span className="text-muted-foreground font-normal">(optional)</span>
             </label>
             <input
               type="text"
               value={beschreibung}
               onChange={(e) => setBeschreibung(e.target.value)}
               placeholder={`Zahlung ${rechnung.rechnungsnummer ?? ''}`}
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground dark:placeholder:text-muted-foreground"
             />
           </div>
 
@@ -964,7 +965,7 @@ function ZahlungsDialog({
           {rechnung.typ === 'eingang' && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                <label className="block text-sm font-medium text-foreground">
                   Kategorie *
                 </label>
                 {rechnung.positionen.length > 1 && (
@@ -987,32 +988,32 @@ function ZahlungsDialog({
               )}
 
               {splitModus ? (
-                <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+                <div className="border border-border rounded-xl overflow-hidden">
                   <table className="w-full text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-900">
+                    <thead className="bg-muted/50">
                       <tr>
-                        <th className="px-3 py-2 text-left font-medium text-slate-500 dark:text-slate-400">Position</th>
-                        <th className="px-3 py-2 text-right font-medium text-slate-500 dark:text-slate-400 w-24">Betrag (€)</th>
-                        <th className="px-3 py-2 text-left font-medium text-slate-500 dark:text-slate-400 w-36">Kategorie</th>
+                        <th className="px-3 py-2 text-left font-medium text-muted-foreground">Position</th>
+                        <th className="px-3 py-2 text-right font-medium text-muted-foreground w-24">Betrag (€)</th>
+                        <th className="px-3 py-2 text-left font-medium text-muted-foreground w-36">Kategorie</th>
                       </tr>
                     </thead>
                     <tbody>
                       {splitZeilen.map((z, i) => (
-                        <tr key={i} className={`border-t border-slate-100 dark:border-slate-700 ${!z.kategorie_id ? 'bg-amber-50 dark:bg-amber-950/50' : ''}`}>
-                          <td className="px-3 py-1.5 text-slate-700 dark:text-slate-200">{z.beschreibung}</td>
+                        <tr key={i} className={`border-t border-border ${!z.kategorie_id ? 'bg-amber-50 dark:bg-amber-950/50' : ''}`}>
+                          <td className="px-3 py-1.5 text-foreground">{z.beschreibung}</td>
                           <td className="px-2 py-1.5">
                             <input
                               type="text"
                               value={z.betrag}
                               onChange={(e) => updateSplitZeile(i, 'betrag', e.target.value)}
-                              className="w-full border-0 outline-none bg-transparent text-right text-slate-700 dark:text-slate-200"
+                              className="w-full border-0 outline-none bg-transparent text-right text-foreground"
                             />
                           </td>
                           <td className="px-2 py-1.5">
                             <SelectFeld
                               value={z.kategorie_id}
                               onChange={(e) => updateSplitZeile(i, 'kategorie_id', e.target.value)}
-                              className="w-full border-0 outline-none bg-transparent text-xs text-slate-700 dark:text-slate-200"
+                              className="w-full border-0 outline-none bg-transparent text-xs text-foreground"
                             >
                               <option value="">— wählen —</option>
                               <optgroup label="Betriebsausgaben">
@@ -1028,13 +1029,13 @@ function ZahlungsDialog({
                         </tr>
                       ))}
                     </tbody>
-                    <tfoot className="border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+                    <tfoot className="border-t border-border bg-muted/50">
                       <tr>
-                        <td className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">Summe</td>
+                        <td className="px-3 py-1.5 text-xs font-medium text-muted-foreground">Summe</td>
                         <td className={`px-3 py-1.5 text-right text-xs font-semibold ${splitSummeOK ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                           {formatEuro(splitSumme)}
                         </td>
-                        <td className="px-3 py-1.5 text-xs text-slate-400 dark:text-slate-500">
+                        <td className="px-3 py-1.5 text-xs text-muted-foreground">
                           {splitSummeOK ? '✓ passt' : `≠ ${formatEuro(betragDecimal)}`}
                         </td>
                       </tr>
@@ -1053,7 +1054,7 @@ function ZahlungsDialog({
                   <SelectFeld
                     value={kategorieId}
                     onChange={(e) => setKategorieId(e.target.value)}
-                    className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+                    className="flex-1 border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
                   >
                     <option value="">— Kategorie wählen —</option>
                     <optgroup label="Betriebsausgaben">
@@ -1190,7 +1191,7 @@ function AltsystemMahnstufe({ rechnung }: { rechnung: Rechnung }) {
         id="altsystem-stufe"
         value={stufe}
         onChange={(e) => setStufe(e.target.value)}
-        className="border border-amber-300 dark:border-amber-700 rounded px-1.5 py-0.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+        className="border border-amber-300 dark:border-amber-700 rounded px-1.5 py-0.5 bg-white dark:bg-card text-foreground"
       >
         <option value="0">nein</option>
         {stufen.map((s) => <option key={s.id} value={s.stufe}>{s.bezeichnung}</option>)}
@@ -1201,7 +1202,7 @@ function AltsystemMahnstufe({ rechnung }: { rechnung: Rechnung }) {
           <DateInput
             value={datum}
             onChange={setDatum}
-            className="border border-amber-300 dark:border-amber-700 rounded px-1.5 py-0.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+            className="border border-amber-300 dark:border-amber-700 rounded px-1.5 py-0.5 bg-white dark:bg-card text-foreground"
           />
         </>
       )}
@@ -1242,18 +1243,18 @@ function RechnungMahnungenSection({ rechnung, navigate }: { rechnung: Rechnung; 
 
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">Mahnstatus</p>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mahnstatus</p>
       <div className="space-y-1.5">
         {mahnungen.map((m) => {
           const gebuehrOffen = m.status === 'versendet' && !m.uebertragen_in_mahnung_id
             ? parseFloat(m.mahngebuehr) + parseFloat(m.verzugszinsen) - parseFloat(m.mahngebuehr_bezahlt) - parseFloat(m.verzugszinsen_bezahlt)
             : 0
           return (
-            <div key={m.id} className="flex items-center justify-between text-sm rounded-lg px-3 py-2 bg-slate-50 dark:bg-slate-900">
+            <div key={m.id} className="flex items-center justify-between text-sm rounded-lg px-3 py-2 bg-muted/50">
               <div>
-                <span className="font-mono text-xs text-slate-400 dark:text-slate-500 mr-2">{m.mahnnummer ?? '–'}</span>
-                <span className="text-slate-600 dark:text-slate-300">{m.bezeichnung ?? ''}</span>
-                <span className="ml-1.5 text-xs text-slate-400 dark:text-slate-500">{formatDatum(m.erstellt_am)}</span>
+                <span className="font-mono text-xs text-muted-foreground mr-2">{m.mahnnummer ?? '–'}</span>
+                <span className="text-muted-foreground">{m.bezeichnung ?? ''}</span>
+                <span className="ml-1.5 text-xs text-muted-foreground">{formatDatum(m.erstellt_am)}</span>
                 {gebuehrOffen > 0.004 && (
                   <span className="ml-1.5 text-xs text-amber-600 dark:text-amber-400">
                     · {formatEuro(gebuehrOffen)} Gebühr/Zinsen offen
@@ -3028,7 +3029,7 @@ function EinheitZelle({ value, onChange }: { value: string; onChange: (v: string
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 min-w-0"
+          className="w-full border-0 outline-none bg-transparent text-foreground min-w-0"
           placeholder="Einheit"
         />
         <Button
@@ -3057,7 +3058,7 @@ function EinheitZelle({ value, onChange }: { value: string; onChange: (v: string
           onChange(e.target.value)
         }
       }}
-      className="w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 cursor-pointer"
+      className="w-full border-0 outline-none bg-transparent text-foreground cursor-pointer"
     >
       {EINHEITEN.map((e) => <option key={e} value={e}>{e}</option>)}
       <option value="__freitext__">Freitext…</option>
@@ -4156,12 +4157,12 @@ const kundeIdNum = partnerId ? parseInt(partnerId) : null
                 </div>
               </Field>
               <Field className={leistungZeitraum ? 'sm:col-span-2' : undefined}>
-                <div className="flex items-center justify-between gap-2">
-                  <FieldLabel>
+                <div className="flex h-5 min-w-0 items-center justify-between gap-2">
+                  <FieldLabel className="min-w-0 truncate whitespace-nowrap">
                     {leistungZeitraum ? 'Leistungszeitraum' : 'Leistungsdatum'}
-                    {!leistungManuell && !leistungZeitraum && <span className="font-normal text-muted-foreground">(= Rechnungsdatum)</span>}
                   </FieldLabel>
                   <ToggleGroup
+                    className="shrink-0"
                     type="single"
                     size="sm"
                     variant="outline"
@@ -4175,8 +4176,8 @@ const kundeIdNum = partnerId ? parseInt(partnerId) : null
                     aria-label="Leistungsdatum oder -zeitraum"
                     spacing={0}
                   >
-                    <ToggleGroupItem value="datum" className="h-6 px-2 text-xs">Datum</ToggleGroupItem>
-                    <ToggleGroupItem value="zeitraum" className="h-6 px-2 text-xs">Zeitraum</ToggleGroupItem>
+                    <ToggleGroupItem value="datum" className="h-5 min-w-0 px-1.5 text-[11px]">Datum</ToggleGroupItem>
+                    <ToggleGroupItem value="zeitraum" className="h-5 min-w-0 px-1.5 text-[11px]">Zeitraum</ToggleGroupItem>
                   </ToggleGroup>
                 </div>
                 {leistungZeitraum ? (
@@ -4204,6 +4205,9 @@ const kundeIdNum = partnerId ? parseInt(partnerId) : null
                     }}
                     className={FORM_EINGABE}
                   />
+                )}
+                {!leistungManuell && !leistungZeitraum && (
+                  <FieldDescription className="text-xs">Entspricht dem Rechnungsdatum.</FieldDescription>
                 )}
               </Field>
               <Field>
@@ -5120,9 +5124,9 @@ function LieferantVorschlagBox({ vorschlaege }: { vorschlaege: LieferantVorschla
     <div className="ml-0 mt-0.5 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-2 text-xs space-y-1">
       <p className="text-blue-600 dark:text-blue-400 font-medium">Möglicher Treffer im Lieferantenstamm:</p>
       {vorschlaege.map(v => (
-        <div key={v.id} className="flex justify-between text-slate-700 dark:text-slate-300">
+        <div key={v.id} className="flex justify-between text-foreground">
           <span>{v.name}</span>
-          <span className="text-slate-400 dark:text-slate-500">{Math.round(v.score * 100)} %</span>
+          <span className="text-muted-foreground">{Math.round(v.score * 100)} %</span>
         </div>
       ))}
     </div>
@@ -5194,7 +5198,7 @@ function PostfachDialog({
         aria-describedby={undefined}
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <div className="px-6 py-4 pr-12 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
+        <div className="px-6 py-4 pr-12 border-b border-border flex items-center justify-between gap-3">
           <DialogTitle>📬 Rechnungspostfach</DialogTitle>
           <div className="flex items-center gap-2">
             <Button type="button" onClick={() => abrufMut.mutate()} disabled={abrufMut.isPending}>
@@ -5208,7 +5212,7 @@ function PostfachDialog({
             <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-lg px-3 py-2 text-sm text-red-700 dark:text-red-300">{fehlerText}</div>
           )}
           {abrufErgebnis && (
-            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-600 dark:text-slate-300 space-y-1">
+            <div className="bg-muted/50 border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground space-y-1">
               <p>
                 {abrufErgebnis.mails_geprueft === 0
                   ? 'Keine neuen Mails seit dem letzten Abruf.'
@@ -5222,28 +5226,28 @@ function PostfachDialog({
           )}
 
           {isLoading ? (
-            <p className="text-sm text-slate-400">Lade…</p>
+            <p className="text-sm text-muted-foreground">Lade…</p>
           ) : !eintraege?.length ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
+            <p className="text-sm text-muted-foreground py-6 text-center">
               Keine offenen Rechnungen aus dem Postfach.{!abrufErgebnis && ' Mit „Postfach abrufen" neue Mails holen.'}
             </p>
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-slate-700">
+            <ul className="divide-y divide-border">
               {eintraege.map((e) => (
                 <li key={e.id} className="py-3 flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{e.betreff || '(ohne Betreff)'}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-sm font-medium text-foreground truncate">{e.betreff || '(ohne Betreff)'}</p>
+                    <p className="text-xs text-muted-foreground truncate">
                       {e.absender}{e.mail_datum && <> · {new Date(e.mail_datum).toLocaleDateString('de-DE')}</>}
                     </p>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 truncate">
+                    <p className="text-xs text-muted-foreground truncate">
                       {e.mime_type === 'application/xml' ? '🧾' : '📄'} {e.original_name} · {(e.dateigroesse / 1024).toFixed(0)} KB
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {verwerfenId === e.id ? (
                       <>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">Wirklich verwerfen?</span>
+                        <span className="text-xs text-muted-foreground">Wirklich verwerfen?</span>
                         <Button onClick={() => verwerfenMut.mutate(e.id)} disabled={verwerfenMut.isPending}
                           variant="destructive" size="sm">Ja</Button>
                         <Button onClick={() => setVerwerfenId(null)}
@@ -5268,7 +5272,7 @@ function PostfachDialog({
               ))}
             </ul>
           )}
-          <p className="text-xs text-slate-400 dark:text-slate-500">
+          <p className="text-xs text-muted-foreground">
             „Übernehmen" öffnet den gewohnten Import mit dieser Datei – du prüfst die erkannten Daten und speicherst wie
             beim Einzelimport, die Datei wird als Beleg angehängt. Danach wandert die Mail im Postfach in den Ordner
             „RechnungsFee/verarbeitet“ und dieses Fenster öffnet sich für die nächste Rechnung wieder.
@@ -5385,7 +5389,7 @@ function ImportDialog({
         aria-describedby={undefined}
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <div className="px-6 py-4 pr-12 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+        <div className="px-6 py-4 pr-12 border-b border-border flex items-center justify-between">
           <DialogTitle>Rechnung importieren</DialogTitle>
         </div>
 
@@ -5396,14 +5400,14 @@ function ImportDialog({
                 onDrop={handleDrop}
                 onDragOver={(e) => e.preventDefault()}
                 onClick={() => inputRef.current?.click()}
-                className="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl p-10 flex flex-col items-center justify-center gap-3 cursor-pointer hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
+                className="border-2 border-dashed border-border rounded-xl p-10 flex flex-col items-center justify-center gap-3 cursor-pointer hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
               >
                 <span className="text-4xl">{laedt ? '⏳' : '📄'}</span>
-                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                <p className="text-sm font-medium text-foreground">
                   {laedt ? 'Analysiere…' : 'PDF oder XML hier ablegen'}
                 </p>
-                <p className="text-xs text-slate-400 dark:text-slate-500">oder klicken zum Auswählen</p>
-                <p className="text-xs text-slate-400 dark:text-slate-500">ZUGFeRD · XRechnung · normales PDF</p>
+                <p className="text-xs text-muted-foreground">oder klicken zum Auswählen</p>
+                <p className="text-xs text-muted-foreground">ZUGFeRD · XRechnung · normales PDF</p>
                 <input
                   ref={inputRef}
                   type="file"
@@ -5428,11 +5432,11 @@ function ImportDialog({
                 <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
                   ergebnis.format === 'zugferd' || ergebnis.format === 'xrechnung'
                     ? 'bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800'
-                    : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600'
+                    : 'bg-muted text-muted-foreground border-border '
                 }`}>
                   {formatLabel[ergebnis.format] ?? ergebnis.format}
                 </span>
-                <span className="text-sm text-slate-500 dark:text-slate-400">
+                <span className="text-sm text-muted-foreground">
                   {ergebnis.format === 'zugferd' || ergebnis.format === 'xrechnung'
                     ? 'Strukturierte Daten erkannt'
                     : felder && Object.keys(felder).some(k => k !== 'konfidenz' && felder[k as keyof typeof felder])
@@ -5461,14 +5465,14 @@ function ImportDialog({
 
               {/* Erkannte Felder */}
               {felder && Object.keys(felder).some(k => k !== 'konfidenz' && felder[k as keyof typeof felder]) && (
-                <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-4 space-y-2 text-sm">
+                <div className="bg-muted/50 rounded-xl p-4 space-y-2 text-sm">
                   {felder.lieferant_name && (
                     <div className="space-y-1">
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500 dark:text-slate-400">Lieferant</span>
+                        <span className="text-muted-foreground">Lieferant</span>
                         <div className="flex items-center gap-1.5">
                           <KonfidenzDot level={felder.konfidenz?.lieferant_name} />
-                          <span className="font-medium dark:text-slate-200">{felder.lieferant_name}</span>
+                          <span className="font-medium dark:text-foreground">{felder.lieferant_name}</span>
                         </div>
                       </div>
                       {ergebnis?.lieferant_vorschlaege && ergebnis.lieferant_vorschlaege.length > 0 && (
@@ -5478,37 +5482,37 @@ function ImportDialog({
                   )}
                   {felder.externe_belegnr && (
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-500 dark:text-slate-400">Rechnungsnr.</span>
+                      <span className="text-muted-foreground">Rechnungsnr.</span>
                       <div className="flex items-center gap-1.5">
                         <KonfidenzDot level={felder.konfidenz?.externe_belegnr} />
-                        <span className="font-medium dark:text-slate-200">{felder.externe_belegnr}</span>
+                        <span className="font-medium dark:text-foreground">{felder.externe_belegnr}</span>
                       </div>
                     </div>
                   )}
                   {felder.datum && (
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-500 dark:text-slate-400">Datum</span>
+                      <span className="text-muted-foreground">Datum</span>
                       <div className="flex items-center gap-1.5">
                         <KonfidenzDot level={felder.konfidenz?.datum} />
-                        <span className="font-medium dark:text-slate-200">{formatDatum(felder.datum)}</span>
+                        <span className="font-medium dark:text-foreground">{formatDatum(felder.datum)}</span>
                       </div>
                     </div>
                   )}
                   {felder.faellig_am && (
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-500 dark:text-slate-400">Fällig bis</span>
+                      <span className="text-muted-foreground">Fällig bis</span>
                       <div className="flex items-center gap-1.5">
                         <KonfidenzDot level={felder.konfidenz?.faellig_am} />
-                        <span className="font-medium dark:text-slate-200">{formatDatum(felder.faellig_am)}</span>
+                        <span className="font-medium dark:text-foreground">{formatDatum(felder.faellig_am)}</span>
                       </div>
                     </div>
                   )}
                   {felder.gesamt_brutto && (
-                    <div className="flex justify-between items-center border-t border-slate-200 dark:border-slate-700 pt-2 mt-2 font-semibold">
-                      <span className="text-slate-600 dark:text-slate-300" title="mit MwSt">Brutto</span>
+                    <div className="flex justify-between items-center border-t border-border pt-2 mt-2 font-semibold">
+                      <span className="text-muted-foreground" title="mit MwSt">Brutto</span>
                       <div className="flex items-center gap-1.5">
                         <KonfidenzDot level={felder.konfidenz?.gesamt_brutto} />
-                        <span className="dark:text-slate-100">{formatEuro(felder.gesamt_brutto)}</span>
+                        <span className="dark:text-foreground">{formatEuro(felder.gesamt_brutto)}</span>
                       </div>
                     </div>
                   )}
@@ -5516,7 +5520,7 @@ function ImportDialog({
               )}
 
               {ergebnis.positionen.length > 0 && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   {ergebnis.positionen.length} Position{ergebnis.positionen.length !== 1 ? 'en' : ''} erkannt
                 </p>
               )}
@@ -5710,7 +5714,6 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
   const [srLeistungBis, setSrLeistungBis] = useState('')
   const [lsFilterRechnungId, setLsFilterRechnungId] = useState<number | null>(null)
   const [lsFilterLabel, setLsFilterLabel] = useState<string>('')
-  const [exportLaedt, setExportLaedt] = useState(false)
 
   const aktivesJahr = new Date().getFullYear()
   const filterParams =
@@ -5725,15 +5728,10 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
             : { datum_von: `${aktivesJahr}-01-01`, datum_bis: `${aktivesJahr}-12-31` }
 
   async function handleRechnungenExport(format: 'pdf' | 'csv') {
-    setExportLaedt(true)
-    try {
-      const url = await getRechnungenExportUrl({
-        typ, zahlungsstatus: zahlungsstatus.length ? zahlungsstatus : undefined, ...filterParams, format,
-      })
-      await openUrl(url)
-    } finally {
-      setExportLaedt(false)
-    }
+    const url = await getRechnungenExportUrl({
+      typ, zahlungsstatus: zahlungsstatus.length ? zahlungsstatus : undefined, ...filterParams, format,
+    })
+    await openUrl(url)
   }
 
   const { data: unternehmen } = useQuery({ queryKey: ['unternehmen'], queryFn: getUnternehmen })
@@ -6118,7 +6116,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
   )
 
   return (
-    <div className="flex h-full">
+    <div className="flex min-h-full">
       {zeigPostfach && (
         <PostfachDialog
           meldung={postfachMeldung}
@@ -6186,25 +6184,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
               >
                 {lieferscheinModus ? '+ Neuer Lieferschein' : istAbschlagSeite ? '+ Neue Abschlagsrechnung' : '+ Neue Rechnung'}
               </Button>
-              {!lieferscheinModus && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon-lg" loading={exportLaedt} aria-label="Weitere Aktionen" title="Weitere Aktionen">
-                      <HugeiconsIcon icon={MoreHorizontalIcon} size={18} />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-auto min-w-max">
-                    <DropdownMenuItem className="whitespace-nowrap" onSelect={() => handleRechnungenExport('pdf')}>
-                      <HugeiconsIcon icon={Pdf01Icon} size={16} />
-                      Als PDF exportieren
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="whitespace-nowrap" onSelect={() => handleRechnungenExport('csv')}>
-                      <HugeiconsIcon icon={Csv01Icon} size={16} />
-                      Als CSV exportieren
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
+              {!lieferscheinModus && <ExportButtons onExport={handleRechnungenExport} />}
             </div>
           </div>
 
@@ -6335,7 +6315,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
         )}
 
         {/* Tabelle */}
-        <div ref={listContainerRef} tabIndex={0} className="flex-1 overflow-y-auto min-h-0 px-6 pb-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-500 focus-visible:ring-offset-2 rounded-sm">
+        <div ref={listContainerRef} tabIndex={0} className="px-6 pb-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-500 focus-visible:ring-offset-2 rounded-sm">
           {lieferscheinModus && lsFilterRechnungId != null && (
             <div className="mb-3 flex items-center gap-3 bg-teal-50 dark:bg-teal-950 border border-teal-200 dark:border-teal-800 rounded-xl px-4 py-2.5">
               <span className="text-sm text-teal-700 dark:text-teal-300 flex-1">
@@ -6393,7 +6373,7 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
             manualSort
             sort={sortFaellig ? { key: 'faellig', direction: sortFaellig } : null}
             onSortChange={(sort) => setSortFaellig(sort?.key === 'faellig' ? sort.direction : null)}
-            emptyState={<p className="p-5 text-sm text-muted-foreground">Keine Rechnungen im gewählten Zeitraum.</p>}
+            emptyState={<p className="p-5 text-sm text-muted-foreground">Keine {lieferscheinModus ? 'Lieferscheine' : istAbschlagSeite ? 'Abschlagsrechnungen' : 'Rechnungen'} im gewählten Zeitraum.</p>}
           />
         </div>
       </div>
@@ -6503,25 +6483,25 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
             <div className="flex items-center justify-between pr-8">
               <DialogTitle>Sammelrechnung erstellen</DialogTitle>
             </div>
-            <DialogDescription className="text-sm text-slate-500 dark:text-slate-400">
+            <DialogDescription className="text-sm text-muted-foreground">
               Aus {selectedLsIds.size} Lieferschein{selectedLsIds.size !== 1 ? 'en' : ''} wird eine Sammelrechnung (Entwurf) erstellt.
             </DialogDescription>
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Rechnungsdatum *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Rechnungsdatum *</label>
                 <DateInput value={srDatum} onChange={setSrDatum} required
-                  className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                  className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Leistung von</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Leistung von</label>
                   <DateInput value={srLeistungVon} onChange={setSrLeistungVon}
-                    className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                    className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Leistung bis</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Leistung bis</label>
                   <DateInput value={srLeistungBis} onChange={setSrLeistungBis}
-                    className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                    className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                 </div>
               </div>
             </div>

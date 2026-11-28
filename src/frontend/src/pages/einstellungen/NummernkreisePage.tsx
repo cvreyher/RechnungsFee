@@ -124,19 +124,19 @@ export function NummernkreisePage() {
   const liveVorschau = vorschauQuery.data?.vorschau ?? ''
 
   return (
-    <div className={`px-6 pt-8 pb-6 max-w-2xl ${mxAuto}`}>
+    <div className={`w-full max-w-5xl ${mxAuto} px-6 pt-8 pb-6`}>
       <h2 className="text-5xl font-normal tracking-tight text-foreground">Nummernkreise</h2>
       <p className="mt-1 mb-8 text-sm text-muted-foreground">
         Lege fest, wie Belegnummern aufgebaut werden.
-        <span className="ml-1 font-mono bg-slate-100 dark:bg-slate-700 dark:text-slate-300 px-1 rounded text-xs">YY</span> = Jahreszahl 2-stellig,
-        <span className="ml-1 font-mono bg-slate-100 dark:bg-slate-700 dark:text-slate-300 px-1 rounded text-xs">YYYY</span> = 4-stellig,
-        <span className="ml-1 font-mono bg-slate-100 dark:bg-slate-700 dark:text-slate-300 px-1 rounded text-xs">MM</span> = Monat,
-        <span className="ml-1 font-mono bg-slate-100 dark:bg-slate-700 dark:text-slate-300 px-1 rounded text-xs">TT</span> = Tag,
-        <span className="ml-1 font-mono bg-slate-100 dark:bg-slate-700 dark:text-slate-300 px-1 rounded text-xs">#</span> = Nummernstelle (Anzahl bestimmt Stellen)
+        <span className="ml-1 font-mono bg-muted dark:text-foreground px-1 rounded text-xs">YY</span> = Jahreszahl 2-stellig,
+        <span className="ml-1 font-mono bg-muted dark:text-foreground px-1 rounded text-xs">YYYY</span> = 4-stellig,
+        <span className="ml-1 font-mono bg-muted dark:text-foreground px-1 rounded text-xs">MM</span> = Monat,
+        <span className="ml-1 font-mono bg-muted dark:text-foreground px-1 rounded text-xs">TT</span> = Tag,
+        <span className="ml-1 font-mono bg-muted dark:text-foreground px-1 rounded text-xs">#</span> = Nummernstelle (Anzahl bestimmt Stellen)
       </p>
 
       {isLoading ? (
-        <p className="text-slate-400 text-sm">Lade…</p>
+        <p className="text-muted-foreground text-sm">Lade…</p>
       ) : (
         <div className="space-y-4">
           {sichtbar.map((nk) => {
@@ -146,8 +146,8 @@ export function NummernkreisePage() {
             return (
             <div key={nk.id} className="karte bg-card text-card-foreground rounded-xl border border-border p-5">
               {istWiederkehrend && (
-                <div className="flex items-center justify-between mb-4 pb-4 border-b border-slate-100 dark:border-slate-700">
-                  <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+                <div className="flex items-center justify-between mb-4 pb-4 border-b border-border">
+                  <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                     <input
                       type="checkbox"
                       checked={nk.aktiv}
@@ -159,7 +159,7 @@ export function NummernkreisePage() {
                   </label>
                   {nk.aktiv && !kannDeaktivieren && (
                     <span
-                      className="text-xs text-slate-400 dark:text-slate-500"
+                      className="text-xs text-muted-foreground"
                       title={`Kann nicht mehr deaktiviert werden - es wurden bereits ${nk.naechste_nr - 1} Rechnung(en) mit diesem Nummernkreis erstellt.`}
                     >
                       🔒 dauerhaft aktiv
@@ -172,8 +172,8 @@ export function NummernkreisePage() {
               )}
               {gesperrtInaktiv ? (
                 <div className="opacity-50">
-                  <p className="font-medium text-slate-800 dark:text-slate-100">{nk.bezeichnung}</p>
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+                  <p className="font-medium text-foreground">{nk.bezeichnung}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
                     Wiederkehrende Rechnungen laufen aktuell im Nummernkreis der Ausgangsrechnungen mit.
                     Aktivieren, um eine eigene Nummernserie zu nutzen.
                   </p>
@@ -182,28 +182,28 @@ export function NummernkreisePage() {
                 /* Bearbeitungs-Modus */
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Bezeichnung</label>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">Bezeichnung</label>
                     <input
                       type="text"
                       value={editState.bezeichnung}
                       onChange={(e) => setEditState({ ...editState, bezeichnung: e.target.value })}
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                      className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Format</label>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">Format</label>
                     <div className="flex gap-2">
                       <input
                         type="text"
                         value={editState.format}
                         onChange={(e) => setEditState({ ...editState, format: e.target.value })}
-                        className="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                        className="flex-1 border border-border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
                         placeholder="z.B. YY####"
                       />
                       <SelectFeld
                         onChange={(e) => e.target.value && setEditState({ ...editState, format: e.target.value })}
-                        className="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                        className="border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
                         value=""
                       >
                         <option value="">Vorlage…</option>
@@ -213,7 +213,7 @@ export function NummernkreisePage() {
                       </SelectFeld>
                     </div>
                     {liveVorschau && (
-                      <p className="mt-1.5 text-xs text-slate-500">
+                      <p className="mt-1.5 text-xs text-muted-foreground">
                         Vorschau nächste Nummer:
                         <span className="ml-1.5 font-mono font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950 px-1.5 py-0.5 rounded">
                           {liveVorschau}
@@ -227,17 +227,17 @@ export function NummernkreisePage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Nächste Nummer</label>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">Nächste Nummer</label>
                       <input
                         type="number"
                         min={1}
                         value={editState.naechste_nr}
                         onChange={(e) => setEditState({ ...editState, naechste_nr: parseInt(e.target.value) || 1 })}
-                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                        className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
                       />
                     </div>
                     <div className="flex items-end pb-2">
-                      <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+                      <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
                         <input
                           type="checkbox"
                           checked={editState.reset_jaehrlich}
@@ -277,16 +277,16 @@ export function NummernkreisePage() {
                 /* Anzeige-Modus */
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-medium text-slate-800 dark:text-slate-100">{nk.bezeichnung}</p>
+                    <p className="font-medium text-foreground">{nk.bezeichnung}</p>
                     <div className="flex items-center gap-3 mt-1">
-                      <span className="font-mono text-sm text-slate-500 dark:text-slate-400">{nk.format}</span>
+                      <span className="font-mono text-sm text-muted-foreground">{nk.format}</span>
                       {nk.vorschau && (
-                        <span className="text-xs text-slate-400 dark:text-slate-500">
-                          → nächste: <span className="font-mono font-semibold text-slate-600 dark:text-slate-300">{nk.vorschau}</span>
+                        <span className="text-xs text-muted-foreground">
+                          → nächste: <span className="font-mono font-semibold text-muted-foreground">{nk.vorschau}</span>
                         </span>
                       )}
                       {nk.reset_jaehrlich && (
-                        <span className="text-xs text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded">jährlicher Reset</span>
+                        <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">jährlicher Reset</span>
                       )}
                     </div>
                   </div>

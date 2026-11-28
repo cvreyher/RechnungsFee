@@ -33,7 +33,7 @@ const EMPTY: FormValues = {
   lieferantennummer: '', z_hd: '', notizen: '',
 }
 
-const inp = 'w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100'
+const inp = 'w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground'
 
 export type LieferantVorbelegung = Partial<FormValues>
 
@@ -76,22 +76,22 @@ export function LieferantErstellenModal({ onSave, onClose, initial }: Props) {
         <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation() }} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Firmenname *</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Firmenname *</label>
               <input autoFocus type="text" {...register('firmenname')} className={inp} />
               {errors.firmenname && <p className="text-red-500 text-xs mt-0.5">{errors.firmenname.message}</p>}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Vorname</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Vorname</label>
               <input type="text" {...register('vorname')} className={inp} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Nachname</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Nachname</label>
               <input type="text" {...register('nachname')} className={inp} />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Adresse</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Adresse</label>
               <div className="grid grid-cols-3 gap-2">
                 <input type="text" {...register('strasse')} placeholder="Straße" className={`col-span-2 ${inp}`} />
                 <input type="text" {...register('hausnummer')} placeholder="Nr." className={inp} />
@@ -104,31 +104,31 @@ export function LieferantErstellenModal({ onSave, onClose, initial }: Props) {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">E-Mail</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">E-Mail</label>
               <input type="email" {...register('email')} className={inp} />
               {errors.email && <p className="text-red-500 text-xs mt-0.5">{errors.email.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Telefon</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Telefon</label>
               <input type="text" {...register('telefon')} className={inp} />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Lieferantennummer</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Lieferantennummer</label>
               <input type="text" {...register('lieferantennummer')} placeholder="Wird automatisch vergeben" className={inp} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">USt-IdNr.</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">USt-IdNr.</label>
               <input type="text" {...register('ust_idnr')} className={inp} />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">z.Hd. von</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">z.Hd. von</label>
               <input type="text" {...register('z_hd')} placeholder="z.B. Max Mustermann oder Buchhaltung" className={inp} />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Notizen</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Notizen</label>
               <textarea {...register('notizen')} rows={2} className={inp} />
             </div>
           </div>

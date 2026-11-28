@@ -90,12 +90,12 @@ function AbschlagDialog({ dokument, onClose }: { dokument: Rechnung; onClose: ()
         <DialogTitle>
           Abschlagsrechnung erstellen
         </DialogTitle>
-        <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+        <DialogDescription className="text-xs text-muted-foreground">
           {dokument.dokument_typ} {dokument.rechnungsnummer ?? ''}: {euro(gesamt)}
           {abgerechnet > 0 && <> · bereits abgerechnet {euro(abgerechnet)} · offen {euro(rest)}</>}
         </DialogDescription>
 
-        <div className="flex gap-4 text-sm text-slate-700 dark:text-slate-200">
+        <div className="flex gap-4 text-sm text-foreground">
           <label className="flex items-center gap-1.5">
             <input type="radio" checked={art === 'prozent'} onChange={() => { setArt('prozent'); setEingabe('') }} />
             Prozent
@@ -111,16 +111,16 @@ function AbschlagDialog({ dokument, onClose }: { dokument: Rechnung; onClose: ()
             onKeyDown={e => { if (e.key === 'Enter' && !ungueltig && !laedt) erstellen() }}
             placeholder={art === 'prozent' ? 'z. B. 30' : 'z. B. 2000'}
             aria-label={art === 'prozent' ? 'Prozent' : 'Betrag brutto in Euro'}
-            className="w-32 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" />
-          <span className="text-sm text-slate-500 dark:text-slate-400">{art === 'prozent' ? '%' : '€'}</span>
+            className="w-32 px-3 py-1.5 text-sm border border-border rounded-lg bg-white dark:bg-muted/40 text-foreground" />
+          <span className="text-sm text-muted-foreground">{art === 'prozent' ? '%' : '€'}</span>
           {art === 'prozent' && betrag > 0 && (
-            <span className="text-sm text-slate-600 dark:text-slate-300">= {euro(betrag)}</span>
+            <span className="text-sm text-muted-foreground">= {euro(betrag)}</span>
           )}
         </div>
         {betrag > rest + 0.005 && (
           <p className="text-xs text-red-600 dark:text-red-400">Der Abschlag ist höher als der noch offene Betrag ({euro(rest)}).</p>
         )}
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-muted-foreground">
           Es entsteht ein Entwurf, den du vor dem Finalisieren noch anpassen kannst. Hat das Dokument
           mehrere Steuersätze, wird der Abschlag anteilig aufgeteilt.
         </p>
@@ -156,8 +156,8 @@ export function AbschlagListe({ dokument }: { dokument: Rechnung }) {
   }
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm space-y-2">
-      <p className="text-xs text-slate-500 dark:text-slate-400">Abschlagsrechnungen</p>
+    <div className="bg-muted/50 border border-border rounded-xl px-4 py-3 text-sm space-y-2">
+      <p className="text-xs text-muted-foreground">Abschlagsrechnungen</p>
       <ul className="space-y-1">
         {abschlaege.map(a => (
           <li key={a.id} className="flex items-center justify-between gap-3">
@@ -165,12 +165,12 @@ export function AbschlagListe({ dokument }: { dokument: Rechnung }) {
               className={`h-auto p-0 ${a.storniert ? 'line-through opacity-60' : ''}`}>
               {a.rechnungsnummer ?? `Entwurf #${a.id}`}
             </Button>
-            <span className="text-slate-500 dark:text-slate-400 text-xs">{datum(a.datum)} · {status(a)}</span>
-            <span className="tabular-nums text-slate-700 dark:text-slate-200">{euro(a.brutto_gesamt)}</span>
+            <span className="text-muted-foreground text-xs">{datum(a.datum)} · {status(a)}</span>
+            <span className="tabular-nums text-foreground">{euro(a.brutto_gesamt)}</span>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-700 pt-2">
+      <p className="text-xs text-muted-foreground border-t border-border pt-2">
         Abgerechnet {euro(abgerechnet)} von {euro(gesamt)} · offen {euro(rest)}.
         Bezahlte Abschläge werden in der Rechnung aus diesem Dokument automatisch abgezogen.
       </p>

@@ -42,16 +42,16 @@ export function UstIdnrPruefung({
         >
           🔍 Bei BZSt online prüfen (eVatR) ↗
         </Button>
-        <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer">
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
           <input
             type="checkbox"
             checked={validiert}
             onChange={(e) => onValidiertChange(e.target.checked)}
-            className="rounded border-slate-300 dark:border-slate-600"
+            className="rounded border-border"
           />
           Über BZSt bestätigt
           {validiert && validierungDatum && (
-            <span className="text-slate-400 dark:text-slate-500">({formatDatumKurz(validierungDatum)})</span>
+            <span className="text-muted-foreground">({formatDatumKurz(validierungDatum)})</span>
           )}
         </label>
       </div>

@@ -139,7 +139,7 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
 
   return (
     <tr>
-      <td colSpan={7} className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 px-4 py-4">
+      <td colSpan={7} className="bg-muted/50 border-b border-border px-4 py-4">
 
         {/* Aktionsleiste – waagerecht als erste Zeile */}
         {istRechnungsBuchung ? (
@@ -193,7 +193,7 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
               </div>
             )}
             {bereitsStorniert && (
-              <span className="self-center text-xs text-slate-400 dark:text-slate-500 italic">Bereits storniert</span>
+              <span className="self-center text-xs text-muted-foreground italic">Bereits storniert</span>
             )}
           </div>
         )}
@@ -203,7 +203,7 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
         {/* Issue #568 Stufe 2: alle angehängten Belege */}
         {journalBelege(e).length > 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <span className="text-slate-500 dark:text-slate-400">
+            <span className="text-muted-foreground">
               📎 {journalBelege(e).length === 1 ? 'Angehängter Beleg:' : 'Angehängte Belege:'}
             </span>
             {journalBelege(e).map((a) => (
@@ -236,7 +236,7 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
               value={mailAdresse}
               onChange={(ev) => setMailAdresse(ev.target.value)}
               placeholder="E-Mail-Adresse eingeben…"
-              className="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
+              className="flex-1 border border-border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-input/30 dark:text-foreground dark:placeholder:text-muted-foreground"
               autoFocus
               onKeyDown={(ev) => ev.key === 'Enter' && handleMail()}
             />
@@ -263,7 +263,7 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
               value={stornoGrund}
               onChange={(ev) => setStornoGrund(ev.target.value)}
               placeholder="Storno-Grund eingeben…"
-              className="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
+              className="flex-1 border border-border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 dark:bg-input/30 dark:text-foreground dark:placeholder:text-muted-foreground"
               autoFocus
             />
             <Button
@@ -290,27 +290,27 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
         <div className="flex gap-6">
           <div className="flex-1 text-sm space-y-1">
             {e.kategorie_name && (
-              <div className="flex justify-between text-slate-500 dark:text-slate-400">
+              <div className="flex justify-between text-muted-foreground">
                 <span>Kategorie</span>
-                <span className="text-slate-700 dark:text-slate-200">{e.kategorie_name}</span>
+                <span className="text-foreground">{e.kategorie_name}</span>
               </div>
             )}
-            <div className="flex justify-between text-slate-500 dark:text-slate-400">
+            <div className="flex justify-between text-muted-foreground">
               <span title="ohne MwSt">Netto</span>
               <span>{formatEuro(e.netto_betrag)}</span>
             </div>
-            <div className="flex justify-between text-slate-500 dark:text-slate-400">
+            <div className="flex justify-between text-muted-foreground">
               <span>USt {e.ust_satz} %</span>
               <span>{formatEuro(e.ust_betrag)}</span>
             </div>
             {e.steuerbefreiung_grund && (
-              <div className="text-xs text-slate-400 dark:text-slate-500">{e.steuerbefreiung_grund}</div>
+              <div className="text-xs text-muted-foreground">{e.steuerbefreiung_grund}</div>
             )}
-            <div className="flex justify-between font-semibold text-slate-800 dark:text-slate-100 border-t border-slate-200 dark:border-slate-700 pt-1">
+            <div className="flex justify-between font-semibold text-foreground border-t border-border pt-1">
               <span title="mit MwSt">Brutto</span>
               <span>{formatEuro(e.brutto_betrag)}</span>
             </div>
-            <div className="text-xs text-slate-400 dark:text-slate-500 pt-1 flex items-center gap-1 flex-wrap">
+            <div className="text-xs text-muted-foreground pt-1 flex items-center gap-1 flex-wrap">
               {e.externe_belegnr && <span>Ext. Belegnr.: {e.externe_belegnr} &nbsp;·&nbsp;</span>}
               {e.zahlungsart === 'Keine' ? '—' : e.zahlungsart} &nbsp;·&nbsp; {new Date(e.erstellt_am).toLocaleString('de-DE')}
               &nbsp;·&nbsp;
@@ -321,8 +321,8 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
           <div className="w-52 text-sm">
             {e.kunde_name ? (
               <div className="space-y-0.5">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Kunde</p>
-                <p className="font-medium text-slate-800 dark:text-slate-100">{e.kunde_name}</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Kunde</p>
+                <p className="font-medium text-foreground">{e.kunde_name}</p>
                 {e.kunde_email ? (
                   <Button
                     variant="link"
@@ -334,17 +334,17 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
                     {e.kunde_email}
                   </Button>
                 ) : (
-                  <p className="text-xs text-slate-400 dark:text-slate-500 italic">Keine E-Mail hinterlegt</p>
+                  <p className="text-xs text-muted-foreground italic">Keine E-Mail hinterlegt</p>
                 )}
               </div>
             ) : e.lieferant_name ? (
               /* Issue #566: Lieferant bei direkt gebuchten Ausgaben */
               <div className="space-y-0.5">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Lieferant</p>
-                <p className="font-medium text-slate-800 dark:text-slate-100">{e.lieferant_name}</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Lieferant</p>
+                <p className="font-medium text-foreground">{e.lieferant_name}</p>
               </div>
             ) : (
-              <p className="text-slate-300 dark:text-slate-600 text-xs italic">
+              <p className="text-muted-foreground/50 text-xs italic">
                 {e.art === 'Ausgabe' ? 'Kein Lieferant verknüpft' : 'Kein Kunde verknüpft'}
               </p>
             )}

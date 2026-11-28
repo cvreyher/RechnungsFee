@@ -30,7 +30,7 @@ export function GUVPage() {
   const jahresergebnis = ergebnis ? parseFloat(ergebnis.jahresergebnis) : 0
 
   return (
-    <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
+    <div className={`w-full max-w-5xl px-6 pt-8 pb-6 ${mxAuto}`}>
       <h1 className="text-5xl font-normal tracking-tight text-foreground">
         GuV – Gewinn- und Verlustrechnung
       </h1>
@@ -41,16 +41,16 @@ export function GUVPage() {
       {/* Jahresauswahl */}
       <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6 flex items-center gap-4">
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Wirtschaftsjahr</label>
+          <label className="block text-xs font-medium text-muted-foreground mb-1">Wirtschaftsjahr</label>
           <SelectFeld
             value={jahr}
             onChange={e => setJahr(Number(e.target.value))}
-            className="border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+            className="border border-border rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-card text-foreground"
           >
             {jahre.map(j => <option key={j} value={j}>{formatWirtschaftsjahrLabel(j, unternehmen?.geschaeftsjahr_beginn)}</option>)}
           </SelectFeld>
         </div>
-        {isLoading && <span className="text-sm text-slate-500 dark:text-slate-400">Berechne…</span>}
+        {isLoading && <span className="text-sm text-muted-foreground">Berechne…</span>}
         {ergebnis && !isLoading && (
           <div className="ml-auto">
             <Button
@@ -74,25 +74,25 @@ export function GUVPage() {
           <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden mb-4">
 
             {/* ── Erträge ─────────────────────────────────────────────── */}
-            <div className="px-4 py-2 bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Erträge</span>
+            <div className="px-4 py-2 bg-muted/50 border-b border-border">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Erträge</span>
             </div>
             {ertraege.map(p => (
               <div key={p.nr}>
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-300">
-                  <span className="text-slate-400 dark:text-slate-500 mr-3 tabular-nums w-4 shrink-0">{p.nr}.</span>
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-border text-sm text-foreground">
+                  <span className="text-muted-foreground mr-3 tabular-nums w-4 shrink-0">{p.nr}.</span>
                   <span className="flex-1">{p.bezeichnung}</span>
                   <span className="tabular-nums ml-4">{euroFmt(p.betrag)}</span>
                 </div>
                 {detailansicht && p.euer_zeilen.length > 0 && (
-                  <div className="bg-slate-50 dark:bg-slate-900/40 divide-y divide-slate-100 dark:divide-slate-800 border-b border-slate-100 dark:border-slate-700">
+                  <div className="bg-muted/50 divide-y divide-border border-b border-border">
                     {p.euer_zeilen.map(z => (
                       <div key={z.zeile} className="flex items-center gap-3 pl-10 pr-4 py-1.5">
                         <span className="shrink-0 inline-flex items-center justify-center w-9 h-5 rounded text-xs font-bold text-white bg-blue-500 dark:bg-blue-700">
                           Z.{z.zeile}
                         </span>
-                        <span className="flex-1 text-xs text-slate-500 dark:text-slate-400">{z.bezeichnung}</span>
-                        <span className="tabular-nums text-xs text-slate-500 dark:text-slate-400">{euroFmt(z.betrag)}</span>
+                        <span className="flex-1 text-xs text-muted-foreground">{z.bezeichnung}</span>
+                        <span className="tabular-nums text-xs text-muted-foreground">{euroFmt(z.betrag)}</span>
                       </div>
                     ))}
                   </div>
@@ -105,26 +105,26 @@ export function GUVPage() {
             </div>
 
             {/* ── Aufwendungen ─────────────────────────────────────────── */}
-            <div className="px-4 py-2 bg-slate-50 dark:bg-slate-700/50 border-t border-b border-slate-200 dark:border-slate-700">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aufwendungen</span>
+            <div className="px-4 py-2 bg-muted/50 border-t border-b border-border">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Aufwendungen</span>
             </div>
             {aufwendungen.map(p => (
               <div key={p.nr}>
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-300">
-                  <span className="text-slate-400 dark:text-slate-500 mr-3 tabular-nums w-4 shrink-0">{p.nr}.</span>
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-border text-sm text-foreground">
+                  <span className="text-muted-foreground mr-3 tabular-nums w-4 shrink-0">{p.nr}.</span>
                   <span className="flex-1">{p.bezeichnung}</span>
                   <span className="tabular-nums ml-4 text-red-600 dark:text-red-400">
                     {parseFloat(p.betrag) > 0 ? '−' : ''}{euroFmt(p.betrag)}
                   </span>
                 </div>
                 {detailansicht && p.euer_zeilen.length > 0 && (
-                  <div className="bg-slate-50 dark:bg-slate-900/40 divide-y divide-slate-100 dark:divide-slate-800 border-b border-slate-100 dark:border-slate-700">
+                  <div className="bg-muted/50 divide-y divide-border border-b border-border">
                     {p.euer_zeilen.map(z => (
                       <div key={z.zeile} className="flex items-center gap-3 pl-10 pr-4 py-1.5">
                         <span className="shrink-0 inline-flex items-center justify-center w-9 h-5 rounded text-xs font-bold text-white bg-blue-500 dark:bg-blue-700">
                           Z.{z.zeile}
                         </span>
-                        <span className="flex-1 text-xs text-slate-500 dark:text-slate-400">{z.bezeichnung}</span>
+                        <span className="flex-1 text-xs text-muted-foreground">{z.bezeichnung}</span>
                         <span className="tabular-nums text-xs text-red-500 dark:text-red-400">
                           {parseFloat(z.betrag) > 0 ? '−' : ''}{euroFmt(z.betrag)}
                         </span>
@@ -144,7 +144,7 @@ export function GUVPage() {
             {/* ── Jahresergebnis ───────────────────────────────────────── */}
             <div className={`flex items-center justify-between px-4 py-3 font-bold text-base ${
               jahresergebnis >= 0
-                ? 'bg-slate-800 dark:bg-slate-900 text-white'
+                ? 'bg-foreground text-background'
                 : 'bg-red-700 text-white'
             }`}>
               <span>{jahresergebnis >= 0 ? 'Jahresüberschuss (Gewinn)' : 'Jahresfehlbetrag (Verlust)'}</span>

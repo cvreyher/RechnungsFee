@@ -1,14 +1,24 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { getFristen, type FristenResponse } from '../../api/client'
+import { getFristen, type FristenResponse, type SteuerFrist } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { SelectFeld } from '@/components/SelectFeld'
+import { TitleCard } from '@/components/card/components/title-card'
+import { Badge } from '@/components/status-badge/components/ui/badge'
+import { DataTable, type TableColumn } from '@/components/table/components/data-table'
+import { HugeiconsIcon } from '@hugeicons/react'
+import {
+  AlarmClockIcon, Alert02Icon, Calendar03Icon, CalendarRemove01Icon, Clock01Icon, InformationCircleIcon,
+} from '@hugeicons/core-free-icons'
+import { cn } from 'cn'
 
-const TYP_STYLE: Record<string, string> = {
-  UStVA:     'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
-  'ESt-VZ':  'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-  'GewSt-VZ':'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300',
+type BadgeVariant = 'secondary' | 'success' | 'warning' | 'destructive' | 'info' | 'merged' | 'outline'
+
+const TYP_VARIANT: Record<SteuerFrist['typ'], BadgeVariant> = {
+  UStVA: 'info',
+  'ESt-VZ': 'merged',
+  'GewSt-VZ': 'secondary',
 }
 
 function datumDE(iso: string): string {
@@ -25,19 +35,46 @@ function tageNoch(iso: string): number {
 
 function DringlichkeitBadge({ tage }: { tage: number }) {
   if (tage < 0) return (
-    <span className="text-xs text-red-600 dark:text-red-400 font-semibold">abgelaufen</span>
+    <Badge shape="rounded" variant="destructive">
+      <HugeiconsIcon icon={CalendarRemove01Icon} strokeWidth={1.75} />
+      abgelaufen
+    </Badge>
   )
   if (tage === 0) return (
-    <span className="text-xs text-red-600 dark:text-red-400 font-bold">heute!</span>
-  )
-  if (tage <= 7) return (
-    <span className="text-xs text-red-500 dark:text-red-400 font-semibold">in {tage} {tage === 1 ? 'Tag' : 'Tagen'}</span>
-  )
-  if (tage <= 30) return (
-    <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">in {tage} Tagen</span>
+    <Badge shape="rounded" variant="destructive">
+      <HugeiconsIcon icon={AlarmClockIcon} strokeWidth={1.75} />
+      heute
+    </Badge>
   )
   return (
-    <span className="text-xs text-slate-400">in {tage} Tagen</span>
+    <Badge shape="rounded" variant={tage <= 14 ? 'warning' : 'secondary'} className="tabular-nums">
+      <HugeiconsIcon icon={Clock01Icon} strokeWidth={1.75} />
+      noch {tage} {tage === 1 ? 'Tag' : 'Tagen'}
+    </Badge>
+  )
+}
+
+const HINWEIS = {
+  info: 'border-blue-500/30 bg-blue-500/5 text-blue-700 dark:text-blue-300',
+  warnung: 'border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+  fehler: 'border-red-500/30 bg-red-500/5 text-red-700 dark:text-red-300',
+  neutral: 'border-border bg-muted/40 text-muted-foreground',
+} as const
+
+function Hinweis({ ton, children }: { ton: keyof typeof HINWEIS; children: ReactNode }) {
+  return (
+    <div className={cn('flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm', HINWEIS[ton])}>
+      <HugeiconsIcon icon={ton === 'info' || ton === 'neutral' ? InformationCircleIcon : Alert02Icon} size={16} className="mt-0.5 shrink-0" />
+      <div>{children}</div>
+    </div>
+  )
+}
+
+function Kennzahl({ heading, children }: { heading: string; children: ReactNode }) {
+  return (
+    <TitleCard heading={heading} headingAs="h2" contentClassName="px-4 py-3">
+      <p className="text-2xl leading-none font-semibold tracking-tight tabular-nums">{children}</p>
+    </TitleCard>
   )
 }
 
@@ -45,6 +82,73 @@ const MONATE_OPTIONS = [
   { value: 3, label: '3 Monate' },
   { value: 6, label: '6 Monate' },
   { value: 12, label: '12 Monate' },
+]
+
+const spalten: TableColumn<SteuerFrist>[] = [
+  {
+    key: 'faellig',
+    header: 'Fällig am',
+    width: '9.5rem',
+    sortable: true,
+    verticalAlign: 'middle',
+    sortValue: (f) => f.faellig,
+    cell: (f) => {
+      const verschoben = f.faellig !== f.faellig_original
+      return (
+        <div>
+          <span className="font-medium text-foreground tabular-nums">{datumDE(f.faellig)}</span>
+          {verschoben && (
+            <p className="text-xs text-muted-foreground tabular-nums">statt {datumDE(f.faellig_original)}</p>
+          )}
+        </div>
+      )
+    },
+  },
+  {
+    key: 'bezeichnung',
+    header: 'Frist',
+    sortable: true,
+    verticalAlign: 'middle',
+    sortValue: (f) => f.bezeichnung.toLowerCase(),
+    cell: (f) => {
+      const verschoben = f.faellig !== f.faellig_original
+      return (
+        <div className="min-w-0 py-1">
+          <p className="font-medium text-foreground">{f.bezeichnung}</p>
+          {f.zeitraum && f.zeitraum !== f.bezeichnung && (
+            <p className="text-xs text-muted-foreground">{f.zeitraum}</p>
+          )}
+          {f.hinweis && <p className="mt-0.5 text-xs text-muted-foreground">{f.hinweis}</p>}
+          {verschoben && (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Ursprünglich <span className="tabular-nums">{datumDE(f.faellig_original)}</span> – auf nächsten Werktag verschoben
+            </p>
+          )}
+        </div>
+      )
+    },
+  },
+  {
+    key: 'typ',
+    header: 'Art',
+    width: '8rem',
+    sortable: true,
+    verticalAlign: 'middle',
+    collapsePriority: 2,
+    cell: (f) => (
+      <Badge shape="rounded" variant={TYP_VARIANT[f.typ] ?? 'outline'}>{f.typ}</Badge>
+    ),
+  },
+  {
+    key: 'verbleibend',
+    header: 'Verbleibend',
+    width: '9.5rem',
+    align: 'right',
+    sortable: true,
+    verticalAlign: 'middle',
+    sortValue: (f) => tageNoch(f.faellig),
+    cell: (f) => <DringlichkeitBadge tage={tageNoch(f.faellig)} />,
+  },
 ]
 
 export function FristenPage() {
@@ -57,9 +161,14 @@ export function FristenPage() {
     staleTime: 60_000,
   })
 
+  const fristen = data?.fristen ?? []
+  const offen = fristen.filter(f => tageNoch(f.faellig) >= 0)
+  const naechste = [...offen].sort((a, b) => a.faellig.localeCompare(b.faellig))[0]
+  const bald = offen.filter(f => tageNoch(f.faellig) <= 14).length
+
   return (
-    <div className={`px-6 pt-8 pb-6 max-w-3xl ${mxAuto}`}>
-      <div className="flex items-center justify-between mb-8">
+    <div className={`w-full max-w-5xl px-6 pt-8 pb-6 ${mxAuto}`}>
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-5xl font-normal tracking-tight text-foreground">Steuer-Fristenliste</h1>
           {data?.bundesland_name && (
@@ -72,7 +181,8 @@ export function FristenPage() {
         <SelectFeld
           value={monate}
           onChange={e => setMonate(Number(e.target.value))}
-          className="rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm bg-white dark:bg-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          aria-label="Zeitraum"
+          className="h-9 w-32"
         >
           {MONATE_OPTIONS.map(o => (
             <option key={o.value} value={o.value}>{o.label}</option>
@@ -80,106 +190,59 @@ export function FristenPage() {
         </SelectFeld>
       </div>
 
-      {!data?.konfiguriert && !isLoading && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 p-4 mb-6">
-          <p className="text-sm text-amber-800 dark:text-amber-300">
-            <strong>Bundesland nicht hinterlegt.</strong> Hinterlege dein Bundesland in{' '}
-            <Link to="/unternehmen?tab=steuer" className="underline">Einstellungen → Unternehmen → Steuer &amp; Recht</Link>,
+      <div className="space-y-6">
+        {data && !data.konfiguriert && !isLoading && (
+          <Hinweis ton="warnung">
+            <strong className="font-medium">Bundesland nicht hinterlegt.</strong> Hinterlege dein Bundesland in{' '}
+            <Link to="/unternehmen?tab=steuer" className="underline underline-offset-2">Einstellungen → Unternehmen → Steuer &amp; Recht</Link>,
             damit Fristverschiebungen durch Feiertage korrekt berechnet werden.
-          </p>
-        </div>
-      )}
+          </Hinweis>
+        )}
 
-      {data?.ist_kleinunternehmer && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-800 p-4 mb-6">
-          <p className="text-sm text-blue-800 dark:text-blue-300">
+        {data?.ist_kleinunternehmer && (
+          <Hinweis ton="info">
             Als Kleinunternehmer §19 bist du von der UStVA befreit. Nur ESt- und GewSt-Vorauszahlungen werden angezeigt,
             falls du diese in den Stammdaten aktiviert hast.
-          </p>
-        </div>
-      )}
+          </Hinweis>
+        )}
 
-      {isLoading && (
-        <div className="space-y-3">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="h-20 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
-          ))}
-        </div>
-      )}
+        {error && <Hinweis ton="fehler">Fehler beim Laden der Fristen.</Hinweis>}
 
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/20 p-4">
-          <p className="text-sm text-red-700 dark:text-red-300">Fehler beim Laden der Fristen.</p>
-        </div>
-      )}
+        {data && !isLoading && fristen.length > 0 && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Kennzahl heading="Nächste Frist">{naechste ? datumDE(naechste.faellig) : '—'}</Kennzahl>
+            <Kennzahl heading="Fällig in 14 Tagen">{bald}</Kennzahl>
+            <Kennzahl heading="Fristen gesamt">{fristen.length}</Kennzahl>
+          </div>
+        )}
 
-      {data && !isLoading && data.fristen.length === 0 && (
-        <div className="text-center py-16 text-slate-400">
-          <div className="text-4xl mb-3">📅</div>
-          <p className="text-sm">Keine Fristen im gewählten Zeitraum.</p>
-          {!data.est_aktiv && !data.gewst_aktiv && !data.ist_kleinunternehmer && (
-            <p className="text-xs mt-1 text-slate-400">
-              Aktiviere ESt- oder GewSt-Vorauszahlungen in den Stammdaten für mehr Termine.
-            </p>
-          )}
-        </div>
-      )}
-
-      {data && !isLoading && data.fristen.length > 0 && (
-        <div className="space-y-3">
-          {data.fristen.map((f, i) => {
-            const tage = tageNoch(f.faellig)
-            const verschoben = f.faellig !== f.faellig_original
-            const abgelaufen = tage < 0
-            return (
-              <div
-                key={i}
-                className={`rounded-xl border p-4 transition-colors ${
-                  abgelaufen
-                    ? 'border-red-200 bg-red-50/50 dark:border-red-800 dark:bg-red-900/10'
-                    : tage <= 7
-                    ? 'border-red-200 bg-red-50/30 dark:border-red-800 dark:bg-red-900/10'
-                    : tage <= 30
-                    ? 'border-amber-200 bg-amber-50/30 dark:border-amber-800 dark:bg-amber-900/10'
-                    : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${TYP_STYLE[f.typ] ?? ''}`}>
-                        {f.typ}
-                      </span>
-                      <span className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
-                        {f.bezeichnung}
-                      </span>
-                    </div>
-                    {f.hinweis && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{f.hinweis}</p>
-                    )}
-                    {verschoben && (
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Ursprünglich {datumDE(f.faellig_original)} – auf nächsten Werktag verschoben
-                      </p>
-                    )}
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                      {datumDE(f.faellig)}
-                    </div>
-                    <DringlichkeitBadge tage={tage} />
-                  </div>
-                </div>
+        {!error && (
+          <DataTable<SteuerFrist>
+            data={fristen}
+            columns={spalten}
+            getRowId={(f, i) => `${f.typ}-${f.faellig_original}-${i}`}
+            rowSizing="content"
+            autoHeight
+            height={240}
+            loading={isLoading}
+            defaultSort={{ key: 'faellig', direction: 'asc' }}
+            emptyState={
+              <div className="flex flex-col items-center gap-2 p-8 text-center text-sm text-muted-foreground">
+                <HugeiconsIcon icon={Calendar03Icon} size={28} strokeWidth={1.5} />
+                <p>Keine Fristen im gewählten Zeitraum.</p>
+                {data && !data.est_aktiv && !data.gewst_aktiv && !data.ist_kleinunternehmer && (
+                  <p className="text-xs">Aktiviere ESt- oder GewSt-Vorauszahlungen in den Stammdaten für mehr Termine.</p>
+                )}
               </div>
-            )
-          })}
-        </div>
-      )}
+            }
+          />
+        )}
 
-      <p className="text-xs text-slate-400 dark:text-slate-500 mt-8 text-center">
-        Alle Angaben ohne Gewähr. Fristen können sich durch individuelle Bescheide oder Dauerfristverlängerung verschieben.
-        Kein Ersatz für steuerliche Beratung.
-      </p>
+        <Hinweis ton="neutral">
+          Alle Angaben ohne Gewähr. Fristen können sich durch individuelle Bescheide oder Dauerfristverlängerung verschieben.
+          Kein Ersatz für steuerliche Beratung.
+        </Hinweis>
+      </div>
     </div>
   )
 }

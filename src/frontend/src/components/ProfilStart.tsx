@@ -36,7 +36,7 @@ export function ProfilStart({ start, onFertig }: { start: ProfilStartDaten; onFe
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-muted/50 px-4">
       <form
         onSubmit={(e) => { e.preventDefault(); void oeffnen() }}
         className="w-full max-w-sm karte bg-card text-card-foreground border border-border rounded-2xl shadow-sm p-6 space-y-4"
@@ -51,14 +51,14 @@ export function ProfilStart({ start, onFertig }: { start: ProfilStartDaten; onFe
 
         {mitAuswahl && (
           <div>
-            <label htmlFor="profil-start-auswahl" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+            <label htmlFor="profil-start-auswahl" className="block text-xs font-medium text-muted-foreground mb-1">
               Profil
             </label>
             <SelectFeld
               id="profil-start-auswahl"
               value={gewaehlt}
               onChange={(e) => { setGewaehlt(e.target.value); setPasswort(''); setFehler(null) }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+              className="w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
             >
               {start.profile.map((p) => (
                 <option key={p.name} value={p.name}>{p.name}{p.passwort ? ' 🔒' : ''}</option>
@@ -69,7 +69,7 @@ export function ProfilStart({ start, onFertig }: { start: ProfilStartDaten; onFe
 
         {profil?.passwort && (
           <div>
-            <label htmlFor="profil-start-passwort" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+            <label htmlFor="profil-start-passwort" className="block text-xs font-medium text-muted-foreground mb-1">
               Passwort
             </label>
             <input
@@ -79,7 +79,7 @@ export function ProfilStart({ start, onFertig }: { start: ProfilStartDaten; onFe
               onChange={(e) => setPasswort(e.target.value)}
               autoFocus
               autoComplete="current-password"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+              className="w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
             />
           </div>
         )}

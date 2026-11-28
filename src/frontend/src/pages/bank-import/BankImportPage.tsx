@@ -76,11 +76,11 @@ function KontoSelect({ konten, value, mitLeerOption = false, onWahl }: {
 }) {
   return (
     <div>
-      <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Konto</label>
+      <label className="block text-xs text-muted-foreground mb-1">Konto</label>
       <SelectFeld
         value={value || ''}
         onChange={e => onWahl(Number(e.target.value))}
-        className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"
+        className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-white dark:bg-input/30 text-foreground"
       >
         {mitLeerOption && <option value="">– Konto wählen –</option>}
         {konten.map(k => (
@@ -299,7 +299,7 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
       >
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700">
+        <div className="flex items-center justify-between px-6 py-4 pr-12 border-b border-border">
           <div className="flex flex-1 min-w-0 items-center gap-6">
             <DialogTitle className="shrink-0">CSV-Import</DialogTitle>
             <Stepper
@@ -332,16 +332,16 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                 className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
                   datei
                     ? 'border-blue-400 bg-blue-50/50 dark:bg-blue-900/10'
-                    : 'border-slate-300 dark:border-slate-600 hover:border-blue-400'
+                    : 'border-border hover:border-blue-400'
                 }`}
               >
                 {datei ? (
                   <div className="space-y-1">
-                    <p className="text-sm font-medium text-slate-700 dark:text-slate-200">📄 {datei.name}</p>
-                    <p className="text-xs text-slate-400 dark:text-slate-500">Klicken oder Datei ablegen zum Wechseln</p>
+                    <p className="text-sm font-medium text-foreground">📄 {datei.name}</p>
+                    <p className="text-xs text-muted-foreground">Klicken oder Datei ablegen zum Wechseln</p>
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">CSV-, XML- oder ZIP-Datei hier ablegen oder klicken</p>
+                  <p className="text-sm text-muted-foreground">CSV-, XML- oder ZIP-Datei hier ablegen oder klicken</p>
                 )}
                 <input
                   ref={inputRef}
@@ -355,11 +355,11 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
 
               {/* Template (immer sichtbar, klein) */}
               <div>
-                <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Template</label>
+                <label className="block text-xs text-muted-foreground mb-1">Template</label>
                 <SelectFeld
                   value={templateId}
                   onChange={e => setTemplateId(e.target.value)}
-                  className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"
+                  className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-white dark:bg-input/30 text-foreground"
                 >
                   <option value="">– automatisch erkennen –</option>
                   {templates.map(t => (
@@ -482,7 +482,7 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                     onWahl={waehleKonto}
                   />
                   {vorschau && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-muted-foreground">
                       {vorschau.transaktionen.length} Transaktionen
                       {txDuplikate > 0 && ` · ${txDuplikate} bereits importiert`}
                     </p>
@@ -497,8 +497,8 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
           {schritt === 2 && vorschau && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Template: <span className="font-medium text-slate-700 dark:text-slate-200">{vorschau.template_name}</span>
+                <p className="text-xs text-muted-foreground">
+                  Template: <span className="font-medium text-foreground">{vorschau.template_name}</span>
                   {' · '}{txAuswahl.length} von {vorschau.transaktionen.length} ausgewählt
                   {txDuplikate > 0 && <span className="text-amber-600 dark:text-amber-400"> · {txDuplikate} Duplikat{txDuplikate > 1 ? 'e' : ''}</span>}
                 </p>
@@ -508,15 +508,15 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                     size="xs"
                     onClick={() => setAuswahl(new Set(vorschau.transaktionen.filter(t => !t.ist_duplikat).map(t => t.dedupe_hash)))}
                   >Alle</Button>
-                  <span className="text-slate-300 dark:text-slate-600">|</span>
+                  <span className="text-muted-foreground/50">|</span>
                   <Button variant="link" size="xs" onClick={() => setAuswahl(new Set())}>Keine</Button>
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <div className="overflow-x-auto rounded-xl border border-border">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-slate-50 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400">
+                    <tr className="bg-muted/50 text-muted-foreground">
                       <th className="px-3 py-2 text-left w-8">
                         <input type="checkbox" className="h-3 w-3"
                           checked={auswahl.size === vorschau.transaktionen.filter(t => !t.ist_duplikat).length && auswahl.size > 0}
@@ -533,8 +533,8 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                   <tbody>
                     {vorschau.transaktionen.slice(0, VORSCHAU_MAX_ZEILEN).map(tx => (
                       <tr key={tx.dedupe_hash}
-                        className={`border-t border-slate-100 dark:border-slate-700/50 ${
-                          tx.ist_duplikat ? 'opacity-40' : 'hover:bg-slate-50 dark:hover:bg-slate-700/30'
+                        className={`border-t border-border ${
+                          tx.ist_duplikat ? 'opacity-40' : 'hover:bg-muted/50'
                         }`}
                       >
                         <td className="px-3 py-1.5">
@@ -545,19 +545,19 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                                 onChange={() => toggleAuswahl(tx.dedupe_hash)} />
                           }
                         </td>
-                        <td className="px-3 py-1.5 whitespace-nowrap text-slate-600 dark:text-slate-300">{datumFmt(tx.datum)}</td>
+                        <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{datumFmt(tx.datum)}</td>
                         <td className={`px-3 py-1.5 text-right font-mono font-medium whitespace-nowrap ${
                           parseFloat(tx.betrag) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                         }`}>{euroFmt(tx.betrag)}</td>
-                        <td className="px-3 py-1.5 text-slate-700 dark:text-slate-200 max-w-[180px] truncate">{tx.partner_name ?? '–'}</td>
-                        <td className="px-3 py-1.5 text-slate-500 dark:text-slate-400 max-w-[200px] truncate">{tx.verwendungszweck ?? '–'}</td>
+                        <td className="px-3 py-1.5 text-foreground max-w-[180px] truncate">{tx.partner_name ?? '–'}</td>
+                        <td className="px-3 py-1.5 text-muted-foreground max-w-[200px] truncate">{tx.verwendungszweck ?? '–'}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               {vorschau.transaktionen.length > VORSCHAU_MAX_ZEILEN && (
-                <p className="text-xs text-slate-400 dark:text-slate-500 text-center">
+                <p className="text-xs text-muted-foreground text-center">
                   Zeige die ersten {VORSCHAU_MAX_ZEILEN} von {vorschau.transaktionen.length} Zeilen – die restlichen {vorschau.transaktionen.length - VORSCHAU_MAX_ZEILEN} werden beim Import ebenfalls berücksichtigt.
                 </p>
               )}
@@ -569,17 +569,17 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
             <div className="space-y-4 py-2">
               <div className="text-center space-y-2">
                 <div className="text-4xl">{autoBuchenMut.isPending ? '⏳' : '✅'}</div>
-                <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
+                <h3 className="text-lg font-semibold text-foreground">
                   {autoBuchenMut.isPending ? 'Gleiche ab…' : 'Import abgeschlossen'}
                 </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-muted-foreground">
                   {importMut.data.erfolg} importiert · {importMut.data.duplikate} Duplikate
                   {importMut.data.fehler > 0 && ` · ${importMut.data.fehler} Fehler`}
                 </p>
               </div>
 
               {autoBuchenMut.isPending && (
-                <p className="text-sm text-slate-400 dark:text-slate-500 text-center animate-pulse">
+                <p className="text-sm text-muted-foreground text-center animate-pulse">
                   Transaktionen werden automatisch abgeglichen…
                 </p>
               )}
@@ -588,17 +588,17 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4 text-center">
                     <div className="text-2xl font-bold text-green-600 dark:text-green-400">{autoBuchenMut.data.gebucht}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Automatisch gebucht</div>
+                    <div className="text-xs text-muted-foreground mt-1">Automatisch gebucht</div>
                   </div>
                   <div className={`rounded-xl p-4 text-center border ${
                     autoBuchenMut.data.offen > 0
                       ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800'
-                      : 'bg-slate-50 dark:bg-slate-700/50 border-slate-200 dark:border-slate-700'
+                      : 'bg-muted/50 border-border'
                   }`}>
-                    <div className={`text-2xl font-bold ${autoBuchenMut.data.offen > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`}>
+                    <div className={`text-2xl font-bold ${autoBuchenMut.data.offen > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>
                       {autoBuchenMut.data.offen}
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Zuordnung nötig</div>
+                    <div className="text-xs text-muted-foreground mt-1">Zuordnung nötig</div>
                   </div>
                   {autoBuchenMut.data.forderungen > 0 && (
                     <div className="col-span-2 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-xl p-3 text-center">
@@ -621,7 +621,7 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 dark:border-slate-700">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-border">
 
           {schritt === 1 && (
             <>
@@ -685,10 +685,10 @@ function ImportDialog({ konten, templates, onClose, onErfolg }: ImportDialogProp
 // ---------------------------------------------------------------------------
 
 function KlassifizierungBadge({ tx }: { tx: BankTransaktion }) {
-  if (tx.ignoriert)          return <span className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500 rounded px-1.5 py-0.5 line-through">Ignoriert</span>
+  if (tx.ignoriert)          return <span className="text-xs bg-muted text-muted-foreground rounded px-1.5 py-0.5 line-through">Ignoriert</span>
   if (tx.ist_privatentnahme) return <span className="text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 rounded px-1.5 py-0.5">Privatentnahme</span>
   if (tx.ist_einlage)        return <span className="text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 rounded px-1.5 py-0.5">Einlage</span>
-  if (!tx.ist_geschaeftlich) return <span className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 rounded px-1.5 py-0.5">Privat</span>
+  if (!tx.ist_geschaeftlich) return <span className="text-xs bg-muted text-muted-foreground rounded px-1.5 py-0.5">Privat</span>
   return <span className="text-xs bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 rounded px-1.5 py-0.5">Geschäftlich</span>
 }
 
@@ -762,7 +762,7 @@ function AbgleichDialog({ tx, vorschlaege, onZuordnen, onOhneRechnung, onClose, 
       <span className={`text-[10px] rounded px-1.5 py-0.5 font-medium ${
         aktiv
           ? 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300'
-          : 'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500 line-through'
+          : 'bg-muted text-muted-foreground line-through'
       }`}>{label}</span>
     )
   }
@@ -772,18 +772,18 @@ function AbgleichDialog({ tx, vorschlaege, onZuordnen, onOhneRechnung, onClose, 
     const zeigeRestWahl = parseFloat(tx.betrag) < 0 && v.typ === 'eingang' && v.dokument_typ !== 'Gutschrift' && rest > 0.02
     const privat = restPrivat[v.rechnung_id] ?? false
     return (
-      <div className="border border-slate-200 dark:border-slate-600 rounded-xl p-3 space-y-2">
+      <div className="border border-border rounded-xl p-3 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{v.rechnungsnummer}</p>
+            <p className="text-sm font-semibold text-foreground">{v.rechnungsnummer}</p>
             {v.externe_belegnr && (
-              <p className="text-xs font-mono text-slate-400 dark:text-slate-500">Lief.-Nr. {v.externe_belegnr}</p>
+              <p className="text-xs font-mono text-muted-foreground">Lief.-Nr. {v.externe_belegnr}</p>
             )}
-            <p className="text-xs text-slate-500 dark:text-slate-400">{v.partner} · {datumFmt(v.datum)}</p>
+            <p className="text-xs text-muted-foreground">{v.partner} · {datumFmt(v.datum)}</p>
           </div>
           <div className="text-right shrink-0">
-            <p className="text-sm font-mono font-bold text-slate-700 dark:text-slate-200">{euroFmt(v.restbetrag)} offen</p>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500">von {euroFmt(v.brutto_gesamt)}</p>
+            <p className="text-sm font-mono font-bold text-foreground">{euroFmt(v.restbetrag)} offen</p>
+            <p className="text-[10px] text-muted-foreground">von {euroFmt(v.brutto_gesamt)}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -792,17 +792,17 @@ function AbgleichDialog({ tx, vorschlaege, onZuordnen, onOhneRechnung, onClose, 
           <Chip label="Name" aktiv={v.name_match} />
         </div>
         {zeigeRestWahl && (
-          <fieldset className="rounded-lg bg-slate-50 dark:bg-slate-700/40 px-3 py-2 space-y-1">
+          <fieldset className="rounded-lg bg-muted/50 px-3 py-2 space-y-1">
             <legend className="sr-only">Was ist der Rest von {euroFmt(rest)}?</legend>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-muted-foreground">
               Abgebucht wurden {euroFmt(rest)} mehr als offen. Der Rest ist …
             </p>
-            <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
+            <label className="flex items-center gap-2 text-xs text-foreground">
               <input type="radio" name={`rest-${v.rechnung_id}`} checked={!privat}
                 onChange={() => setRestPrivat(s => ({ ...s, [v.rechnung_id]: false }))} />
               Guthaben beim Lieferanten (Überzahlung, kommt zurück)
             </label>
-            <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
+            <label className="flex items-center gap-2 text-xs text-foreground">
               <input type="radio" name={`rest-${v.rechnung_id}`} checked={privat}
                 onChange={() => setRestPrivat(s => ({ ...s, [v.rechnung_id]: true }))} />
               privater Anteil (wird als Privatentnahme gebucht)
@@ -824,9 +824,9 @@ function AbgleichDialog({ tx, vorschlaege, onZuordnen, onOhneRechnung, onClose, 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent className="sm:max-w-lg p-0 gap-0 flex flex-col max-h-[90vh] overflow-hidden">
-        <DialogHeader className="px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700">
+        <DialogHeader className="px-6 py-4 pr-12 border-b border-border">
           <DialogTitle>Zahlungsabgleich</DialogTitle>
-          <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <DialogDescription className="text-xs text-muted-foreground mt-0.5">
             {euroFmt(tx.betrag)} · {tx.partner_name ?? '–'}
           </DialogDescription>
         </DialogHeader>
@@ -838,21 +838,21 @@ function AbgleichDialog({ tx, vorschlaege, onZuordnen, onOhneRechnung, onClose, 
           )}
           {guteMatches.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Treffer (≥ 2 Kriterien)</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Treffer (≥ 2 Kriterien)</p>
               {guteMatches.map(v => <VorschlagKarte key={v.rechnung_id} v={v} />)}
             </div>
           )}
           {schwacheMatches.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Mögliche Treffer (1 Kriterium)</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Mögliche Treffer (1 Kriterium)</p>
               {schwacheMatches.map(v => <VorschlagKarte key={v.rechnung_id} v={v} />)}
             </div>
           )}
           {vorschlaege.length === 0 && (
-            <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-4">Keine passenden offenen Rechnungen gefunden.</p>
+            <p className="text-sm text-muted-foreground text-center py-4">Keine passenden offenen Rechnungen gefunden.</p>
           )}
         </div>
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700">
+        <div className="px-6 py-4 border-t border-border">
           <Button
             variant="outline"
             size="lg"
@@ -887,7 +887,7 @@ function KategorieWahlDialog({ onBuchen, onClose, pending }: {
       <DialogContent showCloseButton={false} className="sm:max-w-md px-6 py-5 block space-y-4">
         <div>
           <DialogTitle>Kategorie wählen</DialogTitle>
-          <DialogDescription className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+          <DialogDescription className="text-sm text-muted-foreground mt-1">
             Die Rechnung hat noch keine Kategorie. Wähle aus, worauf die Zahlung gebucht wird –
             die Kategorie wird auch an der Rechnung gespeichert.
           </DialogDescription>
@@ -896,7 +896,7 @@ function KategorieWahlDialog({ onBuchen, onClose, pending }: {
           value={kategorieId}
           onChange={e => setKategorieId(e.target.value)}
           aria-label="Kategorie"
-          className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+          className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
         >
           <option value="">— Kategorie wählen —</option>
           <optgroup label="Betriebsausgaben">
@@ -949,8 +949,8 @@ function UeberzahlungDialog({ rechnungsnummer, partner, ueberzahlung, onGutschri
             <span className="text-2xl leading-none mt-0.5">⚠️</span>
             <div>
               <DialogTitle>Überzahlung erkannt</DialogTitle>
-              <DialogDescription className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                <span className="font-medium text-slate-700 dark:text-slate-200">{partner}</span> hat{' '}
+              <DialogDescription className="text-sm text-muted-foreground mt-1">
+                <span className="font-medium text-foreground">{partner}</span> hat{' '}
                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                   {new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(ueberzahlung)}
                 </span>{' '}
@@ -963,13 +963,13 @@ function UeberzahlungDialog({ rechnungsnummer, partner, ueberzahlung, onGutschri
               Gutschrift erstellen
               <span className="block text-xs font-normal opacity-80 mt-0.5">Öffnet die Rechnung – Gutschrift-Button ist dort verfügbar</span>
             </button>
-            <button onClick={onSpaeter} className="w-full px-4 py-2.5 text-sm font-medium border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors text-left">
+            <button onClick={onSpaeter} className="w-full px-4 py-2.5 text-sm font-medium border border-border text-foreground rounded-xl hover:bg-muted/50 transition-colors text-left">
               Später erinnern
-              <span className="block text-xs font-normal text-slate-400 dark:text-slate-500 mt-0.5">Erscheint als offene Aufgabe im Dashboard</span>
+              <span className="block text-xs font-normal text-muted-foreground mt-0.5">Erscheint als offene Aufgabe im Dashboard</span>
             </button>
-            <button onClick={onKeinHandlungsbedarf} className="w-full px-4 py-2.5 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors text-left">
+            <button onClick={onKeinHandlungsbedarf} className="w-full px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors text-left">
               Kein Handlungsbedarf
-              <span className="block text-xs text-slate-400 dark:text-slate-500 mt-0.5">Z.B. Trinkgeld – nicht mehr anzeigen</span>
+              <span className="block text-xs text-muted-foreground mt-0.5">Z.B. Trinkgeld – nicht mehr anzeigen</span>
             </button>
           </div>
         </div>
@@ -991,7 +991,7 @@ interface BuchungsCelleProps {
 
 function BuchungsCelle({ tx, ladendeTxId, buchePending, onBuchen }: BuchungsCelleProps) {
   if (tx.ist_rueckerstattung) {
-    return <span className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 rounded px-1.5 py-0.5">Rückerstattung</span>
+    return <span className="text-xs bg-muted text-muted-foreground rounded px-1.5 py-0.5">Rückerstattung</span>
   }
 
   if (tx.journal_id) {
@@ -1002,10 +1002,10 @@ function BuchungsCelle({ tx, ladendeTxId, buchePending, onBuchen }: BuchungsCell
         <div className="space-y-0.5">
           <div className="flex items-center gap-1.5">
             <span className="text-xs bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 rounded px-1.5 py-0.5">Bezahlt</span>
-            <span className="text-xs font-medium text-slate-700 dark:text-slate-200">{info.rechnungsnummer}</span>
+            <span className="text-xs font-medium text-foreground">{info.rechnungsnummer}</span>
           </div>
-          <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[220px]">{info.partner}</p>
-          <p className="text-[10px] text-slate-400 dark:text-slate-500">
+          <p className="text-[10px] text-muted-foreground truncate max-w-[220px]">{info.partner}</p>
+          <p className="text-[10px] text-muted-foreground">
             Rechnung: {euroFmt(info.brutto_gesamt)}
             {!gleichBetrag && <span className="text-amber-600 dark:text-amber-400"> · gebucht: {euroFmt(info.gebuchter_betrag)}</span>}
           </p>
@@ -1286,7 +1286,7 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
             placeholder="Partner, Verwendungszweck, Betrag…"
             value={suche}
             onChange={e => setSuche(e.target.value)}
-            className="flex-1 min-w-[180px] text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 placeholder:text-slate-400"
+            className="flex-1 min-w-[180px] text-sm px-3 py-1.5 rounded-lg border border-border bg-white dark:bg-card text-foreground placeholder:text-muted-foreground"
           />
           <SegmentTabs<BankImportFilterModus>
             value={filterModus}
@@ -1305,7 +1305,7 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
               value={jahr}
               onChange={e => setJahr(Number(e.target.value))}
               aria-label="Jahr"
-              className="text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              className="text-sm px-3 py-1.5 rounded-lg border border-border bg-white dark:bg-card text-foreground"
             >
               {jahresAuswahl(bebuchteJahre, jahr).map(j => <option key={j} value={j}>{j}</option>)}
             </SelectFeld>
@@ -1315,14 +1315,14 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
               type="month"
               value={monat}
               onChange={e => setMonat(e.target.value)}
-              className="text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              className="text-sm px-3 py-1.5 rounded-lg border border-border bg-white dark:bg-card text-foreground"
             />
           )}
           {filterModus === 'datum' && (
             <DateInput
               value={datum}
               onChange={setDatum}
-              className="text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              className="text-sm px-3 py-1.5 rounded-lg border border-border bg-white dark:bg-card text-foreground"
             />
           )}
           {filterModus === 'zeitraum' && (
@@ -1330,21 +1330,21 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
               <DateInput
                 value={datumVon}
                 onChange={setDatumVon}
-                className="text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+                className="text-sm px-3 py-1.5 rounded-lg border border-border bg-white dark:bg-card text-foreground"
               />
-              <span className="text-xs text-slate-400">–</span>
+              <span className="text-xs text-muted-foreground">–</span>
               <DateInput
                 value={datumBis}
                 min={datumVon}
                 onChange={setDatumBis}
-                className="text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+                className="text-sm px-3 py-1.5 rounded-lg border border-border bg-white dark:bg-card text-foreground"
               />
             </div>
           )}
           <SelectFeld
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
-            className="text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+            className="text-sm px-3 py-1.5 rounded-lg border border-border bg-white dark:bg-card text-foreground"
           >
             <option value="alle">Alle</option>
             <option value="offen">Offen</option>
@@ -1366,7 +1366,7 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
           </Button>
         </div>
         {!isLoading && txs.length > 0 && (
-        <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span>{gefilterteTxs.length} von {txsGesamt} Transaktionen</span>
           {gebuchte > 0 && <span className="text-green-600 dark:text-green-400">{gebuchte} gebucht</span>}
           {offene.length > 0 && <span className="text-amber-600 dark:text-amber-400">{offene.length} offen</span>}
@@ -1383,32 +1383,32 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
         )}
 
         {zahnradOffen && (
-          <div className="mt-1 p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
-            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3">Bereinigung gebuchter Transaktionen</p>
+          <div className="mt-1 p-4 rounded-xl border border-border bg-muted/50">
+            <p className="text-sm font-semibold text-foreground mb-3">Bereinigung gebuchter Transaktionen</p>
             <div className="flex flex-wrap gap-x-6 gap-y-2 mb-4">
-              <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
                 Automatisch löschen nach
                 <input
                   type="number" min="1" placeholder="—"
                   value={berKonfig.tage ?? ''}
                   onChange={e => saveBerKonfig({ ...berKonfig, tage: e.target.value ? parseInt(e.target.value) : null })}
-                  className="w-16 text-sm px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-center"
+                  className="w-16 text-sm px-2 py-1 rounded-lg border border-border bg-white dark:bg-input/30 text-foreground text-center"
                 />
                 Tagen
               </label>
-              <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
                 Maximal
                 <input
                   type="number" min="0" placeholder="—"
                   value={berKonfig.maxN ?? ''}
                   onChange={e => saveBerKonfig({ ...berKonfig, maxN: e.target.value ? parseInt(e.target.value) : null })}
-                  className="w-16 text-sm px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-center"
+                  className="w-16 text-sm px-2 py-1 rounded-lg border border-border bg-white dark:bg-input/30 text-foreground text-center"
                 />
                 gebuchte behalten
               </label>
             </div>
             {(berKonfig.tage || berKonfig.maxN !== null) && (
-              <p className="text-xs text-slate-400 dark:text-slate-500 mb-3">
+              <p className="text-xs text-muted-foreground mb-3">
                 {berVorschauIds.length > 0
                   ? `${berVorschauIds.length} Einträge würden bei der nächsten automatischen Bereinigung gelöscht`
                   : 'Kein Eintrag erfüllt die Regeln – nichts zu bereinigen'}
@@ -1439,20 +1439,20 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
       </div>
 
       {isLoading && (
-        <p className="text-sm text-slate-500 dark:text-slate-400 py-4">Lade Transaktionen…</p>
+        <p className="text-sm text-muted-foreground py-4">Lade Transaktionen…</p>
       )}
 
       {!isLoading && txs.length === 0 && (
-        <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-sm">
+        <div className="py-12 text-center text-muted-foreground text-sm">
           {filterModus === 'alle' ? 'Noch keine Transaktionen importiert.' : 'Keine Transaktionen im gewählten Zeitraum.'}
         </div>
       )}
 
       {!isLoading && txs.length > 0 && (
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+      <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-slate-50 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 text-xs">
+            <tr className="bg-muted/50 text-muted-foreground text-xs">
               <th className="px-4 py-2.5 text-left">Datum</th>
               <th className="px-4 py-2.5 text-right">Bankbetrag</th>
               <th className="px-4 py-2.5 text-left">Partner / Verwendungszweck</th>
@@ -1462,14 +1462,14 @@ function Transaktionsliste({ konto }: { konto: Konto }) {
           </thead>
           <tbody>
             {gefilterteTxs.map(tx => (
-              <tr key={tx.id} className="border-t border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                <td className="px-4 py-2.5 whitespace-nowrap text-slate-600 dark:text-slate-300 text-xs">{datumFmt(tx.datum)}</td>
+              <tr key={tx.id} className="border-t border-border hover:bg-muted/50">
+                <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground text-xs">{datumFmt(tx.datum)}</td>
                 <td className={`px-4 py-2.5 text-right font-mono font-medium whitespace-nowrap text-sm ${
                   parseFloat(tx.betrag) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                 }`}>{euroFmt(tx.betrag)}</td>
                 <td className="px-4 py-2.5 max-w-[240px]">
-                  <p className="text-slate-700 dark:text-slate-200 truncate">{tx.partner_name ?? '–'}</p>
-                  <p className="text-xs text-slate-400 dark:text-slate-500 truncate">{tx.verwendungszweck ?? ''}</p>
+                  <p className="text-foreground truncate">{tx.partner_name ?? '–'}</p>
+                  <p className="text-xs text-muted-foreground truncate">{tx.verwendungszweck ?? ''}</p>
                 </td>
                 <td className="px-4 py-2.5">
                   <KlassifizierungBadge tx={tx} />

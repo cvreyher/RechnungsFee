@@ -195,7 +195,7 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
       <DialogContent className="sm:max-w-3xl p-0 gap-0 flex flex-col max-h-[90vh] overflow-hidden"
         aria-describedby={undefined} onInteractOutside={(e) => e.preventDefault()}>
         {/* Header */}
-        <DialogHeader className="px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700 shrink-0">
+        <DialogHeader className="px-6 py-4 pr-12 border-b border-border shrink-0">
           <div className="flex-1 min-w-0">
             <DialogTitle>CSV importieren</DialogTitle>
             <Stepper
@@ -221,20 +221,20 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
                 onClick={() => dateiRef.current?.click()}
                 onDragOver={e => e.preventDefault()}
                 onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) setDatei(f) }}
-                className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${datei ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-300 dark:border-slate-600 hover:border-blue-400'}`}
+                className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${datei ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/20' : 'border-border hover:border-blue-400'}`}
               >
                 <input ref={dateiRef} type="file" accept=".csv,.txt" className="hidden" onChange={e => setDatei(e.target.files?.[0] ?? null)} />
-                <span className="material-symbols-outlined text-3xl text-slate-400">upload_file</span>
+                <span className="material-symbols-outlined text-3xl text-muted-foreground">upload_file</span>
                 {datei ? <p className="mt-1 text-sm font-medium text-blue-700 dark:text-blue-300">{datei.name}</p>
-                       : <p className="mt-1 text-sm text-slate-400">CSV-Datei ablegen oder klicken</p>}
+                       : <p className="mt-1 text-sm text-muted-foreground">CSV-Datei ablegen oder klicken</p>}
               </div>
-              <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-700 dark:text-slate-300">
-                <input type="checkbox" checked={hatHeader} onChange={e => setHatHeader(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-blue-600" />
+              <label className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
+                <input type="checkbox" checked={hatHeader} onChange={e => setHatHeader(e.target.checked)} className="h-4 w-4 rounded border-border text-blue-600" />
                 Erste Zeile ist Kopfzeile
               </label>
               {mappingVorlagen.filter(v => v.typ === typ).length > 0 && (
                 <div className="space-y-1">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Gespeichertes Mapping laden:</p>
+                  <p className="text-xs text-muted-foreground">Gespeichertes Mapping laden:</p>
                   <div className="flex flex-wrap gap-2">
                     {mappingVorlagen.filter(v => v.typ === typ).map(v => (
                       <Button key={v.id} variant="outline" size="xs" onClick={() => vorlageAnwenden(v)}>{v.name}</Button>
@@ -250,20 +250,20 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
             <div className="space-y-3">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase border-b border-slate-200 dark:border-slate-700">
+                  <tr className="text-left text-xs font-semibold text-muted-foreground uppercase border-b border-border">
                     <th className="pb-2 pr-4">Spalte in CSV</th>
                     <th className="pb-2 pr-4">Beispielwerte</th>
                     <th className="pb-2">Zielfeld</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-border">
                   {spaltenInfo.spaltennamen.map((sp, i) => (
                     <tr key={sp}>
-                      <td className="py-1.5 pr-4 font-medium text-slate-700 dark:text-slate-300 text-xs">{sp}</td>
-                      <td className="py-1.5 pr-4 text-xs text-slate-400 dark:text-slate-500">{spaltenInfo.vorschau.slice(0, 2).map(r => r[i]).filter(Boolean).join(' · ')}</td>
+                      <td className="py-1.5 pr-4 font-medium text-foreground text-xs">{sp}</td>
+                      <td className="py-1.5 pr-4 text-xs text-muted-foreground">{spaltenInfo.vorschau.slice(0, 2).map(r => r[i]).filter(Boolean).join(' · ')}</td>
                       <td className="py-1.5">
                         <SelectFeld value={mapping[sp] ?? '__ignorieren__'} onChange={e => setMapping(m => ({ ...m, [sp]: e.target.value }))}
-                          className="text-xs border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          className="text-xs border border-border rounded px-1.5 py-0.5 bg-white dark:bg-card text-foreground">
                           <option value="__ignorieren__">— ignorieren —</option>
                           {felder.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
                         </SelectFeld>
@@ -275,7 +275,7 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
               {mappingSpeichernOffen ? (
                 <div className="flex items-center gap-2">
                   <input type="text" placeholder="Name für Mapping…" value={mappingName} onChange={e => setMappingName(e.target.value)}
-                    className="text-sm border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300" />
+                    className="text-sm border border-border rounded px-2 py-1 bg-white dark:bg-card text-foreground" />
                   <Button size="sm" onClick={mappingSpeichern}>Speichern</Button>
                   <Button variant="ghost-muted" size="sm" onClick={() => setMappingSpeichernOffen(false)}>Abbrechen</Button>
                 </div>
@@ -297,27 +297,27 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
               </div>
               <div className="max-h-64 overflow-y-auto">
                 <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-white dark:bg-slate-900">
-                    <tr className="text-left font-semibold text-slate-400 uppercase border-b border-slate-200 dark:border-slate-700">
+                  <thead className="sticky top-0 bg-white dark:bg-muted/40">
+                    <tr className="text-left font-semibold text-muted-foreground uppercase border-b border-border">
                       <th className="pb-1.5 pr-3">Z.</th><th className="pb-1.5 pr-3">Status</th><th className="pb-1.5 pr-3">Aktion</th><th className="pb-1.5">Daten</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-border">
                     {vorschauZeilen.slice(0, VORSCHAU_MAX_ZEILEN).map(z => (
                       <tr key={z.zeile}>
-                        <td className="py-1.5 pr-3 text-slate-400">{z.zeile}</td>
+                        <td className="py-1.5 pr-3 text-muted-foreground">{z.zeile}</td>
                         <td className="py-1.5 pr-3"><StatusBadge status={z.status} /></td>
                         <td className="py-1.5 pr-3">
                           {z.status === 'fehler' ? <span className="text-red-500 text-xs">{z.fehler}</span> : (
                             <SelectFeld value={aktionen[z.zeile] ?? 'ignorieren'} onChange={e => setAktionen(a => ({ ...a, [z.zeile]: e.target.value as ImportZeileAktion['aktion'] }))}
-                              className="border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 text-xs bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                              className="border border-border rounded px-1.5 py-0.5 text-xs bg-white dark:bg-card text-foreground">
                               <option value="übernehmen">Übernehmen</option>
                               <option value="ignorieren">Ignorieren</option>
                               {z.status === 'duplikat' && <option value="überschreiben">Überschreiben</option>}
                             </SelectFeld>
                           )}
                         </td>
-                        <td className="py-1.5 text-slate-500 dark:text-slate-400">
+                        <td className="py-1.5 text-muted-foreground">
                           {Object.entries(z.daten).filter(([k]) => !k.startsWith('__')).slice(0, 3).map(([, v]) => v).filter(Boolean).join(' · ')}
                         </td>
                       </tr>
@@ -326,7 +326,7 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
                 </table>
               </div>
               {vorschauZeilen.length > VORSCHAU_MAX_ZEILEN && (
-                <p className="text-xs text-slate-400 dark:text-slate-500 text-center">
+                <p className="text-xs text-muted-foreground text-center">
                   Zeige die ersten {VORSCHAU_MAX_ZEILEN} von {vorschauZeilen.length} Zeilen – die restlichen {vorschauZeilen.length - VORSCHAU_MAX_ZEILEN} werden mit ihrer Standard-Aktion ebenfalls importiert.
                 </p>
               )}
@@ -339,9 +339,9 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
               <div className="p-4 rounded-xl bg-green-50 dark:bg-green-900/20">
                 <p className="font-semibold text-green-800 dark:text-green-300 mb-3">Import abgeschlossen</p>
                 <div className="grid grid-cols-3 gap-4 text-center text-sm">
-                  <div><p className="text-2xl font-bold text-green-700 dark:text-green-300">{ergebnis.importiert}</p><p className="text-slate-500">Importiert</p></div>
-                  <div><p className="text-2xl font-bold text-blue-700 dark:text-blue-300">{ergebnis.aktualisiert}</p><p className="text-slate-500">Aktualisiert</p></div>
-                  <div><p className="text-2xl font-bold text-slate-500">{ergebnis.ignoriert}</p><p className="text-slate-500">Ignoriert</p></div>
+                  <div><p className="text-2xl font-bold text-green-700 dark:text-green-300">{ergebnis.importiert}</p><p className="text-muted-foreground">Importiert</p></div>
+                  <div><p className="text-2xl font-bold text-blue-700 dark:text-blue-300">{ergebnis.aktualisiert}</p><p className="text-muted-foreground">Aktualisiert</p></div>
+                  <div><p className="text-2xl font-bold text-muted-foreground">{ergebnis.ignoriert}</p><p className="text-muted-foreground">Ignoriert</p></div>
                 </div>
               </div>
               {ergebnis.fehler.length > 0 && (
@@ -354,7 +354,7 @@ export function ImportDialog({ typ, onClose }: ImportDialogProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
+        <div className="px-6 py-4 border-t border-border flex items-center justify-between shrink-0">
           <Button variant="outline" size="lg" onClick={onClose}>
             {schritt === 4 ? 'Schließen' : 'Abbrechen'}
           </Button>

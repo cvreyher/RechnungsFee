@@ -1,10 +1,22 @@
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { Csv01Icon, MoreHorizontalIcon, Pdf01Icon, Xml01Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
 import { Button } from '@/components/button/components/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/dropdown-menu/components/dropdown-menu'
 
 type ExportFormat = 'pdf' | 'csv' | 'xml' | 'elster-csv'
 
-const LABEL: Record<ExportFormat, string> = { pdf: 'PDF', csv: 'CSV', xml: 'ELSTER-XML', 'elster-csv': 'ELSTER-CSV' }
+const FORMATE: Record<ExportFormat, { label: string; icon: IconSvgElement }> = {
+  pdf: { label: 'PDF', icon: Pdf01Icon },
+  csv: { label: 'CSV', icon: Csv01Icon },
+  xml: { label: 'ELSTER-XML', icon: Xml01Icon },
+  'elster-csv': { label: 'ELSTER-CSV', icon: Csv01Icon },
+}
 
 interface ExportButtonsProps<F extends ExportFormat = ExportFormat> {
   onExport: (format: F) => void | Promise<void>
@@ -12,7 +24,10 @@ interface ExportButtonsProps<F extends ExportFormat = ExportFormat> {
   className?: string
 }
 
-/** Einheitlicher Export-Button (Pillenbutton), z. B. "📄 PDF | CSV". Issue #259. */
+/**
+ * Einheitlicher Export (Issue #259): mehrere Formate als ⋯-Menü („Als PDF exportieren“ …),
+ * ein einzelnes Format als Button mit Icon.
+ */
 export function ExportButtons<F extends ExportFormat = ExportFormat>({ onExport, formats = ['pdf', 'csv'] as F[], className }: ExportButtonsProps<F>) {
   const [laedt, setLaedt] = useState(false)
 
@@ -20,28 +35,52 @@ export function ExportButtons<F extends ExportFormat = ExportFormat>({ onExport,
     setLaedt(true)
     try {
       await onExport(format)
-    } catch (e) {
-      toast.error(`${LABEL[format]}-Export fehlgeschlagen`, { description: e instanceof Error ? e.message : undefined })
     } finally {
       setLaedt(false)
     }
   }
 
+  if (formats.length === 1) {
+    const format = formats[0]
+    return (
+      <Button
+        variant="outline"
+        size="lg"
+        type="button"
+        className={className}
+        onClick={() => handle(format)}
+        loading={laedt}
+        title={`Als ${FORMATE[format].label} exportieren`}
+      >
+        <HugeiconsIcon icon={FORMATE[format].icon} size={16} />
+        {FORMATE[format].label}
+      </Button>
+    )
+  }
+
   return (
-    <div className={`flex gap-2 ${className ?? ''}`}>
-      {formats.map((format) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
-          key={format}
           variant="outline"
-          size="lg"
+          size="icon-lg"
           type="button"
-          onClick={() => handle(format)}
-          disabled={laedt}
-          title={`Als ${LABEL[format]} exportieren`}
+          className={className}
+          loading={laedt}
+          aria-label="Exportieren"
+          title="Exportieren"
         >
-          {format === 'pdf' ? `${laedt ? '⏳' : '📄'} ` : ''}{LABEL[format]}
+          <HugeiconsIcon icon={MoreHorizontalIcon} size={18} />
         </Button>
-      ))}
-    </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto min-w-max">
+        {formats.map((format) => (
+          <DropdownMenuItem key={format} className="whitespace-nowrap" onSelect={() => handle(format)}>
+            <HugeiconsIcon icon={FORMATE[format].icon} size={16} />
+            Als {FORMATE[format].label} exportieren
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

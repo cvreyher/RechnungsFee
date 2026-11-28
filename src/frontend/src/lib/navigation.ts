@@ -93,7 +93,7 @@ export const AKZENT_FARBEN = {
   buchhaltung:   'border-violet-500 dark:border-violet-400',
   auswertung:    'border-teal-500 dark:border-teal-400',
   stammdaten:    'border-fuchsia-500 dark:border-fuchsia-400',
-  einstellungen: 'border-slate-400 dark:border-slate-500',
+  einstellungen: 'border-border',
 } as const
 
 /** Ist der Menüpunkt für diesen Pfad aktiv? „/“ nur exakt, sonst auch Unterseiten. */

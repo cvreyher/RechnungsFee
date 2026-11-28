@@ -100,14 +100,14 @@ function KalenderDropdown({ value, min, max, onSelect, onClose }: KalenderDropdo
   return (
     <div
       ref={ref}
-      className="absolute z-50 right-0 mt-1 w-64 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg shadow-lg p-3"
+      className="absolute z-50 right-0 mt-1 w-64 bg-white dark:bg-card border border-border rounded-lg shadow-lg p-3"
     >
       <div className="flex items-center justify-between mb-2">
-        <button type="button" onClick={vorMonat} tabIndex={-1} className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">‹</button>
-        <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{MONATSNAMEN[anzeigeMonat]} {anzeigeJahr}</span>
-        <button type="button" onClick={naechsterMonat} tabIndex={-1} className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">›</button>
+        <button type="button" onClick={vorMonat} tabIndex={-1} className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted">‹</button>
+        <span className="text-sm font-medium text-foreground">{MONATSNAMEN[anzeigeMonat]} {anzeigeJahr}</span>
+        <button type="button" onClick={naechsterMonat} tabIndex={-1} className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted">›</button>
       </div>
-      <div className="grid grid-cols-7 gap-0.5 text-center text-[11px] text-slate-400 dark:text-slate-500 mb-1">
+      <div className="grid grid-cols-7 gap-0.5 text-center text-[11px] text-muted-foreground mb-1">
         {WOCHENTAGE.map(w => <div key={w}>{w}</div>)}
       </div>
       <div className="grid grid-cols-7 gap-0.5">
@@ -129,7 +129,7 @@ function KalenderDropdown({ value, min, max, onSelect, onClose }: KalenderDropdo
                   ? 'bg-blue-600 text-white'
                   : istHeute
                     ? 'border border-blue-400 dark:border-blue-500 text-blue-600 dark:text-blue-400'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                    : 'text-foreground hover:bg-muted'
               } ${gesperrt ? 'opacity-30 cursor-not-allowed hover:bg-transparent dark:hover:bg-transparent' : ''}`}
             >
               {tag}

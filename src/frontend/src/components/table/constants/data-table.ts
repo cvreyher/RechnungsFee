@@ -118,20 +118,21 @@ export const CORNER_SCROLLBAR_VARS = {
 } as CSSProperties;
 
 export const DATA_TABLE_LABELS: DataTableLabels = {
-  table: "Table",
-  noData: "No data",
-  selectAllRows: "Select all rows",
-  selectRow: (row) => `Select row ${row}`,
-  resizeColumn: (column) => `Resize ${column} column`,
-  pagination: "Pagination",
-  goToPreviousPage: "Go to previous page",
-  goToNextPage: "Go to next page",
-  paginationRange: (start, end, total) => `${start}-${end} of ${total}`,
-  paginationRangeOpen: (start, end) => `${start}-${end}`,
-  pageOf: (page, total) => `Page ${page} of ${total}`,
-  pageNumber: (page) => `Page ${page}`,
-  showRows: (count) => `Show ${count}`,
-  rowsPerPage: "Rows per page",
+  locale: "de-DE",
+  table: "Tabelle",
+  noData: "Keine Daten",
+  selectAllRows: "Alle Zeilen auswählen",
+  selectRow: (row) => `Zeile ${row} auswählen`,
+  resizeColumn: (column) => `Spalte ${column} anpassen`,
+  pagination: "Seitennavigation",
+  goToPreviousPage: "Vorherige Seite",
+  goToNextPage: "Nächste Seite",
+  paginationRange: (start, end, total) => `${start}–${end} von ${total}`,
+  paginationRangeOpen: (start, end) => `${start}–${end}`,
+  pageOf: (page, total) => `Seite ${page} von ${total}`,
+  pageNumber: (page) => `Seite ${page}`,
+  showRows: (count) => `${count} pro Seite`,
+  rowsPerPage: "Zeilen pro Seite",
 };
 
 /** Hidden element that resolves a CSS width to pixels inside a table. */

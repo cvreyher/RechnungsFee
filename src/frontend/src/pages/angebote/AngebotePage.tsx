@@ -1,8 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
-import { useAnsicht } from '../../hooks/useAnsicht'
-import { useSplitterBreite } from '../../hooks/useSplitterBreite'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { useMxAuto } from '../../hooks/useAnsicht'
 import { useDetailBreite } from '../../hooks/useDetailBreite'
-import { DetailTrennlinie } from '../../components/DetailTrennlinie'
 import { DateInput } from '../../components/DateInput'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -27,8 +25,32 @@ import { ThunderbirdInstallHinweis } from '../../components/ThunderbirdInstallHi
 import { PaketMailtoWarnung } from '../../components/PaketMailtoWarnung'
 import { AbschlagErstellenKnopf, AbschlagListe } from '../../components/AbschlagAusDokument'
 import MarkdownTextfeld from '../../components/MarkdownTextfeld'
-import { Button } from '@/components/button/components/button'
+import { Button, buttonVariants } from '@/components/button/components/button'
+import { Button as ShadcnButton } from '@/components/ui/button'
 import { SelectFeld } from '@/components/SelectFeld'
+import { FunSlider } from '@/components/fun-slider/components/fun-slider'
+import { SegmentTabs } from '@/components/SegmentTabs'
+import { SeitenPanel } from '@/components/seiten-panel'
+import { DataTable, type TableColumn } from '@/components/table/components/data-table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/table/components/table'
+import { TitleCard } from '@/components/card/components/title-card'
+import { InstrumentModule } from '@/components/card/components/instrument-module'
+import { StatusBadge as NotraStatusBadge } from '@/components/status-badge/components/status-badge'
+import type { StatusBadgeAppearance } from '@/components/status-badge/types/status-badge'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Separator } from '@/components/ui/separator'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldSet } from '@/components/ui/field'
+import { cn } from 'cn'
+import { XIcon } from 'lucide-react'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
+import {
+  Alert02Icon, ArrowRight01Icon, Attachment01Icon, Cancel01Icon, Clock01Icon, Delete02Icon, FloppyDiskIcon,
+  GridViewIcon, HourglassIcon, InformationCircleIcon, LockIcon, Mail01Icon, MinusSignIcon, PencilEdit02Icon,
+  PlusSignIcon, PrinterIcon, Search01Icon, Tick02Icon, UserAdd01Icon, ViewIcon,
+} from '@hugeicons/core-free-icons'
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen
@@ -38,6 +60,11 @@ function formatDatum(iso: string | null | undefined) {
   if (!iso) return '—'
   const [y, m, d] = iso.split('-')
   return `${d}.${m}.${y}`
+}
+
+function formatEuro(val: string | number): string {
+  const n = typeof val === 'string' ? parseFloat(val) : val
+  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Number.isNaN(n) ? 0 : n)
 }
 
 function heuteIso() {
@@ -50,23 +77,73 @@ function inXTagen(n: number) {
   return d.toISOString().slice(0, 10)
 }
 
-const inputCls = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
-const selectCls = `${inputCls} bg-white dark:bg-slate-700`
+const FORM_EINGABE =
+  'h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
 
-const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
-  offen:      { label: 'Offen',      cls: 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-700' },
-  akzeptiert: { label: 'Akzeptiert', cls: 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300 border-green-200 dark:border-green-700' },
-  abgelehnt:  { label: 'Abgelehnt', cls: 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300 border-red-200 dark:border-red-700' },
-  abgelaufen: { label: 'Abgelaufen', cls: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700' },
+const FORM_TEXTFELD =
+  'min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 resize-y dark:bg-input/30'
+
+/** Eingabe in einer Tabellenzelle: randlos, erst beim Fokus sichtbar umrandet. */
+const FORM_ZELLE =
+  'w-full min-w-0 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-xs text-foreground outline-none placeholder:text-muted-foreground/70 hover:border-input focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40'
+
+const ANGEBOT_STATUS: Record<string, { label: string; appearance: StatusBadgeAppearance }> = {
+  offen:      { label: 'Offen',      appearance: { variant: 'info', icon: Clock01Icon } },
+  akzeptiert: { label: 'Akzeptiert', appearance: { variant: 'success', icon: Tick02Icon, square: true } },
+  abgelehnt:  { label: 'Abgelehnt',  appearance: { variant: 'destructive', icon: Cancel01Icon } },
+  abgelaufen: { label: 'Abgelaufen', appearance: { variant: 'secondary', icon: HourglassIcon } },
 }
 
-function StatusBadge({ status }: { status: string | null }) {
-  const s = status ?? 'offen'
-  const info = STATUS_LABEL[s] ?? STATUS_LABEL.offen
+const STATUS_WERTE = ['offen', 'akzeptiert', 'abgelehnt', 'abgelaufen'] as const
+
+/** Einheitlicher Status eines Angebots (Notra StatusBadge) */
+function AngebotStatusBadge({ angebot }: { angebot: Pick<Rechnung, 'ist_entwurf' | 'angebot_status'> }) {
+  if (angebot.ist_entwurf)
+    return <NotraStatusBadge label="Entwurf" appearance={{ variant: 'warning', icon: PencilEdit02Icon }} />
+  const info = ANGEBOT_STATUS[angebot.angebot_status ?? 'offen'] ?? ANGEBOT_STATUS.offen
+  return <NotraStatusBadge label={info.label} appearance={info.appearance} />
+}
+
+function FormAbschnitt({ titel, beschreibung, children }: { titel: string; beschreibung?: string; children: ReactNode }) {
   return (
-    <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded border ${info.cls}`}>
-      {info.label}
-    </span>
+    <section className="flex flex-col gap-3">
+      <div>
+        <h4 className="text-sm font-medium">{titel}</h4>
+        {beschreibung && <p className="text-xs text-muted-foreground">{beschreibung}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function Hinweis({ ton = 'warnung', titel, icon, children }: {
+  ton?: 'warnung' | 'fehler' | 'info'
+  titel?: ReactNode
+  icon?: IconSvgElement
+  children: ReactNode
+}) {
+  return (
+    <Alert
+      className={cn(
+        'text-xs',
+        ton === 'warnung' && 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300',
+        ton === 'fehler' && 'border-destructive/30 bg-destructive/10 text-destructive',
+        ton === 'info' && 'border-border bg-muted/50 text-foreground',
+      )}
+    >
+      <HugeiconsIcon icon={icon ?? (ton === 'info' ? InformationCircleIcon : Alert02Icon)} size={16} />
+      {titel && <AlertTitle className="text-xs font-medium">{titel}</AlertTitle>}
+      <AlertDescription className="text-xs text-current/90">{children}</AlertDescription>
+    </Alert>
+  )
+}
+
+function SummenZeile({ label, wert }: { label: ReactNode; wert: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 text-muted-foreground">
+      <span>{label}</span>
+      <span className="tabular-nums text-foreground">{wert}</span>
+    </div>
   )
 }
 
@@ -142,118 +219,115 @@ function PositionenTabelle({
   // 2 Nachkommastellen (nur die Anzeige - der Wert selbst bleibt für die Berechnung exakt).
   const [editingPreisIdx, setEditingPreisIdx] = useState<number | null>(null)
 
-  const cellInput = "w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 text-xs"
-
   return (
-    <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-      <table className="w-full text-xs">
-        <thead className="bg-slate-50 dark:bg-slate-900">
-          <tr>
-            {mitDatum && <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium w-32">Datum</th>}
-            <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">Beschreibung</th>
-            <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-16">Menge</th>
-            <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium w-20">Einheit</th>
-            <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-24" title={eingabeModus === 'netto' ? 'ohne MwSt' : 'mit MwSt'}>
+    <>
+      <Table className="text-xs">
+        <TableHeader>
+          <TableRow>
+            {mitDatum && <TableHead className="w-32 px-3">Datum</TableHead>}
+            <TableHead className="px-3">Beschreibung</TableHead>
+            <TableHead className="w-24 px-3 text-right">Menge</TableHead>
+            <TableHead className="w-20 px-3">Einheit</TableHead>
+            <TableHead className="w-24 px-3 text-right" title={eingabeModus === 'netto' ? 'ohne MwSt' : 'mit MwSt'}>
               {eingabeModus === 'netto' ? 'Netto (€)' : 'Brutto (€)'}
-            </th>
-            <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-16">Rabatt %</th>
-            <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-16">USt %</th>
-            <th className="px-3 py-2 w-8" />
-          </tr>
-        </thead>
-        <tbody>
+            </TableHead>
+            <TableHead className="w-16 px-3 text-right">Rabatt %</TableHead>
+            <TableHead className="w-24 px-3 text-right">USt</TableHead>
+            <TableHead className="w-10 px-2"><span className="sr-only">Aktionen</span></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {positionen.map((pos, i) => (
-            <tr key={i} className="border-t border-slate-100 dark:border-slate-700">
+            <TableRow key={i}>
               {mitDatum && (
-                <td className="px-2 py-1.5">
+                <TableCell className="h-auto px-2 py-1.5">
                   <input type="date" value={pos.leistungsdatum ?? ''} aria-label="Leistungsdatum"
-                    onChange={e => update(i, 'leistungsdatum', e.target.value)} className={cellInput} />
-                </td>
+                    onChange={e => update(i, 'leistungsdatum', e.target.value)} className={FORM_ZELLE} />
+                </TableCell>
               )}
-              <td className="px-2 py-1.5">
+              <TableCell className="h-auto px-2 py-1.5">
                 <ArtikelAutocomplete
                   value={pos.beschreibung}
                   onChange={v => update(i, 'beschreibung', v)}
                   onArtikelWahl={a => onArtikelWahl(i, a)}
                   placeholder="Beschreibung oder Artikel suchen"
-                  inputClassName="w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 text-xs placeholder-slate-400 dark:placeholder-slate-500"
+                  inputClassName={cn(FORM_ZELLE, 'py-1.5')}
                 />
-              </td>
-              <td className="px-2 py-1.5">
-                <div className="flex items-center gap-0.5 justify-end">
-                  <Button type="button" tabIndex={-1} variant="ghost-muted" size="icon-xs" aria-label="Menge verringern"
-                    onClick={() => update(i, 'menge', adjustMenge(pos.menge, -stepFuerEinheit(pos.einheit)))}>−</Button>
+              </TableCell>
+              <TableCell className="h-auto px-1 py-1.5">
+                <div className="flex items-center justify-end gap-0.5">
+                  <Button type="button" tabIndex={-1} variant="ghost-muted" size="icon-xs" aria-label="Menge verringern" className="shrink-0"
+                    onClick={() => update(i, 'menge', adjustMenge(pos.menge, -stepFuerEinheit(pos.einheit)))}>
+                    <HugeiconsIcon icon={MinusSignIcon} size={12} />
+                  </Button>
                   <input value={pos.menge} onChange={e => update(i, 'menge', e.target.value)}
-                    type="text" className="w-8 border-0 outline-none bg-transparent text-center text-slate-700 dark:text-slate-200 text-xs" />
-                  <Button type="button" tabIndex={-1} variant="ghost-muted" size="icon-xs" aria-label="Menge erhöhen"
-                    onClick={() => update(i, 'menge', adjustMenge(pos.menge, +stepFuerEinheit(pos.einheit)))}>+</Button>
+                    type="text" aria-label="Menge" className={cn(FORM_ZELLE, 'w-10 px-1 text-center')} />
+                  <Button type="button" tabIndex={-1} variant="ghost-muted" size="icon-xs" aria-label="Menge erhöhen" className="shrink-0"
+                    onClick={() => update(i, 'menge', adjustMenge(pos.menge, +stepFuerEinheit(pos.einheit)))}>
+                    <HugeiconsIcon icon={PlusSignIcon} size={12} />
+                  </Button>
                 </div>
-              </td>
-              <td className="px-2 py-1.5">
+              </TableCell>
+              <TableCell className="h-auto px-2 py-1.5">
                 <input value={pos.einheit} onChange={e => update(i, 'einheit', e.target.value)}
-                  placeholder="Stk." className={cellInput} />
-              </td>
-              <td className="px-2 py-1.5">
+                  placeholder="Stk." aria-label="Einheit" className={FORM_ZELLE} />
+              </TableCell>
+              <TableCell className="h-auto px-2 py-1.5">
                 <input
                   value={editingPreisIdx === i ? pos.einzelpreis : formatPreis(pos.einzelpreis)}
                   onChange={e => update(i, 'einzelpreis', e.target.value)}
                   onFocus={() => setEditingPreisIdx(i)}
                   onBlur={() => setEditingPreisIdx(null)}
-                  type="text" placeholder="0,00" className={`${cellInput} text-right`} />
-              </td>
-              <td className="px-2 py-1.5">
+                  aria-label={eingabeModus === 'netto' ? 'Nettopreis' : 'Bruttopreis'}
+                  type="text" placeholder="0,00" className={cn(FORM_ZELLE, 'text-right tabular-nums')} />
+              </TableCell>
+              <TableCell className="h-auto px-2 py-1.5">
                 <input value={pos.rabatt_prozent ?? ''} onChange={e => update(i, 'rabatt_prozent', e.target.value)}
-                  type="text" placeholder="0" className={`${cellInput} text-right`} />
-              </td>
-              <td className="px-2 py-1.5">
+                  aria-label="Rabatt in Prozent"
+                  type="text" placeholder="0" className={cn(FORM_ZELLE, 'text-right tabular-nums')} />
+              </TableCell>
+              <TableCell className="h-auto px-2 py-1.5">
                 {istKleinunternehmer ? (
-                  <div className="text-right text-xs text-slate-400 dark:text-slate-500 px-1">§19</div>
+                  <div className="px-1 text-right text-xs text-muted-foreground">§19</div>
                 ) : (
                   <SelectFeld value={pos.ust_satz} onChange={e => update(i, 'ust_satz', e.target.value)}
-                    className={`${cellInput} text-right`}>
+                    aria-label="USt-Satz" className="h-7 w-full text-xs">
                     {ustSaetze.map(u => (
                       <option key={u.satz} value={u.satz}>{u.satz} %</option>
                     ))}
                   </SelectFeld>
                 )}
-              </td>
-              <td className="px-2 py-1.5 text-center">
+              </TableCell>
+              <TableCell className="h-auto px-2 py-1.5 text-center">
                 {positionen.length > 1 && (
-                  <Button type="button" variant="ghost-muted" size="icon-xs" aria-label="Position entfernen"
-                    onClick={() => onChange(positionen.filter((_, idx) => idx !== i))}>×</Button>
+                  <Button type="button" variant="ghost-muted" size="icon-xs" aria-label="Position entfernen" className="hover:text-destructive"
+                    onClick={() => onChange(positionen.filter((_, idx) => idx !== i))}>
+                    <HugeiconsIcon icon={Delete02Icon} size={14} />
+                  </Button>
                 )}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-        <tfoot className="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
-          {!istKleinunternehmer && (
-            <>
-              <tr>
-                <td colSpan={mitDatum ? 5 : 4} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400" title="ohne MwSt">
-                  Netto{eingabeModus === 'brutto' && <span className="text-slate-400 dark:text-slate-500"> (berechnet)</span>}
-                </td>
-                <td colSpan={3} className="px-3 py-2 text-right font-medium text-slate-700 dark:text-slate-200">
-                  {summen.netto.toFixed(2).replace('.', ',')} €
-                </td>
-              </tr>
-              <tr className="border-t border-slate-100 dark:border-slate-700">
-                <td colSpan={mitDatum ? 5 : 4} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">USt</td>
-                <td colSpan={3} className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">
-                  {summen.ust.toFixed(2).replace('.', ',')} €
-                </td>
-              </tr>
-            </>
-          )}
-          <tr className="border-t border-slate-100 dark:border-slate-700">
-            <td colSpan={mitDatum ? 5 : 4} className="px-3 py-2 text-right font-semibold text-slate-700 dark:text-slate-200" title="mit MwSt">Brutto</td>
-            <td colSpan={3} className="px-3 py-2 text-right font-semibold text-slate-800 dark:text-slate-100">
-              {summen.brutto.toFixed(2).replace('.', ',')} €
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+
+      {/* Summen */}
+      <div className="ml-auto w-full max-w-xs space-y-1.5 rounded-2xl border border-table-card-border bg-table-card p-4 text-sm shadow-table-card">
+        {!istKleinunternehmer && (
+          <>
+            <SummenZeile
+              label={<span title="ohne MwSt">Netto{eingabeModus === 'brutto' && <span className="text-muted-foreground"> (berechnet)</span>}</span>}
+              wert={formatEuro(summen.netto)}
+            />
+            <SummenZeile label="USt" wert={formatEuro(summen.ust)} />
+          </>
+        )}
+        <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2">
+          <span className="font-medium" title="mit MwSt">Brutto</span>
+          <span className="text-lg font-semibold tracking-tight tabular-nums">{formatEuro(summen.brutto)}</span>
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -397,11 +471,12 @@ function AngebotFormular({
     ))
   }
 
-  async function submit(e: React.FormEvent, istEntwurf: boolean) {
-    e.preventDefault()
-    if (!partnerId && !partnerFreitext.trim()) { setFehler('Bitte einen Kunden wählen oder einen Namen eingeben.'); return }
-    if (!gueltigBis) { setFehler('Gültig-bis-Datum ist erforderlich.'); return }
-    if (positionen.some(p => !p.beschreibung.trim())) { setFehler('Alle Positionen benötigen eine Beschreibung.'); return }
+  /** Speichert das Angebot; true bei Erfolg (der Slider zeigt sonst seinen Fehlerzustand) */
+  async function submit(e: React.FormEvent | undefined, istEntwurf: boolean): Promise<boolean> {
+    e?.preventDefault()
+    if (!partnerId && !partnerFreitext.trim()) { setFehler('Bitte einen Kunden wählen oder einen Namen eingeben.'); return false }
+    if (!gueltigBis) { setFehler('Gültig-bis-Datum ist erforderlich.'); return false }
+    if (positionen.some(p => !p.beschreibung.trim())) { setFehler('Alle Positionen benötigen eine Beschreibung.'); return false }
 
     setLaedt(true)
     setFehler(null)
@@ -456,211 +531,247 @@ function AngebotFormular({
       qc.invalidateQueries({ queryKey: ['angebote'] })
       toast.success(`Angebot${result.rechnungsnummer ? ' ' + result.rechnungsnummer : ''} ${istEntwurf ? 'als Entwurf ' : ''}gespeichert`)
       onSpeichern(result.id)
-    } catch (e: any) {
-      setFehler(e?.message ?? 'Fehler beim Speichern.')
+      return true
+    } catch (e) {
+      setFehler(e instanceof Error ? e.message : 'Fehler beim Speichern.')
+      return false
     } finally {
       setLaedt(false)
     }
   }
 
   return (
-    <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Angebotsdatum</label>
-          <DateInput value={datum} onChange={setDatum} className={inputCls} />
+    <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
+        {/* ── Allgemein ─────────────────────────────────────────────────────── */}
+        <div className="flex flex-col gap-6">
+          <FormAbschnitt titel="Kunde">
+            <Field>
+              <FieldLabel>Kunde *</FieldLabel>
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <StammdatenCombobox
+                    items={(kunden ?? []).filter(k => k.id != null).map(k => ({
+                      id: k.id as number,
+                      label: k.firmenname || [k.vorname, k.nachname].filter(Boolean).join(' '),
+                    }))}
+                    selectedId={partnerId ? parseInt(partnerId) : null}
+                    freitext={partnerFreitext}
+                    onChange={(id, text) => {
+                      setPartnerId(id != null ? String(id) : '')
+                      setPartnerFreitext(text)
+                      if (id != null) {
+                        setPartnerStrasse(''); setPartnerHausnummer('')
+                        setPartnerPlz(''); setPartnerOrt(''); setPartnerLand('')
+                      }
+                    }}
+                    placeholder="Kunde suchen oder frei eingeben…"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-lg"
+                  onClick={() => setShowNeuKunde(true)}
+                  title="Neuen Kunden anlegen"
+                  aria-label="Neuen Kunden anlegen"
+                  className="shrink-0"
+                >
+                  <HugeiconsIcon icon={UserAdd01Icon} size={16} />
+                </Button>
+              </div>
+            </Field>
+            {showNeuKunde && (
+              <KundeErstellenModal
+                onClose={() => setShowNeuKunde(false)}
+                onSave={(neu) => {
+                  setShowNeuKunde(false)
+                  setPartnerId(String(neu.id ?? ''))
+                  setPartnerFreitext(neu.firmenname ?? [neu.vorname, neu.nachname].filter(Boolean).join(' '))
+                }}
+              />
+            )}
+            {ausgewaehlterKundeGesperrt && (
+              <Hinweis ton="fehler" icon={LockIcon}>
+                Dieser Kunde ist wegen ausstehender Mahnungen gesperrt. Neue Dokumente können erst nach Entsperren (Kundenstamm) angelegt werden.
+              </Hinweis>
+            )}
+            {ausgewaehlterKundeWarnung && (
+              <Hinweis>
+                Dieser Kunde hat ausstehende Mahnungen. Neue Dokumente sind weiterhin möglich, bitte offene Mahnungen prüfen.
+              </Hinweis>
+            )}
+
+            <EmpfaengerAuswahl
+              kundeId={partnerId ? parseInt(partnerId) : null}
+              value={empfaengerId}
+              onChange={setEmpfaengerId}
+              className={FORM_EINGABE}
+            />
+
+            {/* Einmalkunde-Adresse */}
+            {!partnerId && partnerFreitext.trim() && (
+              <FieldSet className="gap-3 rounded-2xl border border-dashed border-border p-3">
+                <FieldDescription className="text-xs">Adresse des Einmalkunden (optional – erscheint im PDF)</FieldDescription>
+                <div className="flex gap-2">
+                  <Input value={partnerStrasse} onChange={e => setPartnerStrasse(e.target.value)} placeholder="Straße" aria-label="Straße" className="h-9 flex-1" />
+                  <Input value={partnerHausnummer} onChange={e => setPartnerHausnummer(e.target.value)} placeholder="Nr." aria-label="Hausnummer" className="h-9 w-24" />
+                </div>
+                <div className="flex gap-2">
+                  <Input value={partnerPlz} onChange={e => setPartnerPlz(e.target.value)} placeholder="PLZ" aria-label="PLZ" className="h-9 w-28" />
+                  <Input value={partnerOrt} onChange={e => setPartnerOrt(e.target.value)} placeholder="Ort" aria-label="Ort" className="h-9 flex-1" />
+                  <Input value={partnerLand} onChange={e => setPartnerLand(e.target.value.toUpperCase().slice(0, 2))} placeholder="DE" maxLength={2}
+                    aria-label="Land" className="h-9 w-20 uppercase" />
+                </div>
+              </FieldSet>
+            )}
+          </FormAbschnitt>
+
+          <FormAbschnitt titel="Angebot">
+            <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel>Angebotsdatum</FieldLabel>
+                <DateInput value={datum} onChange={setDatum} className={FORM_EINGABE} />
+              </Field>
+              <Field>
+                <FieldLabel>Gültig bis *</FieldLabel>
+                <DateInput value={gueltigBis} onChange={setGueltigBis} className={FORM_EINGABE} required />
+              </Field>
+            </FieldGroup>
+          </FormAbschnitt>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Gültig bis *</label>
-          <DateInput value={gueltigBis} onChange={setGueltigBis} className={inputCls} required />
-        </div>
+
+        {/* ── Positionen ────────────────────────────────────────────────────── */}
+        <Separator />
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <h4 className="text-sm font-medium">Positionen *</h4>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="link" size="xs" onClick={() => setEingabeModus(eingabeModus === 'netto' ? 'brutto' : 'netto')}
+                title={eingabeModus === 'netto' ? 'mit MwSt' : 'ohne MwSt'}>
+                {eingabeModus === 'netto' ? 'Brutto eingeben' : 'Netto eingeben'}
+              </Button>
+              <Button type="button" variant="outline" size="sm"
+                onClick={() => setPositionen(prev => [...prev, { ...leerePos(), ust_satz: defaultSatz }])}>
+                <HugeiconsIcon icon={PlusSignIcon} size={14} />
+                Position hinzufügen
+              </Button>
+            </div>
+          </div>
+          <PositionenTabelle
+            positionen={positionen}
+            onChange={setPositionen}
+            ustSaetze={ustSaetzeListe}
+            onArtikelWahl={fillPositionFromArtikel}
+            eingabeModus={eingabeModus}
+            summen={summen}
+            istKleinunternehmer={unternehmen?.ist_kleinunternehmer ?? false}
+            mitDatum={!!unternehmen?.pdf_positionsdatum}
+          />
+        </section>
+
+        {/* ── Konditionen ───────────────────────────────────────────────────── */}
+        <Separator />
+        <FormAbschnitt titel="Rabatt">
+          <Field className="sm:max-w-xs">
+            <div className="flex items-center justify-between gap-2">
+              <FieldLabel htmlFor="angebot-rabatt">Rabatt</FieldLabel>
+              <ToggleGroup
+                type="single"
+                size="sm"
+                variant="outline"
+                spacing={0}
+                value={rabattModus}
+                onValueChange={(v) => { if (v) { setRabattModus(v as 'prozent' | 'betrag'); setRabatt('') } }}
+                aria-label="Rabatt in Prozent oder Euro"
+              >
+                <ToggleGroupItem value="prozent" className="h-6 px-2 text-xs">%</ToggleGroupItem>
+                <ToggleGroupItem value="betrag" className="h-6 px-2 text-xs">€</ToggleGroupItem>
+              </ToggleGroup>
+            </div>
+            <Input
+              id="angebot-rabatt"
+              type="text"
+              inputMode="decimal"
+              value={rabatt}
+              onChange={(e) => setRabatt(e.target.value)}
+              placeholder={rabattModus === 'prozent' ? 'z. B. 5' : 'z. B. 50,00'}
+              className="h-9"
+            />
+            <FieldDescription className="text-xs">Optional, auf den Gesamtbetrag.</FieldDescription>
+          </Field>
+        </FormAbschnitt>
+
+        {/* ── Texte ─────────────────────────────────────────────────────────── */}
+        <Separator />
+        <section className="flex flex-col gap-5">
+          <h4 className="text-sm font-medium">Texte</h4>
+          <Field>
+            <FieldLabel>Einleitungstext</FieldLabel>
+            <MarkdownTextfeld value={einleitungstext} onChange={setEinleitungstext} vorschau aria-label="Einleitungstext"
+              rows={3} className={FORM_TEXTFELD}
+              placeholder="Erscheint vor der Positionstabelle. Leer = Standard aus den Einstellungen für Angebote." />
+          </Field>
+          <Field>
+            <FieldLabel>Schlusstext</FieldLabel>
+            <MarkdownTextfeld value={schlusstext} onChange={setSchlusstext} vorschau aria-label="Schlusstext"
+              rows={3} className={FORM_TEXTFELD}
+              placeholder="Erscheint nach den Positionen/Summen. Leer = Standard aus den Einstellungen für Angebote." />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="angebot-notizen">Notizen</FieldLabel>
+            <Textarea id="angebot-notizen" value={notizen} onChange={e => setNotizen(e.target.value)}
+              rows={3} className="resize-none"
+              placeholder="Erscheint als Fußtext auf dem PDF" />
+          </Field>
+        </section>
+
+        {/* ── Weiteres ──────────────────────────────────────────────────────── */}
+        <Separator />
+        <section className="flex flex-col gap-5">
+          <h4 className="text-sm font-medium">Weiteres</h4>
+          <Field>
+            <FieldLabel>
+              Dokumentenpaket <span className="font-normal text-muted-foreground">(optional)</span>
+            </FieldLabel>
+            <SelectFeld value={paketId} onChange={e => setPaketId(e.target.value)} className="w-full">
+              <option value="">— Kein Paket —</option>
+              {pakete?.filter(p => p.aktiv).map(p => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </SelectFeld>
+            <FieldDescription className="text-xs">Geht beim Mailversand mit.</FieldDescription>
+          </Field>
+        </section>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Kunde *</label>
-        <div className="flex gap-1">
-          <div className="flex-1">
-            <StammdatenCombobox
-              items={(kunden ?? []).filter(k => k.id != null).map(k => ({
-                id: k.id as number,
-                label: k.firmenname || [k.vorname, k.nachname].filter(Boolean).join(' '),
-              }))}
-              selectedId={partnerId ? parseInt(partnerId) : null}
-              freitext={partnerFreitext}
-              onChange={(id, text) => {
-                setPartnerId(id != null ? String(id) : '')
-                setPartnerFreitext(text)
-                if (id != null) {
-                  setPartnerStrasse(''); setPartnerHausnummer('')
-                  setPartnerPlz(''); setPartnerOrt(''); setPartnerLand('')
-                }
+      {/* ── Aktionen ──────────────────────────────────────────────────────── */}
+      <div className="sticky bottom-0 -mx-6 -mb-6 mt-auto border-t border-border bg-neutral-50/95 px-6 py-4 backdrop-blur dark:bg-black/90">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+          {fehler && <Hinweis ton="fehler">{fehler}</Hinweis>}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="ghost" size="lg" onClick={onAbbrechen}>
+              Abbrechen
+            </Button>
+            <Button type="button" size="lg" loading={laedt} onClick={(e) => submit(e, true)}>
+              <HugeiconsIcon icon={FloppyDiskIcon} size={16} />
+              Entwurf speichern
+            </Button>
+            <FunSlider
+              className="min-w-64 flex-1"
+              disabled={laedt}
+              label={initial ? 'Zum Speichern schieben' : 'Zum Erstellen schieben'}
+              hint="Bis zum Ende schieben oder Enter drücken"
+              pendingLabel={initial ? 'Wird gespeichert…' : 'Wird erstellt…'}
+              successLabel={initial ? 'Gespeichert' : 'Angebot erstellt'}
+              errorLabel="Nicht gespeichert – bitte Angaben prüfen"
+              onConfirm={async () => {
+                const ok = await submit(undefined, false)
+                if (!ok) throw new Error('Angebot nicht gespeichert')
               }}
-              placeholder="Kunde suchen oder frei eingeben…"
             />
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-lg"
-            onClick={() => setShowNeuKunde(true)}
-            title="Neuen Kunden anlegen"
-            aria-label="Neuen Kunden anlegen"
-            className="shrink-0"
-          >+</Button>
         </div>
-        {showNeuKunde && (
-          <KundeErstellenModal
-            onClose={() => setShowNeuKunde(false)}
-            onSave={(neu) => {
-              setShowNeuKunde(false)
-              setPartnerId(String(neu.id ?? ''))
-              setPartnerFreitext(neu.firmenname ?? [neu.vorname, neu.nachname].filter(Boolean).join(' '))
-            }}
-          />
-        )}
-        {ausgewaehlterKundeGesperrt && (
-          <div className="mt-2 flex items-start gap-2 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-lg px-3 py-2 text-xs text-red-700 dark:text-red-300">
-            <span className="shrink-0">🔒</span>
-            <span>
-              Dieser Kunde ist wegen ausstehender Mahnungen gesperrt. Neue Dokumente können erst nach Entsperren (Kundenstamm) angelegt werden.
-            </span>
-          </div>
-        )}
-        {ausgewaehlterKundeWarnung && (
-          <div className="mt-2 flex items-start gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-            <span className="shrink-0">⚠️</span>
-            <span>
-              Dieser Kunde hat ausstehende Mahnungen. Neue Dokumente sind weiterhin möglich, bitte offene Mahnungen prüfen.
-            </span>
-          </div>
-        )}
-      </div>
-
-      <EmpfaengerAuswahl
-        kundeId={partnerId ? parseInt(partnerId) : null}
-        value={empfaengerId}
-        onChange={setEmpfaengerId}
-        className={selectCls}
-      />
-
-      {/* Einmalkunde-Adresse */}
-      {!partnerId && partnerFreitext.trim() && (
-        <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/50 p-3 space-y-2">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Adresse des Einmalkunden (optional – erscheint im PDF)</p>
-          <div className="flex gap-2">
-            <input type="text" value={partnerStrasse} onChange={e => setPartnerStrasse(e.target.value)} placeholder="Straße"
-              className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
-            <input type="text" value={partnerHausnummer} onChange={e => setPartnerHausnummer(e.target.value)} placeholder="Nr."
-              className="w-24 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
-          </div>
-          <div className="flex gap-2">
-            <input type="text" value={partnerPlz} onChange={e => setPartnerPlz(e.target.value)} placeholder="PLZ"
-              className="w-28 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
-            <input type="text" value={partnerOrt} onChange={e => setPartnerOrt(e.target.value)} placeholder="Ort"
-              className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
-            <input type="text" value={partnerLand} onChange={e => setPartnerLand(e.target.value.toUpperCase().slice(0, 2))} placeholder="DE" maxLength={2}
-              className="w-20 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 uppercase" />
-          </div>
-        </div>
-      )}
-
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Dokumentenpaket</label>
-        <SelectFeld value={paketId} onChange={e => setPaketId(e.target.value)} className={selectCls}>
-          <option value="">— Kein Paket —</option>
-          {pakete?.filter(p => p.aktiv).map(p => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </SelectFeld>
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Positionen *</label>
-          <div className="flex items-center gap-3">
-            <Button type="button" variant="link" size="xs" onClick={() => setEingabeModus(eingabeModus === 'netto' ? 'brutto' : 'netto')}
-              title={eingabeModus === 'netto' ? 'mit MwSt' : 'ohne MwSt'}>
-              {eingabeModus === 'netto' ? 'Brutto eingeben' : 'Netto eingeben'}
-            </Button>
-            <Button type="button" variant="ghost" size="xs"
-              onClick={() => setPositionen(prev => [...prev, { ...leerePos(), ust_satz: defaultSatz }])}>
-              + Position hinzufügen
-            </Button>
-          </div>
-        </div>
-        <PositionenTabelle
-          positionen={positionen}
-          onChange={setPositionen}
-          ustSaetze={ustSaetzeListe}
-          onArtikelWahl={fillPositionFromArtikel}
-          eingabeModus={eingabeModus}
-          summen={summen}
-          istKleinunternehmer={unternehmen?.ist_kleinunternehmer ?? false}
-          mitDatum={!!unternehmen?.pdf_positionsdatum}
-        />
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-1">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            Rabatt{' '}<span className="text-slate-400 dark:text-slate-500 font-normal">(optional, auf Gesamtbetrag)</span>
-          </label>
-          <div className="flex gap-1">
-            <Button type="button" size="sm" variant={rabattModus === 'prozent' ? 'default' : 'outline'}
-              onClick={() => { setRabattModus('prozent'); setRabatt('') }}
-            >%</Button>
-            <Button type="button" size="sm" variant={rabattModus === 'betrag' ? 'default' : 'outline'}
-              onClick={() => { setRabattModus('betrag'); setRabatt('') }}
-            >€</Button>
-          </div>
-        </div>
-        <input
-          type="text"
-          inputMode="decimal"
-          max={rabattModus === 'prozent' ? 100 : undefined}
-          step={rabattModus === 'prozent' ? 0.5 : 0.01}
-          value={rabatt}
-          onChange={(e) => setRabatt(e.target.value)}
-          placeholder={rabattModus === 'prozent' ? 'z. B. 5' : 'z. B. 50,00'}
-          className={inputCls}
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Einleitungstext</label>
-        <MarkdownTextfeld value={einleitungstext} onChange={setEinleitungstext} vorschau aria-label="Einleitungstext"
-          rows={3} className={`${inputCls} resize-y`}
-          placeholder="Erscheint vor der Positionstabelle. Leer = Standard aus den Einstellungen für Angebote." />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Schlusstext</label>
-        <MarkdownTextfeld value={schlusstext} onChange={setSchlusstext} vorschau aria-label="Schlusstext"
-          rows={3} className={`${inputCls} resize-y`}
-          placeholder="Erscheint nach den Positionen/Summen. Leer = Standard aus den Einstellungen für Angebote." />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Notizen</label>
-        <textarea value={notizen} onChange={e => setNotizen(e.target.value)}
-          rows={3} className={`${inputCls} resize-none`}
-          placeholder="Erscheint als Fußtext auf dem PDF" />
-      </div>
-
-      {fehler && <p className="text-sm text-red-600">{fehler}</p>}
-
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" size="lg" onClick={onAbbrechen}>
-          Abbrechen
-        </Button>
-        <Button type="button" variant="outline" size="lg" disabled={laedt} onClick={(e) => submit(e, true)}
-          className="flex-1">
-          📝 Entwurf speichern
-        </Button>
-        <Button type="button" size="lg" loading={laedt} onClick={(e) => submit(e, false)}
-          className="flex-1">
-          {initial ? '✓ Speichern' : '✓ Angebot erstellen'}
-        </Button>
       </div>
     </form>
   )
@@ -877,29 +988,52 @@ function AngebotDetail({
   }
 
   const brutto = parseFloat(angebot.brutto_gesamt as any) || 0
-
-  const btnBase = 'flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  const btnGreen   = `${btnBase} border-green-300 dark:border-green-700 hover:bg-green-50 dark:hover:bg-green-950 text-green-700 dark:text-green-400 font-medium`
+  const icon = (i: IconSvgElement) => <HugeiconsIcon icon={i} size={16} />
+  // Gleiche Sperrlogik für alle Folgedokumente (Auftrag/Rechnung/Lieferschein/Proforma)
+  const folgeGesperrtTitel =
+    angebot.ist_entwurf ? 'Erst Entwurf finalisieren'
+    : angebot.angebot_status !== 'akzeptiert' ? 'Nur bei Status „Akzeptiert" möglich'
+    : hatBezug ? 'Bereits ein Folgedokument vorhanden'
+    : undefined
+  const loeschenGesperrt = !!(angebot.rechnung_zu_angebot_id || angebot.lieferschein_zu_angebot_id || angebot.proforma_zu_angebot_id || angebot.auftrag_zu_angebot_id || angebot.abschlaege?.length)
+  const abgelaufenOffen = !!angebot.gueltig_bis && angebot.gueltig_bis < heuteIso() && angebot.angebot_status === 'offen'
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Header – wie RechnungenPage */}
-      <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between shrink-0">
-        <div>
-          <p className="font-semibold text-slate-800 dark:text-slate-100">{angebot.rechnungsnummer ?? '(keine Nummer)'}</p>
-          <p className="text-xs text-slate-400 dark:text-slate-500">Angebot</p>
+    <div className="flex h-full flex-col">
+      {/* Kopf */}
+      <div className="flex shrink-0 flex-col px-5 pt-3 pb-4">
+        <div className="flex justify-end">
+          <ShadcnButton onClick={onClose} variant="ghost" size="icon" aria-label="Schließen" className="-mr-2">
+            <XIcon />
+          </ShadcnButton>
         </div>
-        <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Schließen">×</Button>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="min-w-0 truncate text-2xl font-normal tracking-tight text-foreground">
+            {angebot.rechnungsnummer ?? '(keine Nummer)'}
+          </h3>
+          <Button variant="outline" size="sm" onClick={onEdit} disabled={hatBezug} className="shrink-0"
+            title={hatBezug ? 'Bereits ein Folgedokument vorhanden' : undefined}>
+            Bearbeiten
+          </Button>
+        </div>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Angebot · {angebot.kunde_name ?? angebot.partner_freitext ?? '—'}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <AngebotStatusBadge angebot={angebot} />
+        </div>
       </div>
 
       {/* Inhalt */}
-      <div className="p-5 space-y-5 flex-1 overflow-y-auto">
+      <div className="flex-1 space-y-5 overflow-y-auto px-5 pb-5">
 
-        {/* Entwurf-Banner */}
+        {/* Entwurf-Hinweis */}
         {angebot.ist_entwurf && (
-          <div className="flex items-center justify-between gap-2 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2">
-            <span className="text-sm text-amber-800 dark:text-amber-300">
-              📝 <strong>Entwurf</strong> – noch nicht versendbar
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+            <span className="flex items-center gap-2">
+              <HugeiconsIcon icon={PencilEdit02Icon} size={16} className="shrink-0" />
+              <span className="font-medium">Entwurf</span>
+              <span className="text-xs text-muted-foreground">– noch nicht versendbar</span>
             </span>
             <Button size="sm" onClick={handleFinalisieren} loading={finLaedt} className="shrink-0">
               Finalisieren
@@ -907,85 +1041,79 @@ function AngebotDetail({
           </div>
         )}
 
-        {/* Aktionsleiste – direkt oben wie bei Rechnungen */}
-        <div className="flex flex-wrap gap-2">
+        {/* Aktionsleiste */}
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={handleDrucken} disabled={pdfLaedt || !!angebot.ist_entwurf}>
-            🖨️ Drucken
+            {icon(PrinterIcon)} Drucken
           </Button>
           <Button variant="outline" onClick={handlePdf} disabled={pdfLaedt || !!angebot.ist_entwurf}>
-            📄 {pdfLaedt ? 'Lädt…' : 'PDF öffnen'}
+            {icon(ViewIcon)} {pdfLaedt ? 'Lädt…' : 'PDF öffnen'}
           </Button>
           <Button variant="outline" onClick={() => handleMail()} disabled={pdfLaedt || thunderbirdLaeuft || !!angebot.ist_entwurf}>
-            ✉️ {thunderbirdLaeuft ? 'Thunderbird…' : 'Mail senden'}{!angebot.kunde_email ? ' …' : ''}
+            {icon(Mail01Icon)} {thunderbirdLaeuft ? 'Thunderbird…' : 'Mail senden'}{!angebot.kunde_email ? ' …' : ''}
           </Button>
-          <Button variant="outline" onClick={onEdit} disabled={hatBezug}
-            title={hatBezug ? 'Bereits ein Folgedokument vorhanden' : undefined}>
-            ✏️ Bearbeiten
-          </Button>
+          {!!angebot.dokumentenpaket_id && (
+            <Button variant="outline" onClick={() => oeffnePaketVorschau(angebot.dokumentenpaket_id!)}
+              title="Alle Dokumente des Pakets als ein PDF ansehen und drucken">
+              {icon(Attachment01Icon)} Paket ansehen
+            </Button>
+          )}
+        </div>
+
+        {/* Folgedokumente */}
+        <div className="flex flex-wrap items-center gap-2">
           {unternehmen?.auftraege_aktiv && (
             !angebot.auftrag_zu_angebot_id ? (
-              <Button variant="default"
+              <Button
                 onClick={handleAuftragErstellen}
+                loading={auftragLaedt}
                 disabled={auftragLaedt || !!angebot.ist_entwurf || angebot.angebot_status !== 'akzeptiert' || hatBezug}
-                title={
-                  angebot.ist_entwurf ? 'Erst Entwurf finalisieren'
-                  : angebot.angebot_status !== 'akzeptiert' ? 'Nur bei Status „Akzeptiert" möglich'
-                  : hatBezug ? 'Bereits ein Folgedokument vorhanden'
-                  : undefined
-                }
+                title={folgeGesperrtTitel}
               >
-                {auftragLaedt ? '⏳ Erstelle…' : '→ Auftrag'}
+                {icon(ArrowRight01Icon)} Auftrag
               </Button>
             ) : (
-              <Button variant="default" onClick={() => navigate(`/auftraege?id=${angebot.auftrag_zu_angebot_id}`)}>
-                → {angebot.auftrag_zu_angebot_nr ?? `AU #${angebot.auftrag_zu_angebot_id}`}
+              <Button onClick={() => navigate(`/auftraege?id=${angebot.auftrag_zu_angebot_id}`)} className="font-mono">
+                {icon(ArrowRight01Icon)} {angebot.auftrag_zu_angebot_nr ?? `AU #${angebot.auftrag_zu_angebot_id}`}
               </Button>
             )
           )}
           {!angebot.rechnung_zu_angebot_id ? (
-            <Button variant="default"
+            <Button
               onClick={handleRechnungErstellen}
+              loading={konvLaedt}
               disabled={konvLaedt || !!angebot.ist_entwurf || hatBezug || angebot.angebot_status !== 'akzeptiert'}
-              title={
-                angebot.ist_entwurf ? 'Erst Entwurf finalisieren'
-                : angebot.angebot_status !== 'akzeptiert' ? 'Nur bei Status „Akzeptiert" möglich'
-                : hatBezug ? 'Bereits ein Folgedokument vorhanden'
-                : undefined
-              }
+              title={folgeGesperrtTitel}
             >
-              {konvLaedt ? '⏳ Erstelle…' : '→ Rechnung'}
+              {icon(ArrowRight01Icon)} Rechnung
             </Button>
           ) : (
-            <Button variant="default" onClick={() => navigate(`/rechnungen?id=${angebot.rechnung_zu_angebot_id}`)}>
-              → {angebot.rechnung_zu_angebot_nr ?? `RE #${angebot.rechnung_zu_angebot_id}`}
+            <Button onClick={() => navigate(`/rechnungen?id=${angebot.rechnung_zu_angebot_id}`)} className="font-mono">
+              {icon(ArrowRight01Icon)} {angebot.rechnung_zu_angebot_nr ?? `RE #${angebot.rechnung_zu_angebot_id}`}
             </Button>
           )}
           {/* → Abschlagsrechnung (Issue #597); nach einem Auftrag laufen Abschläge über den Auftrag */}
           {unternehmen?.abschlagsrechnungen_aktiv && !angebot.rechnung_zu_angebot_id && !angebot.auftrag_zu_angebot_id && (
             <AbschlagErstellenKnopf
               dokument={angebot}
-              className={btnGreen}
+              className={buttonVariants({ variant: 'outline' })}
               gesperrt={!!angebot.ist_entwurf || angebot.angebot_status === 'abgelehnt'}
               gesperrtTitel={angebot.ist_entwurf ? 'Erst Entwurf finalisieren' : 'Angebot wurde abgelehnt'}
             />
           )}
           {unternehmen?.lieferschein_aktiv && (
             !angebot.lieferschein_zu_angebot_id ? (
-              <Button variant="default"
+              <Button
                 onClick={handleLieferscheinErstellen}
+                loading={lsLaedt}
                 disabled={lsLaedt || !!angebot.ist_entwurf || hatBezug || angebot.angebot_status !== 'akzeptiert'}
-                title={
-                  angebot.ist_entwurf ? 'Erst Entwurf finalisieren'
-                  : angebot.angebot_status !== 'akzeptiert' ? 'Nur bei Status „Akzeptiert" möglich'
-                  : hatBezug ? 'Bereits ein Folgedokument vorhanden'
-                  : undefined
-                }
+                title={folgeGesperrtTitel}
               >
-                {lsLaedt ? '⏳ Erstelle…' : '→ Lieferschein'}
+                {icon(ArrowRight01Icon)} Lieferschein
               </Button>
             ) : (
-              <Button variant="default" onClick={() => navigate(`/lieferscheine?id=${angebot.lieferschein_zu_angebot_id}`)}>
-                → {angebot.lieferschein_zu_angebot_nr ?? `LS #${angebot.lieferschein_zu_angebot_id}`}
+              <Button onClick={() => navigate(`/lieferscheine?id=${angebot.lieferschein_zu_angebot_id}`)} className="font-mono">
+                {icon(ArrowRight01Icon)} {angebot.lieferschein_zu_angebot_nr ?? `LS #${angebot.lieferschein_zu_angebot_id}`}
               </Button>
             )
           )}
@@ -993,46 +1121,37 @@ function AngebotDetail({
             !angebot.proforma_zu_angebot_id ? (
               <Button variant="outline"
                 onClick={handleProformaErstellen}
+                loading={pfLaedt}
                 disabled={pfLaedt || !!angebot.ist_entwurf || hatBezug || angebot.angebot_status !== 'akzeptiert'}
-                title={
-                  angebot.ist_entwurf ? 'Erst Entwurf finalisieren'
-                  : angebot.angebot_status !== 'akzeptiert' ? 'Nur bei Status „Akzeptiert" möglich'
-                  : hatBezug ? 'Bereits ein Folgedokument vorhanden'
-                  : undefined
-                }
+                title={folgeGesperrtTitel}
               >
-                {pfLaedt ? '⏳ Erstelle…' : '→ Proforma'}
+                {icon(ArrowRight01Icon)} Proforma
               </Button>
             ) : (
-              <Button variant="outline" onClick={() => navigate(`/proformas?id=${angebot.proforma_zu_angebot_id}`)}>
-                → {angebot.proforma_zu_angebot_nr ?? `PRF #${angebot.proforma_zu_angebot_id}`}
+              <Button variant="outline" onClick={() => navigate(`/proformas?id=${angebot.proforma_zu_angebot_id}`)} className="font-mono">
+                {icon(ArrowRight01Icon)} {angebot.proforma_zu_angebot_nr ?? `PRF #${angebot.proforma_zu_angebot_id}`}
               </Button>
             )
           )}
-          {!!angebot.dokumentenpaket_id && (
-            <Button variant="outline" onClick={() => oeffnePaketVorschau(angebot.dokumentenpaket_id!)}
-              title="Alle Dokumente des Pakets als ein PDF ansehen und drucken">
-              📎 Paket ansehen
-            </Button>
-          )}
-          <Button variant="destructive"
-            onClick={onDelete}
-            disabled={!!(angebot.rechnung_zu_angebot_id || angebot.lieferschein_zu_angebot_id || angebot.proforma_zu_angebot_id || angebot.auftrag_zu_angebot_id || angebot.abschlaege?.length)}
-            title={angebot.rechnung_zu_angebot_id || angebot.lieferschein_zu_angebot_id || angebot.proforma_zu_angebot_id || angebot.auftrag_zu_angebot_id || angebot.abschlaege?.length ? 'Nicht löschbar – Dokumente wurden aus diesem Angebot erstellt' : undefined}
-          >
-            🗑 Löschen
-          </Button>
         </div>
+
+        {fehler && (
+          <div className="flex items-center justify-between rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
+            <span>{fehler}</span>
+            <Button onClick={() => setFehler(null)} variant="ghost-muted" size="icon-xs" aria-label="Fehlermeldung schließen">×</Button>
+          </div>
+        )}
 
         {/* Mail-Eingabe */}
         {zeigMailEingabe && (
-          <div className="flex gap-2 items-center">
-            <input
+          <div className="flex items-center gap-2">
+            <Input
               type="email"
               value={mailAdresse}
               onChange={e => setMailAdresse(e.target.value)}
               placeholder="E-Mail-Adresse eingeben…"
-              className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-slate-700 dark:text-slate-100"
+              aria-label="E-Mail-Adresse"
+              className="h-9 flex-1"
               autoFocus
               onKeyDown={e => e.key === 'Enter' && handleMail()}
             />
@@ -1067,7 +1186,7 @@ function AngebotDetail({
                   : 'Mit SMTP-Versand werden PDF und Dokumentenpakete automatisch als Anhang beigefügt.'}
               </p>
               <Button variant="link" size="xs" onClick={() => { setZeigSmtpHinweis(false); navigate('/unternehmen?tab=email') }}
-                className="mt-2">
+                className="mt-2 h-auto p-0 underline">
                 Jetzt einrichten →
               </Button>
             </div>
@@ -1088,152 +1207,160 @@ function AngebotDetail({
 
         {/* Status-Umschalter */}
         {!angebot.rechnung_zu_angebot_id && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Status</p>
-            <div className="flex gap-1 flex-wrap">
-              {(['offen', 'akzeptiert', 'abgelehnt', 'abgelaufen'] as const).map(s => (
-                <button key={s} disabled={angebot.angebot_status === s || statusLaedt}
-                  onClick={() => handleStatusChange(s)}
-                  className={`px-2.5 py-1 text-xs rounded-lg border transition-colors disabled:opacity-50 ${
-                    angebot.angebot_status === s
-                      ? `${STATUS_LABEL[s].cls} font-medium`
-                      : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-                  }`}>
-                  {STATUS_LABEL[s].label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <InstrumentModule variant="table-compact" eyebrow="Status">
+            <SegmentTabs<string>
+              breit
+              value={angebot.angebot_status ?? 'offen'}
+              onChange={(s) => { if (s !== angebot.angebot_status) handleStatusChange(s) }}
+              aria-label="Angebotsstatus"
+              tabs={STATUS_WERTE.map(s => ({
+                value: s,
+                label: ANGEBOT_STATUS[s].label,
+                icon: ANGEBOT_STATUS[s].appearance.icon ?? Clock01Icon,
+                disabled: statusLaedt,
+              }))}
+            />
+          </InstrumentModule>
         )}
 
-        {/* Metadaten */}
-        <div className="space-y-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-slate-500 dark:text-slate-400">Kunde</span>
-            <span className="font-medium text-slate-800 dark:text-slate-100 text-right">{angebot.kunde_name ?? angebot.partner_freitext ?? '—'}</span>
+        {/* Stammdaten */}
+        <InstrumentModule variant="table-compact" eyebrow="Details" bodyClassName="space-y-2 text-sm">
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Kunde</span>
+            <span className="text-right font-medium text-foreground">{angebot.kunde_name ?? angebot.partner_freitext ?? '—'}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-500 dark:text-slate-400">Datum</span>
-            <span className="text-slate-700 dark:text-slate-200">{formatDatum(angebot.datum)}</span>
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Datum</span>
+            <span className="text-foreground tabular-nums">{formatDatum(angebot.datum)}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-500 dark:text-slate-400">Gültig bis</span>
-            <span className={`font-medium ${angebot.gueltig_bis && angebot.gueltig_bis < heuteIso() && angebot.angebot_status === 'offen' ? 'text-red-600 dark:text-red-400' : 'text-slate-700 dark:text-slate-200'}`}>
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Gültig bis</span>
+            <span className={cn('tabular-nums', abgelaufenOffen ? 'font-medium text-red-600 dark:text-red-400' : 'text-foreground')}>
               {formatDatum(angebot.gueltig_bis)}
             </span>
           </div>
-        </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">Status</span>
+            <AngebotStatusBadge angebot={angebot} />
+          </div>
+        </InstrumentModule>
 
         {/* Positionen */}
         {angebot.positionen && angebot.positionen.length > 0 && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">Positionen</p>
-            <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-              <table className="w-full text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-900">
-                  <tr>
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">Beschreibung</th>
-                    <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium">Menge</th>
-                    <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium">Einzelpreis</th>
-                    <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium">USt</th>
-                    <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium" title="ohne MwSt">Netto</th>
-                    <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium" title="mit MwSt">Brutto</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {angebot.positionen.map((pos, i) => {
-                    const posRabatt = parseFloat(pos.rabatt_prozent ?? '0') || 0
-                    // pos.netto ist der eingegebene Einzelpreis, pos.brutto/pos.ust_betrag sind
-                    // bereits fertige Positionssummen (inkl. Menge, nach Positionsrabatt) - die
-                    // Netto-Spalte hier muss daraus abgeleitet werden, sonst steht bei Menge 0
-                    // ein Einzelpreis > 0 neben einer Gesamtsumme von 0 ohne erklärende Menge-
-                    // Spalte (Issue #414, Folgefund).
-                    const bruttoPos = parseFloat(pos.brutto as any) || 0
-                    const ustPos = parseFloat(pos.ust_betrag as any) || 0
-                    const nettoPos = bruttoPos - ustPos
-                    return (
-                    <tr key={i} className="border-t border-slate-100 dark:border-slate-700">
-                      <td className="px-3 py-2 text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
+          <InstrumentModule variant="table-compact" eyebrow="Positionen" readout={`${angebot.positionen.length} Position${angebot.positionen.length !== 1 ? 'en' : ''}`} bodyClassName="overflow-hidden p-0">
+            <table className="w-full text-xs">
+              <thead>
+                <tr>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Beschreibung</th>
+                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">Menge</th>
+                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">Einzelpreis</th>
+                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">USt</th>
+                  <th className="px-3 py-2 text-right font-medium text-muted-foreground" title="ohne MwSt">Netto</th>
+                  <th className="px-3 py-2 text-right font-medium text-muted-foreground" title="mit MwSt">Brutto</th>
+                </tr>
+              </thead>
+              <tbody>
+                {angebot.positionen.map((pos, i) => {
+                  const posRabatt = parseFloat(pos.rabatt_prozent ?? '0') || 0
+                  // pos.netto ist der eingegebene Einzelpreis, pos.brutto/pos.ust_betrag sind
+                  // bereits fertige Positionssummen (inkl. Menge, nach Positionsrabatt) - die
+                  // Netto-Spalte hier muss daraus abgeleitet werden, sonst steht bei Menge 0
+                  // ein Einzelpreis > 0 neben einer Gesamtsumme von 0 ohne erklärende Menge-
+                  // Spalte (Issue #414, Folgefund).
+                  const bruttoPos = parseFloat(pos.brutto as any) || 0
+                  const ustPos = parseFloat(pos.ust_betrag as any) || 0
+                  const nettoPos = bruttoPos - ustPos
+                  return (
+                    <tr key={i} className="border-t border-border">
+                      <td className="px-3 py-2 whitespace-pre-wrap text-foreground">
                         {pos.beschreibung}
                         {posRabatt > 0 && (
-                          <span className="text-slate-400 dark:text-slate-500 text-xs ml-1">(− {posRabatt} %)</span>
+                          <span className="ml-1 text-xs text-muted-foreground">(− {posRabatt} %)</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right text-slate-500 dark:text-slate-400">
+                      <td className="px-3 py-2 text-right text-muted-foreground">
                         {formatMenge(pos.menge)}{pos.einheit ? ` ${pos.einheit}` : ''}
                       </td>
-                      <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">
-                        {(parseFloat(pos.netto as any) || 0).toFixed(2).replace('.', ',')} €
+                      <td className="px-3 py-2 text-right text-foreground tabular-nums">
+                        {formatEuro(parseFloat(pos.netto as any) || 0)}
                       </td>
-                      <td className="px-3 py-2 text-right text-slate-400 dark:text-slate-500">
+                      <td className="px-3 py-2 text-right text-muted-foreground">
                         {pos.differenzbesteuerung ? '§25a' : `${pos.ust_satz}%`}
                       </td>
-                      <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">
-                        {nettoPos.toFixed(2).replace('.', ',')} €
+                      <td className="px-3 py-2 text-right text-foreground tabular-nums">
+                        {formatEuro(nettoPos)}
                       </td>
-                      <td className="px-3 py-2 text-right font-medium text-slate-700 dark:text-slate-200">
-                        {bruttoPos.toFixed(2).replace('.', ',')} €
+                      <td className="px-3 py-2 text-right font-medium text-foreground tabular-nums">
+                        {formatEuro(bruttoPos)}
                       </td>
                     </tr>
-                    )
-                  })}
-                </tbody>
-                <tfoot className="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
-                  {(() => {
-                    const reRabattProz = parseFloat(String(angebot.rabatt_prozent ?? '0')) || 0
-                    const reRabattBetrag = angebot.rabatt_betrag ? parseFloat(String(angebot.rabatt_betrag)) : null
-                    const hatRabatt = reRabattBetrag != null ? reRabattBetrag > 0 : reRabattProz > 0
-                    if (!hatRabatt) return null
-                    const zwischensumme = angebot.positionen.reduce((s, p) => s + (parseFloat(p.brutto as any) || 0), 0)
-                    const rabattLbl = reRabattBetrag != null ? 'Abzug' : `Rabatt ${reRabattProz} %`
-                    const rabattBetrag = reRabattBetrag != null ? reRabattBetrag : zwischensumme * reRabattProz / 100
-                    return (
-                      <>
-                        <tr>
-                          <td colSpan={5} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">Zwischensumme</td>
-                          <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">{zwischensumme.toFixed(2).replace('.', ',')} €</td>
-                        </tr>
-                        <tr>
-                          <td colSpan={5} className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">{rabattLbl}</td>
-                          <td className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 text-xs">− {rabattBetrag.toFixed(2).replace('.', ',')} €</td>
-                        </tr>
-                      </>
-                    )
-                  })()}
-                  <tr>
-                    <td colSpan={5} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium">Gesamt</td>
-                    <td className="px-3 py-2 text-right font-bold text-slate-800 dark:text-slate-100">
-                      {brutto.toFixed(2).replace('.', ',')} €
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
+                  )
+                })}
+              </tbody>
+              <tfoot className="border-t border-border">
+                {(() => {
+                  const reRabattProz = parseFloat(String(angebot.rabatt_prozent ?? '0')) || 0
+                  const reRabattBetrag = angebot.rabatt_betrag ? parseFloat(String(angebot.rabatt_betrag)) : null
+                  const hatRabatt = reRabattBetrag != null ? reRabattBetrag > 0 : reRabattProz > 0
+                  if (!hatRabatt) return null
+                  const zwischensumme = angebot.positionen.reduce((s, p) => s + (parseFloat(p.brutto as any) || 0), 0)
+                  const rabattLbl = reRabattBetrag != null ? 'Abzug' : `Rabatt ${reRabattProz} %`
+                  const rabattBetrag = reRabattBetrag != null ? reRabattBetrag : zwischensumme * reRabattProz / 100
+                  return (
+                    <>
+                      <tr>
+                        <td colSpan={5} className="px-3 py-2 text-right text-xs text-muted-foreground">Zwischensumme</td>
+                        <td className="px-3 py-2 text-right text-foreground tabular-nums">{formatEuro(zwischensumme)}</td>
+                      </tr>
+                      <tr>
+                        <td colSpan={5} className="px-3 py-2 text-right text-xs text-muted-foreground">{rabattLbl}</td>
+                        <td className="px-3 py-2 text-right text-xs text-muted-foreground tabular-nums">− {formatEuro(rabattBetrag)}</td>
+                      </tr>
+                    </>
+                  )
+                })()}
+                <tr>
+                  <td colSpan={5} className="px-3 py-2 text-right font-medium text-muted-foreground">Gesamt</td>
+                  <td className="px-3 py-2 text-right font-bold text-foreground tabular-nums">
+                    {formatEuro(brutto)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </InstrumentModule>
         )}
 
         {angebot.einleitungstext && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Einleitungstext</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2 whitespace-pre-wrap">{angebot.einleitungstext}</p>
-          </div>
+          <InstrumentModule variant="table-compact" eyebrow="Einleitungstext">
+            <p className="whitespace-pre-wrap text-sm text-foreground">{angebot.einleitungstext}</p>
+          </InstrumentModule>
         )}
 
         {angebot.schlusstext && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Schlusstext</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2 whitespace-pre-wrap">{angebot.schlusstext}</p>
-          </div>
+          <InstrumentModule variant="table-compact" eyebrow="Schlusstext">
+            <p className="whitespace-pre-wrap text-sm text-foreground">{angebot.schlusstext}</p>
+          </InstrumentModule>
         )}
 
         {angebot.notizen && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Notizen</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2 whitespace-pre-wrap">{angebot.notizen}</p>
-          </div>
+          <InstrumentModule variant="table-compact" eyebrow="Notizen">
+            <p className="whitespace-pre-wrap text-sm text-foreground">{angebot.notizen}</p>
+          </InstrumentModule>
         )}
+      </div>
 
-        {fehler && <p className="text-sm text-red-600">{fehler}</p>}
+      {/* Fuß */}
+      <div className="shrink-0 border-t border-border px-5 py-3">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onDelete}
+          disabled={loeschenGesperrt}
+          className="text-destructive"
+          title={loeschenGesperrt ? 'Nicht löschbar – Dokumente wurden aus diesem Angebot erstellt' : undefined}
+        >
+          {icon(Delete02Icon)} Löschen
+        </Button>
       </div>
     </div>
   )
@@ -1243,18 +1370,21 @@ function AngebotDetail({
 // Haupt-Seite
 // ---------------------------------------------------------------------------
 
+type StatusFilter = 'alle' | 'offen' | 'akzeptiert' | 'abgelehnt' | 'abgelaufen' | 'entwurf'
+
 export function AngebotePage() {
+  const mxAuto = useMxAuto()
   const qc = useQueryClient()
-  const { einstellungen } = useAnsicht()
-  const manuell = einstellungen.splitter === 'manuell'
-  const [splitterBreite, startSplitterDrag] = useSplitterBreite('angebote', 33)
-  const detailBreite = useDetailBreite('angebote')
+  const detailBreite = useDetailBreite('angebote', 512, 'w-[32rem]')
+  // Formular-Panel: ohne manuelle Breite doppelt so breit wie die Liste
+  const formularBreite = useDetailBreite('angebote-formular', 720, 'flex-[2]')
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [formModus, setFormModus] = useState<'neu' | 'bearbeiten' | null>(null)
   const [vorKundeId, setVorKundeId] = useState<string | null>(null)
   const [suche, setSuche] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [sortGueltig, setSortGueltig] = useState<'asc' | 'desc' | null>(null)
 
   // ?kunde_id=X aus KundenPage → Formular direkt öffnen
   useEffect(() => {
@@ -1295,6 +1425,14 @@ export function AngebotePage() {
     return true
   })
 
+  const angeboteSortiert = sortGueltig
+    ? [...angeboteGefiltert].sort((a, b) => {
+        const ga = a.gueltig_bis ?? ''
+        const gb = b.gueltig_bis ?? ''
+        return sortGueltig === 'asc' ? ga.localeCompare(gb) : gb.localeCompare(ga)
+      })
+    : angeboteGefiltert
+
   const listContainerRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -1302,11 +1440,11 @@ export function AngebotePage() {
       const tag = (e.target as HTMLElement)?.tagName?.toLowerCase()
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return
       if (formModus) return
-      if (!angeboteGefiltert.length) return
+      if (!angeboteSortiert.length) return
       e.preventDefault()
-      const idx = selectedId != null ? angeboteGefiltert.findIndex(a => a.id === selectedId) : -1
-      const nextIdx = e.key === 'ArrowDown' ? Math.min(idx + 1, angeboteGefiltert.length - 1) : Math.max(idx - 1, 0)
-      const next = angeboteGefiltert[nextIdx]
+      const idx = selectedId != null ? angeboteSortiert.findIndex(a => a.id === selectedId) : -1
+      const nextIdx = e.key === 'ArrowDown' ? Math.min(idx + 1, angeboteSortiert.length - 1) : Math.max(idx - 1, 0)
+      const next = angeboteSortiert[nextIdx]
       if (!next) return
       setSelectedId(next.id)
       listContainerRef.current?.focus({ preventScroll: true })
@@ -1316,7 +1454,7 @@ export function AngebotePage() {
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [angeboteGefiltert, selectedId, formModus])
+  }, [angeboteSortiert, selectedId, formModus])
 
   function handleDelete() {
     if (!selected) return
@@ -1324,169 +1462,202 @@ export function AngebotePage() {
     deleteMut.mutate(selected.id)
   }
 
+  const angebotSpalten: TableColumn<Rechnung>[] = [
+    {
+      key: 'datum',
+      header: 'Datum',
+      width: '7rem',
+      verticalAlign: 'middle',
+      // data-angebot-id: Ziel für das Scrollen bei Pfeiltasten-Navigation
+      cell: (a) => <span data-angebot-id={a.id} className="text-muted-foreground tabular-nums">{formatDatum(a.datum)}</span>,
+    },
+    {
+      key: 'nummer',
+      header: 'Nummer',
+      width: '1fr',
+      verticalAlign: 'middle',
+      cell: (a) => <span className="font-mono text-xs text-muted-foreground">{a.rechnungsnummer ?? (a.ist_entwurf ? 'Entwurf' : '—')}</span>,
+    },
+    {
+      key: 'kunde',
+      header: 'Kunde',
+      width: '1.4fr',
+      verticalAlign: 'middle',
+      cell: (a) => <span className="text-foreground">{a.kunde_name ?? a.partner_freitext ?? '—'}</span>,
+    },
+    {
+      key: 'gueltig',
+      header: 'Gültig bis',
+      width: '8rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      collapsePriority: 1,
+      cell: (a) => (
+        <span className={cn(
+          'tabular-nums',
+          a.gueltig_bis && a.gueltig_bis < heuteIso() && a.angebot_status === 'offen'
+            ? 'font-medium text-red-600 dark:text-red-400'
+            : 'text-muted-foreground',
+        )}>
+          {formatDatum(a.gueltig_bis)}
+        </span>
+      ),
+    },
+    {
+      key: 'brutto',
+      header: 'Brutto',
+      hint: 'mit MwSt',
+      width: '8rem',
+      align: 'right',
+      verticalAlign: 'middle',
+      cell: (a) => <span className="font-medium text-foreground tabular-nums">{formatEuro(parseFloat(a.brutto_gesamt as any) || 0)}</span>,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '9rem',
+      verticalAlign: 'middle',
+      cell: (a) => <AngebotStatusBadge angebot={a} />,
+    },
+  ]
+
   return (
     <div className="flex h-full">
-      {/* Liste – schrumpft auf 1/3 wenn Formular aktiv */}
-      <div
-        className={`${formModus ? (manuell ? 'shrink-0' : 'w-1/3 min-w-[260px] shrink-0') : 'flex-1'} flex flex-col border-e border-slate-200 dark:border-slate-700 min-w-0 min-h-0 transition-all`}
-        style={formModus && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
-      >
-        {/* Header – bleibt beim Scrollen stehen */}
-        <div className="px-6 pt-8 pb-6 shrink-0">
-          <div className="flex items-center justify-between gap-3 mb-8">
-            <h1 className="text-5xl font-normal tracking-tight text-foreground">Angebote</h1>
-            <Button
-              size="lg"
-              onClick={() => { setFormModus('neu'); setSelectedId(null) }}
-            >
-              + Neues Angebot
-            </Button>
+      {/* Liste – Inhalt wie auf dem Dashboard begrenzt und ausgerichtet */}
+      <div className={cn('flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col', mxAuto)}>
+        <div className="shrink-0 px-6 pt-8 pb-6">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-5xl font-normal tracking-tight text-foreground">Angebote</h2>
+            <div className="flex gap-2">
+              <Button
+                size="lg"
+                onClick={() => { setFormModus('neu'); setSelectedId(null) }}
+              >
+                + Neues Angebot
+              </Button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <input
-              type="search"
-              data-search-input
-              placeholder="Nummer oder Kunde suchen…"
-              value={suche}
-              onChange={e => setSuche(e.target.value)}
-              className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 flex-1 min-w-[160px]"
-            />
-            <SelectFeld
-              value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value)}
-              className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
-            >
-              <option value="">Alle Status</option>
-              <option value="offen">Offen</option>
-              <option value="akzeptiert">Akzeptiert</option>
-              <option value="abgelehnt">Abgelehnt</option>
-              <option value="abgelaufen">Abgelaufen</option>
-              <option value="entwurf">Entwurf</option>
-            </SelectFeld>
+
+          {/* Status */}
+          <SegmentTabs<StatusFilter>
+            value={(statusFilter || 'alle') as StatusFilter}
+            onChange={(s) => setStatusFilter(s === 'alle' ? '' : s)}
+            aria-label="Status"
+            tabs={[
+              { value: 'alle', label: 'Alle', icon: GridViewIcon },
+              { value: 'offen', label: 'Offen', icon: Clock01Icon },
+              { value: 'akzeptiert', label: 'Akzeptiert', icon: Tick02Icon },
+              { value: 'abgelehnt', label: 'Abgelehnt', icon: Cancel01Icon },
+              { value: 'abgelaufen', label: 'Abgelaufen', icon: HourglassIcon },
+              { value: 'entwurf', label: 'Entwurf', icon: PencilEdit02Icon },
+            ]}
+          />
+
+          {/* Suche */}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <div className="relative min-w-56 flex-1">
+              <HugeiconsIcon icon={Search01Icon} size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                data-search-input
+                placeholder="Nummer oder Kunde suchen…"
+                value={suche}
+                onChange={e => setSuche(e.target.value)}
+                aria-label="Angebote durchsuchen"
+                className="h-9 pl-9"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Kennzahlen – bleibt beim Scrollen stehen */}
+        {/* Kennzahlen */}
         {(angebote?.length ?? 0) > 0 && (
-          <div className="px-6 py-3 grid grid-cols-3 gap-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
-            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Angebote</p>
-              <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{angebote!.length}</p>
-            </div>
-            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Offen</p>
-              <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
-                {angebote!.filter(a => !a.ist_entwurf && a.angebot_status === 'offen').length}
-              </p>
-            </div>
-            <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Akzeptiert</p>
-              <p className="text-lg font-bold text-green-600 dark:text-green-400">
-                {angebote!.filter(a => !a.ist_entwurf && a.angebot_status === 'akzeptiert').length}
-              </p>
+          <div className="shrink-0 px-6 pb-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                { label: 'Angebote', wert: String(angebote!.length) },
+                { label: 'Offen', wert: String(angebote!.filter(a => !a.ist_entwurf && a.angebot_status === 'offen').length), farbe: 'text-blue-600 dark:text-blue-400' },
+                { label: 'Akzeptiert', wert: String(angebote!.filter(a => !a.ist_entwurf && a.angebot_status === 'akzeptiert').length), farbe: 'text-emerald-600 dark:text-emerald-400' },
+              ].map(k => (
+                <TitleCard key={k.label} heading={k.label} headingAs="h2" contentClassName="px-4 py-3">
+                  <p className={cn('text-2xl leading-none font-semibold tracking-tight tabular-nums', k.farbe ?? 'text-foreground')}>{k.wert}</p>
+                </TitleCard>
+              ))}
             </div>
           </div>
         )}
 
         {/* Tabelle */}
         <div ref={listContainerRef} tabIndex={0} className="flex-1 overflow-y-auto min-h-0 px-6 pb-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-500 focus-visible:ring-offset-2 rounded-sm">
-          <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
-          {isLoading ? (
-            <div className="p-6 animate-pulse space-y-2">
-              {[1, 2, 3].map(i => <div key={i} className="h-12 bg-slate-100 dark:bg-slate-800 rounded" />)}
-            </div>
-          ) : !angebote?.length ? (
-            <div className="p-10 text-center">
-              <p className="text-slate-500 dark:text-slate-400">Noch keine Angebote vorhanden.</p>
-              <p className="text-slate-400 dark:text-slate-500 text-sm mt-1">Klicke auf „+ Neues Angebot" um zu starten.</p>
-            </div>
-          ) : angeboteGefiltert.length === 0 ? (
-            <div className="p-10 text-center">
-              <p className="text-slate-500 dark:text-slate-400">Keine Angebote für diese Filter.</p>
-              <Button variant="link" onClick={() => { setSuche(''); setStatusFilter('') }} className="mt-2">Filter zurücksetzen</Button>
-            </div>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-700">
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Datum</th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Nummer</th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Gültig bis</th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Kunde</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide" title="mit MwSt">Brutto</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {angeboteGefiltert.map(a => (
-                  <tr
-                    key={a.id}
-                    data-angebot-id={a.id}
-                    tabIndex={0}
-                    onClick={() => { setSelectedId(a.id); setFormModus(null) }}
-                    className={`border-b border-slate-50 dark:border-slate-700 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors focus:outline-none ${
-                      selectedId === a.id ? 'bg-muted hover:bg-muted!' : ''
-                    }`}
-                  >
-                    <td className="px-5 py-3 text-slate-500 dark:text-slate-400">{formatDatum(a.datum)}</td>
-                    <td className="px-5 py-3 font-mono text-xs text-slate-400 dark:text-slate-500">{a.rechnungsnummer}</td>
-                    <td className={`px-5 py-3 font-medium ${a.gueltig_bis && a.gueltig_bis < heuteIso() && a.angebot_status === 'offen' ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}`}>
-                      {formatDatum(a.gueltig_bis)}
-                    </td>
-                    <td className="px-5 py-3 text-slate-700 dark:text-slate-200">{a.kunde_name ?? a.partner_freitext ?? '—'}</td>
-                    <td className="px-5 py-3 text-right text-slate-700 dark:text-slate-200">
-                      {(parseFloat(a.brutto_gesamt as any) || 0).toFixed(2).replace('.', ',')} €
-                    </td>
-                    <td className="px-5 py-3 text-center">
-                      {a.ist_entwurf
-                        ? <span className="inline-block text-xs font-medium px-2 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">Entwurf</span>
-                        : <StatusBadge status={a.angebot_status} />}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          </div>
+          <DataTable<Rechnung>
+            data={angeboteSortiert}
+            columns={angebotSpalten}
+            getRowId={(a) => String(a.id)}
+            rowSizing="content"
+            autoHeight
+            height={320}
+            loading={isLoading}
+            onRowClick={(a) => { setSelectedId(a.id); setFormModus(null) }}
+            getRowClassName={(a) => cn(selectedId === a.id && 'bg-muted hover:bg-muted')}
+            manualSort
+            sort={sortGueltig ? { key: 'gueltig', direction: sortGueltig } : null}
+            onSortChange={(sort) => setSortGueltig(sort?.key === 'gueltig' ? sort.direction : null)}
+            emptyState={
+              !angebote?.length ? (
+                <div className="p-10 text-center">
+                  <p className="text-sm text-muted-foreground">Noch keine Angebote vorhanden.</p>
+                  <p className="mt-1 text-sm text-muted-foreground/70">Klicke auf „+ Neues Angebot" um zu starten.</p>
+                </div>
+              ) : (
+                <div className="p-10 text-center">
+                  <p className="text-sm text-muted-foreground">Keine Angebote für diese Filter.</p>
+                  <Button variant="link" onClick={() => { setSuche(''); setStatusFilter('') }} className="mt-2">Filter zurücksetzen</Button>
+                </div>
+              )
+            }
+          />
         </div>
       </div>
 
-      {formModus && manuell && (
-        <div
-          className="w-1 shrink-0 bg-slate-200 dark:bg-slate-700 hover:bg-indigo-400 dark:hover:bg-indigo-500 cursor-col-resize transition-colors select-none"
-          onMouseDown={startSplitterDrag}
-        />
+      {/* Formular als eigene Karte rechts neben dem Seitenbereich */}
+      {formModus && (
+        <SeitenPanel breite={formularBreite}>
+          <div className="min-h-0 flex-1 overflow-auto">
+            <div className="px-6 pt-6 pb-2">
+              <div className="mx-auto flex w-full max-w-4xl items-center justify-between">
+                <h3 className="text-2xl font-normal tracking-tight text-foreground">
+                  {formModus === 'bearbeiten' ? 'Angebot bearbeiten' : 'Neues Angebot'}
+                </h3>
+                <ShadcnButton type="button" variant="ghost" size="icon" onClick={() => { setFormModus(null); setVorKundeId(null) }} aria-label="Schließen">
+                  <XIcon />
+                </ShadcnButton>
+              </div>
+            </div>
+            <div className="p-6">
+              <AngebotFormular
+                initial={formModus === 'bearbeiten' && selected ? selected : undefined}
+                vorKundeId={formModus === 'neu' ? (vorKundeId ?? undefined) : undefined}
+                onSpeichern={(id) => { setFormModus(null); setSelectedId(id); setVorKundeId(null) }}
+                onAbbrechen={() => { setFormModus(null); setVorKundeId(null) }}
+              />
+            </div>
+          </div>
+        </SeitenPanel>
       )}
 
-      {/* Rechter Panel: Formular oder Detail */}
-      {formModus && (
-        <div className="flex-1 border-l border-slate-200 dark:border-slate-700 overflow-auto">
-          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100">
-              {formModus === 'bearbeiten' ? 'Angebot bearbeiten' : 'Neues Angebot'}
-            </h3>
-            <Button type="button" variant="ghost-muted" size="icon-sm" onClick={() => { setFormModus(null); setVorKundeId(null) }} aria-label="Schließen">×</Button>
-          </div>
-          <div className="p-6">
-            <AngebotFormular
-              initial={formModus === 'bearbeiten' && selected ? selected : undefined}
-              vorKundeId={formModus === 'neu' ? (vorKundeId ?? undefined) : undefined}
-              onSpeichern={(id) => { setFormModus(null); setSelectedId(id); setVorKundeId(null) }}
-              onAbbrechen={() => { setFormModus(null); setVorKundeId(null) }}
+      {/* Detail-Panel nur bei Auswahl, als eigene Karte rechts neben dem Seitenbereich */}
+      {selected && !formModus && (
+        <SeitenPanel breite={detailBreite} className="shrink-0">
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <AngebotDetail
+              key={selected.id}
+              angebot={selected}
+              onEdit={() => setFormModus('bearbeiten')}
+              onClose={() => setSelectedId(null)}
+              onDelete={handleDelete}
             />
           </div>
-        </div>
-      )}
-      {selected && !formModus && <DetailTrennlinie detail={detailBreite} />}
-      {selected && !formModus && (
-        <div style={detailBreite.style} className={`${detailBreite.breiteKlasse} shrink-0 border-l border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col`}>
-          <AngebotDetail
-            angebot={selected}
-            onEdit={() => setFormModus('bearbeiten')}
-            onClose={() => setSelectedId(null)}
-            onDelete={handleDelete}
-          />
-        </div>
+        </SeitenPanel>
       )}
     </div>
   )

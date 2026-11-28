@@ -27,7 +27,7 @@ export function RechnungsdatumDialog({ frage, onAntwort }: { frage: Frage; onAnt
         <DialogTitle className="mb-2">
           Rechnungsdatum beim Finalisieren
         </DialogTitle>
-        <DialogDescription className="text-sm text-slate-600 dark:text-slate-300">
+        <DialogDescription className="text-sm text-muted-foreground">
           Das Rechnungsdatum ist der <strong>{de(frage.datum)}</strong>. Soll es so bleiben oder auf
           heute ({de(frage.heute)}) gesetzt werden? Beim Wechsel auf heute verschiebt sich die
           Fälligkeit um dieselbe Anzahl Tage.

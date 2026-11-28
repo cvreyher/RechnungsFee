@@ -160,7 +160,7 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
     setBicFehler(OPEN_IBAN_BIC_FALLBACK)
   }
 
-  const inp = 'w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
+  const inp = 'w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
   const err = (msg?: string) => msg ? <p className="text-xs text-red-500 mt-0.5">{msg}</p> : null
 
   return (
@@ -170,7 +170,7 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
         aria-describedby={undefined}
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <DialogHeader className="px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700">
+        <DialogHeader className="px-6 py-4 pr-12 border-b border-border">
           <DialogTitle>
             {konto ? 'Konto bearbeiten' : 'Neues Konto'}
           </DialogTitle>
@@ -180,7 +180,7 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
 
           {/* Kontoart */}
           <div>
-            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Kontoart</label>
+            <label className="block text-xs text-muted-foreground mb-1">Kontoart</label>
             <div className="flex gap-2">
               {(['bank', 'zahlungsdienstleister'] as const).map(art => (
                 <label key={art} className="flex-1 cursor-pointer">
@@ -188,7 +188,7 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
                   <span className={`block text-center text-sm py-2 rounded-lg border transition-colors ${
                     kontoart === art
                       ? 'bg-blue-600 text-white border-blue-600'
-                      : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
+                      : 'border-border text-muted-foreground hover:bg-muted/50'
                   }`}>
                     {art === 'bank' ? '🏦 Bankkonto' : '💳 Zahlungsdienstleister'}
                   </span>
@@ -199,14 +199,14 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
 
           {/* Name */}
           <div>
-            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-0.5">Bezeichnung</label>
+            <label className="block text-xs text-muted-foreground mb-0.5">Bezeichnung</label>
             <input {...register('name')} placeholder="z.B. Geschäftskonto Sparkasse" className={inp} />
             {err(errors.name?.message)}
           </div>
 
           {/* Anbieter */}
           <div>
-            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-0.5">
+            <label className="block text-xs text-muted-foreground mb-0.5">
               {kontoart === 'bank' ? 'Bank' : 'Anbieter'}
             </label>
             <input
@@ -222,7 +222,7 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
             <>
               {/* Issue #604: Kontoinhaber für QR-Code und E-Rechnung – zwischen Bank und IBAN wie im Onlinebanking */}
               <div>
-                <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-0.5">
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground mb-0.5">
                   Kontoinhaber (optional)
                   <InfoTooltip text="So, wie der Name bei deiner Bank hinterlegt ist. Banken prüfen vor einer Überweisung, ob der Empfängername zum Konto passt. Ist dieses Konto die IBAN auf deinen Rechnungen, steht der Name im Überweisungs-QR-Code, im Zahlungsblock und in der E-Rechnung. Leer lassen: Firmenname bzw. dein Vor- und Nachname aus den Stammdaten." />
                 </label>
@@ -233,13 +233,13 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
                   className={inp}
                 />
                 {err((errors as any).kontoinhaber?.message)}
-                <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+                <p className="text-[10px] text-muted-foreground mt-0.5">
                   Nur nötig, wenn das Konto nicht auf deinen Firmennamen läuft, z. B. als Einzelunternehmer mit Konto auf deinen eigenen Namen.
                 </p>
               </div>
               <div className="flex gap-3">
                 <div className="flex-1">
-                  <label className="block text-xs text-slate-500 dark:text-slate-400 mb-0.5">IBAN</label>
+                  <label className="block text-xs text-muted-foreground mb-0.5">IBAN</label>
                   <input
                     {...register('iban', {
                       onChange: (e) => {
@@ -269,12 +269,12 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
                     className={inp}
                   />
                   {err((errors as any).iban?.message)}
-                  {bankFehler && <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 inline-flex items-center gap-1">{bankFehler}{bankFehler.startsWith('Für IBANs') && <InfoTooltip text={OPEN_IBAN_LAND_TOOLTIP} />}</p>}
+                  {bankFehler && <p className="mt-1 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground inline-flex items-center gap-1">{bankFehler}{bankFehler.startsWith('Für IBANs') && <InfoTooltip text={OPEN_IBAN_LAND_TOOLTIP} />}</p>}
                 </div>
             <div className="w-36">
-                  <label className="block text-xs text-slate-500 dark:text-slate-400 mb-0.5">BIC (optional)</label>
+                  <label className="block text-xs text-muted-foreground mb-0.5">BIC (optional)</label>
               <input {...register('bic')} placeholder="COBADEFF" className={inp} />
-              {bicFehler && <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 inline-flex items-center gap-1">{bicFehler}{bicFehler.startsWith('Für IBANs') && <InfoTooltip text={OPEN_IBAN_LAND_TOOLTIP} />}</p>}
+              {bicFehler && <p className="mt-1 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground inline-flex items-center gap-1">{bicFehler}{bicFehler.startsWith('Für IBANs') && <InfoTooltip text={OPEN_IBAN_LAND_TOOLTIP} />}</p>}
             </div>
           </div>
               <Button
@@ -287,14 +287,14 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
                 <span>↗</span>
                 <span>Bankname und BIC aus IBAN per Web</span>
               </Button>
-              <p className="text-xs text-slate-400 dark:text-slate-500 text-center">Sendet deine IBAN an openiban.com (Fremdanbieter) zur Abfrage</p>
+              <p className="text-xs text-muted-foreground text-center">Sendet deine IBAN an openiban.com (Fremdanbieter) zur Abfrage</p>
             </>
           )}
 
           {/* Kennung für Zahlungsdienstleister */}
           {kontoart === 'zahlungsdienstleister' && (
             <div>
-              <label className="block text-xs text-slate-500 dark:text-slate-400 mb-0.5">
+              <label className="block text-xs text-muted-foreground mb-0.5">
                 Kennung (E-Mail, Account-ID o.ä.)
               </label>
               <input {...register('kennung')} placeholder="z.B. meine@email.de" className={inp} />
@@ -304,7 +304,7 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
 
           {/* Kontotyp */}
           <div>
-            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-0.5">Verwendung</label>
+            <label className="block text-xs text-muted-foreground mb-0.5">Verwendung</label>
             <SelectFeld {...register('kontotyp')} className={inp}>
               <option value="geschaeftlich">Geschäftlich</option>
               <option value="mischkonto">Mischkonto (privat &amp; geschäftlich)</option>
@@ -314,7 +314,7 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
 
           {/* DATEV-Kontonummer */}
           <div>
-            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-0.5">
+            <label className="block text-xs text-muted-foreground mb-0.5">
               DATEV-Kontonummer (optional)
             </label>
             <input
@@ -323,13 +323,13 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
               maxLength={8}
               className={inp}
             />
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+            <p className="text-[10px] text-muted-foreground mt-0.5">
               Wird im DATEV-Export als Gegenkonto verwendet (überschreibt den globalen Wert unter Einstellungen → DATEV)
             </p>
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-700 dark:text-slate-300">
-            <input type="checkbox" {...register('ist_standard')} className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 accent-blue-600" />
+          <label className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
+            <input type="checkbox" {...register('ist_standard')} className="h-4 w-4 rounded border-border accent-blue-600" />
             Als Standard-Konto verwenden
           </label>
 
@@ -393,7 +393,7 @@ export function KontenPage() {
   })
 
   return (
-    <div className={`px-6 pt-8 pb-6 max-w-2xl ${mxAuto}`}>
+    <div className={`w-full max-w-5xl ${mxAuto} px-6 pt-8 pb-6`}>
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
@@ -410,10 +410,10 @@ export function KontenPage() {
         </Button>
       </div>
 
-      {isLoading && <p className="text-slate-400 text-sm">Lade…</p>}
+      {isLoading && <p className="text-muted-foreground text-sm">Lade…</p>}
 
       {!isLoading && konten.length === 0 && (
-        <div className="text-center py-16 text-slate-400 dark:text-slate-500">
+        <div className="text-center py-16 text-muted-foreground">
           <p className="text-4xl mb-3">🏦</p>
           <p className="font-medium">Noch keine Konten hinterlegt</p>
           <p className="text-xs mt-1 opacity-70">
@@ -426,15 +426,15 @@ export function KontenPage() {
         {konten.map(k => (
           <div
             key={k.id}
-            className={`bg-white dark:bg-slate-800 border rounded-xl px-5 py-4 flex items-start justify-between gap-4 transition-opacity ${
+            className={`bg-white dark:bg-card border rounded-xl px-5 py-4 flex items-start justify-between gap-4 transition-opacity ${
               k.aktiv
-                ? 'border-slate-200 dark:border-slate-700'
-                : 'border-slate-100 dark:border-slate-800 opacity-50'
+                ? 'border-border'
+                : 'border-border opacity-50'
             }`}
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-slate-800 dark:text-slate-100">{k.name}</span>
+                <span className="font-semibold text-foreground">{k.name}</span>
                 {k.ist_standard && (
                   <span className="text-xs bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300 px-2 py-0.5 rounded-full font-medium">
                     Standard
@@ -443,22 +443,22 @@ export function KontenPage() {
                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${KONTOARTEN[k.kontoart].cls}`}>
                   {KONTOARTEN[k.kontoart].label}
                 </span>
-                <span className="text-xs text-slate-400 dark:text-slate-500">
+                <span className="text-xs text-muted-foreground">
                   {KONTOTYPEN[k.kontotyp]}
                 </span>
                 {!k.aktiv && (
-                  <span className="text-xs bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400 px-2 py-0.5 rounded-full">
+                  <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
                     Inaktiv
                   </span>
                 )}
               </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{k.anbieter}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">{k.anbieter}</p>
               {k.iban && (
-                <p className="font-mono text-sm text-slate-700 dark:text-slate-300 mt-1">{formatIban(k.iban)}</p>
+                <p className="font-mono text-sm text-foreground mt-1">{formatIban(k.iban)}</p>
               )}
-              {k.bic && <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">BIC: {k.bic}</p>}
+              {k.bic && <p className="text-xs text-muted-foreground mt-0.5">BIC: {k.bic}</p>}
               {k.kennung && (
-                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 font-mono">{k.kennung}</p>
+                <p className="text-sm text-muted-foreground mt-1 font-mono">{k.kennung}</p>
               )}
             </div>
             <div className="flex items-center gap-1 shrink-0 pt-0.5">
@@ -506,10 +506,10 @@ export function KontenPage() {
             onInteractOutside={(e) => e.preventDefault()}
           >
             <DialogTitle className="mb-2">Konto löschen?</DialogTitle>
-            <DialogDescription className="text-sm text-slate-600 dark:text-slate-400 mb-1">
+            <DialogDescription className="text-sm text-muted-foreground mb-1">
               <strong>{zuLoeschen.name}</strong> wird unwiderruflich gelöscht.
             </DialogDescription>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mb-4">
+            <p className="text-xs text-muted-foreground mb-4">
               Konten mit verknüpften Transaktionen können nicht gelöscht werden – deaktiviere sie stattdessen.
             </p>
             {loeschFehler && <p className="text-sm text-red-600 dark:text-red-400 mb-3">{loeschFehler}</p>}

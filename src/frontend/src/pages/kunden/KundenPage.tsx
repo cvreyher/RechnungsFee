@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react'
 import { ImportDialog } from '../../components/ImportDialog'
-import { useAnsicht } from '../../hooks/useAnsicht'
-import { useSplitterBreite } from '../../hooks/useSplitterBreite'
+import { useMxAuto } from '../../hooks/useAnsicht'
 import { useDetailBreite } from '../../hooks/useDetailBreite'
-import { DetailTrennlinie } from '../../components/DetailTrennlinie'
+import { SeitenPanel } from '@/components/seiten-panel'
 import { DsgvoMailButton } from '../../components/DsgvoMailButton'
 import { SegmentTabs } from '@/components/SegmentTabs'
 import { Button } from '@/components/button/components/button'
@@ -87,15 +86,15 @@ function KundeLieferadressen({ kundeId }: { kundeId: number }) {
       hausnummer: la.hausnummer ?? '', plz: la.plz ?? '', ort: la.ort ?? '', land: la.land, ist_standard: la.ist_standard })
   }
 
-  const inp = 'border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500'
+  const inp = 'border border-border rounded-lg px-3 py-2 text-sm bg-white dark:bg-input/30 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500'
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Weitere Adressen (Filialen, Lieferadressen)</span>
+        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Weitere Adressen (Filialen, Lieferadressen)</span>
         <Button type="button" variant="ghost" size="xs" onClick={() => { setEditId('neu'); setForm({ bezeichnung: '', name: '', z_hd: '', email: '', strasse: '', hausnummer: '', plz: '', ort: '', land: 'DE', ist_standard: false }) }}>+ Hinzufügen</Button>
       </div>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-muted-foreground">
         Nutzbar als Empfänger, Rechnungs- oder Lieferadresse in Angebot, Auftrag, Proforma, Lieferschein und Rechnung.
       </p>
       {loeschFehler && (
@@ -103,7 +102,7 @@ function KundeLieferadressen({ kundeId }: { kundeId: number }) {
       )}
 
       {adressen.map(la => (
-        <div key={la.id} className="border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-sm">
+        <div key={la.id} className="border border-border rounded-lg p-3 text-sm">
           {editId === la.id ? (
             <div className="space-y-2">
               <input placeholder="Bezeichnung (z.B. Lager Nord)" value={form.bezeichnung ?? ''} onChange={e => setForm(f => ({ ...f, bezeichnung: e.target.value }))} className={`${inp} w-full`} />
@@ -118,7 +117,7 @@ function KundeLieferadressen({ kundeId }: { kundeId: number }) {
                 <input placeholder="PLZ" value={form.plz ?? ''} onChange={e => setForm(f => ({ ...f, plz: e.target.value }))} className={inp} />
                 <input placeholder="Ort" value={form.ort ?? ''} onChange={e => setForm(f => ({ ...f, ort: e.target.value }))} className={`${inp} col-span-2`} />
               </div>
-              <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
                 <input type="checkbox" checked={form.ist_standard} onChange={e => setForm(f => ({ ...f, ist_standard: e.target.checked }))} />
                 Standard-Lieferadresse
               </label>
@@ -131,12 +130,12 @@ function KundeLieferadressen({ kundeId }: { kundeId: number }) {
             <div className="flex items-start justify-between gap-2">
               <div>
                 {la.ist_standard && <span className="text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded px-1 mr-1">Standard-Lieferadresse</span>}
-                <span className="font-medium text-slate-800 dark:text-slate-100">{la.bezeichnung || 'Adresse'}</span>
-                {la.name && <div className="text-slate-600 dark:text-slate-300 text-xs">{la.name}</div>}
-                {la.z_hd && <div className="text-slate-500 dark:text-slate-400 text-xs">z.Hd. {la.z_hd}</div>}
-                {la.email && <div className="text-slate-500 dark:text-slate-400 text-xs">{la.email}</div>}
-                <div className="text-slate-600 dark:text-slate-300 text-xs">{[la.strasse, la.hausnummer].filter(Boolean).join(' ')}</div>
-                <div className="text-slate-600 dark:text-slate-300 text-xs">{[la.plz, la.ort].filter(Boolean).join(' ')}</div>
+                <span className="font-medium text-foreground">{la.bezeichnung || 'Adresse'}</span>
+                {la.name && <div className="text-muted-foreground text-xs">{la.name}</div>}
+                {la.z_hd && <div className="text-muted-foreground text-xs">z.Hd. {la.z_hd}</div>}
+                {la.email && <div className="text-muted-foreground text-xs">{la.email}</div>}
+                <div className="text-muted-foreground text-xs">{[la.strasse, la.hausnummer].filter(Boolean).join(' ')}</div>
+                <div className="text-muted-foreground text-xs">{[la.plz, la.ort].filter(Boolean).join(' ')}</div>
               </div>
               <div className="flex gap-1 shrink-0">
                 <Button type="button" variant="ghost" size="xs" onClick={() => startEdit(la)}>Bearb.</Button>
@@ -161,7 +160,7 @@ function KundeLieferadressen({ kundeId }: { kundeId: number }) {
             <input placeholder="PLZ" value={form.plz ?? ''} onChange={e => setForm(f => ({ ...f, plz: e.target.value }))} className={inp} />
             <input placeholder="Ort" value={form.ort ?? ''} onChange={e => setForm(f => ({ ...f, ort: e.target.value }))} className={`${inp} col-span-2`} />
           </div>
-          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
             <input type="checkbox" checked={form.ist_standard} onChange={e => setForm(f => ({ ...f, ist_standard: e.target.checked }))} />
             Standard-Lieferadresse
           </label>
@@ -197,7 +196,7 @@ function KundeMahnstatus({ kundeId }: { kundeId: number }) {
 
   return (
     <div className="mb-3">
-      <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+      <p className="text-xs font-medium text-muted-foreground mb-1.5">
         Mahnstatus – {offene.length === 1 ? '1 Mahnung' : `${offene.length} Mahnungen`}
       </p>
       <div className="flex flex-wrap gap-1.5">
@@ -328,7 +327,7 @@ function KundeKontokorrent({ kunde, debitorNr, setDebitorNr, debitorEdit, setDeb
 
       {/* Nummernfeld */}
       <div>
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Debitorennummer</p>
+        <p className="text-xs font-medium text-muted-foreground mb-1.5">Debitorennummer</p>
         <div className="flex items-center gap-2">
           {debitorEdit ? (
             <>
@@ -336,7 +335,7 @@ function KundeKontokorrent({ kunde, debitorNr, setDebitorNr, debitorEdit, setDeb
                 type="text"
                 value={debitorNr}
                 onChange={e => setDebitorNr(e.target.value)}
-                className="text-sm font-mono border border-blue-400 rounded px-2 py-1 w-28 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="text-sm font-mono border border-blue-400 rounded px-2 py-1 w-28 bg-white dark:bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-blue-400"
                 autoFocus
               />
               {!debitorNr && naechsteNr?.naechste_nr && (
@@ -353,14 +352,14 @@ function KundeKontokorrent({ kunde, debitorNr, setDebitorNr, debitorEdit, setDeb
             </>
           ) : (
             <>
-              <span className="text-sm font-mono text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                {debitorNr || <span className="text-slate-400 italic">nicht vergeben</span>}
+              <span className="text-sm font-mono text-foreground bg-muted px-2 py-1 rounded">
+                {debitorNr || <span className="text-muted-foreground italic">nicht vergeben</span>}
               </span>
               <Button variant="ghost" size="icon-sm" onClick={() => setDebitorEdit(true)} title="Debitorennummer bearbeiten" aria-label="Debitorennummer bearbeiten">
                 🔒
               </Button>
               {!debitorNr && naechsteNr?.naechste_nr && (
-                <span className="text-[10px] text-slate-400 dark:text-slate-500">Nächste freie: {naechsteNr.naechste_nr}</span>
+                <span className="text-[10px] text-muted-foreground">Nächste freie: {naechsteNr.naechste_nr}</span>
               )}
             </>
           )}
@@ -371,14 +370,14 @@ function KundeKontokorrent({ kunde, debitorNr, setDebitorNr, debitorEdit, setDeb
       {/* Zeitraum + Aktionen */}
       <div className="flex flex-wrap items-end gap-2">
         <div>
-          <p className="text-[10px] text-slate-400 dark:text-slate-500 mb-0.5">Von</p>
+          <p className="text-[10px] text-muted-foreground mb-0.5">Von</p>
           <input type="date" value={von} onChange={e => setVon(e.target.value)}
-            className="text-xs border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200" />
+            className="text-xs border border-border rounded px-2 py-1 bg-white dark:bg-card text-foreground" />
         </div>
         <div>
-          <p className="text-[10px] text-slate-400 dark:text-slate-500 mb-0.5">Bis</p>
+          <p className="text-[10px] text-muted-foreground mb-0.5">Bis</p>
           <input type="date" value={bis} onChange={e => setBis(e.target.value)}
-            className="text-xs border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200" />
+            className="text-xs border border-border rounded px-2 py-1 bg-white dark:bg-card text-foreground" />
         </div>
         <Button
           variant="outline"
@@ -398,28 +397,28 @@ function KundeKontokorrent({ kunde, debitorNr, setDebitorNr, debitorEdit, setDeb
       {/* Mail-Dialog */}
       {showMail && (
         <div className="border border-blue-200 dark:border-blue-800 rounded-lg p-3 space-y-2 bg-blue-50/40 dark:bg-blue-950/30">
-          <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Kontokorrent-Auszug per Mail senden</p>
+          <p className="text-xs font-medium text-muted-foreground">Kontokorrent-Auszug per Mail senden</p>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <p className="text-[10px] text-slate-400 mb-0.5">An</p>
+              <p className="text-[10px] text-muted-foreground mb-0.5">An</p>
               <input type="email" value={mailAn} onChange={e => setMailAn(e.target.value)}
-                className="w-full text-xs border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200" />
+                className="w-full text-xs border border-border rounded px-2 py-1 bg-white dark:bg-card text-foreground" />
             </div>
             <div>
-              <p className="text-[10px] text-slate-400 mb-0.5">CC (optional)</p>
+              <p className="text-[10px] text-muted-foreground mb-0.5">CC (optional)</p>
               <input type="email" value={mailCc} onChange={e => setMailCc(e.target.value)}
-                className="w-full text-xs border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200" />
+                className="w-full text-xs border border-border rounded px-2 py-1 bg-white dark:bg-card text-foreground" />
             </div>
           </div>
           <div>
-            <p className="text-[10px] text-slate-400 mb-0.5">Betreff</p>
+            <p className="text-[10px] text-muted-foreground mb-0.5">Betreff</p>
             <input type="text" value={mailBetreff} onChange={e => setMailBetreff(e.target.value)}
-              className="w-full text-xs border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200" />
+              className="w-full text-xs border border-border rounded px-2 py-1 bg-white dark:bg-card text-foreground" />
           </div>
           <div>
-            <p className="text-[10px] text-slate-400 mb-0.5">Nachricht</p>
+            <p className="text-[10px] text-muted-foreground mb-0.5">Nachricht</p>
             <textarea value={mailText} onChange={e => setMailText(e.target.value)} rows={3}
-              className="w-full text-xs border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 resize-none" />
+              className="w-full text-xs border border-border rounded px-2 py-1 bg-white dark:bg-card text-foreground resize-none" />
           </div>
           <div className="flex gap-2">
             <Button size="sm" onClick={() => mailMut.mutate()} disabled={mailMut.isPending || !mailAn}>
@@ -443,7 +442,7 @@ function KundeKontokorrent({ kunde, debitorNr, setDebitorNr, debitorEdit, setDeb
             <SelectFeld
               value={zielRechnungJeGuthaben[f.id] ?? ''}
               onChange={(e) => setZielRechnungJeGuthaben((prev) => ({ ...prev, [f.id]: e.target.value }))}
-              className="text-xs border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex-1"
+              className="text-xs border border-border rounded px-2 py-1 bg-white dark:bg-card text-foreground flex-1"
             >
               <option value="">Rechnung wählen…</option>
               {(offeneRechnungenFuerVerrechnung ?? []).map((r) => (
@@ -466,16 +465,16 @@ function KundeKontokorrent({ kunde, debitorNr, setDebitorNr, debitorEdit, setDeb
 
       {/* Bewegungsliste */}
       <div>
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Kontokorrent</p>
-        {isLoading && <p className="text-xs text-slate-400 dark:text-slate-500">Lade…</p>}
+        <p className="text-xs font-medium text-muted-foreground mb-1.5">Kontokorrent</p>
+        {isLoading && <p className="text-xs text-muted-foreground">Lade…</p>}
         {!isLoading && gefilterteBewebungen.length === 0 && (
-          <p className="text-xs text-slate-400 dark:text-slate-500 italic">Keine Bewegungen im gewählten Zeitraum.</p>
+          <p className="text-xs text-muted-foreground italic">Keine Bewegungen im gewählten Zeitraum.</p>
         )}
         {gefilterteBewebungen.length > 0 && (
-          <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-x-auto text-xs">
+          <div className="border border-border rounded-lg overflow-x-auto text-xs">
             <table className="w-full">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wide">
+                <tr className="bg-muted/50 text-muted-foreground text-[10px] uppercase tracking-wide">
                   <th className="text-left px-2 py-1.5">Datum</th>
                   <th className="text-left px-2 py-1.5">Typ</th>
                   <th className="text-left px-2 py-1.5 hidden sm:table-cell">Beleg</th>
@@ -483,29 +482,29 @@ function KundeKontokorrent({ kunde, debitorNr, setDebitorNr, debitorEdit, setDeb
                   <th className="text-right px-2 py-1.5 min-w-[96px]">Saldo</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+              <tbody className="divide-y divide-border">
                 {gefilterteBewebungen.map((b: KontokorrentBewegung, i: number) => (
-                  <tr key={i} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                    <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{formatDatum(b.datum)}</td>
+                  <tr key={i} className="hover:bg-muted/50">
+                    <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap">{formatDatum(b.datum)}</td>
                     <td className="px-2 py-1.5">
                       <span className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap ${typFarbe[b.typ] ?? ''}`}>
                         {typLabel[b.typ] ?? b.typ}
                       </span>
                     </td>
-                    <td className="px-2 py-1.5 text-slate-400 dark:text-slate-500 font-mono hidden sm:table-cell">{b.belegnr}</td>
-                    <td className={`px-2 py-1.5 text-right font-mono whitespace-nowrap ${b.betrag < 0 ? 'text-green-600 dark:text-green-400' : 'text-slate-700 dark:text-slate-200'}`}>
+                    <td className="px-2 py-1.5 text-muted-foreground font-mono hidden sm:table-cell">{b.belegnr}</td>
+                    <td className={`px-2 py-1.5 text-right font-mono whitespace-nowrap ${b.betrag < 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground'}`}>
                       {b.betrag < 0 ? '-' : '+'}{formatEuro(Math.abs(b.betrag))}
                     </td>
-                    <td className={`px-2 py-1.5 text-right font-mono font-semibold whitespace-nowrap ${b.saldo <= 0 ? 'text-green-600 dark:text-green-400' : 'text-slate-700 dark:text-slate-200'}`}>
+                    <td className={`px-2 py-1.5 text-right font-mono font-semibold whitespace-nowrap ${b.saldo <= 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground'}`}>
                       {formatEuro(b.saldo)}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="bg-slate-50 dark:bg-slate-800 font-semibold border-t border-slate-200 dark:border-slate-700">
-                  <td colSpan={3} className="px-2 py-1.5 text-slate-500 dark:text-slate-400 text-[10px] uppercase">Offener Saldo</td>
-                  <td colSpan={2} className={`px-2 py-1.5 text-right font-mono ${(gefilterteBewebungen.at(-1)?.saldo ?? 0) <= 0 ? 'text-green-600 dark:text-green-400' : 'text-slate-700 dark:text-slate-200'}`}>
+                <tr className="bg-muted/50 font-semibold border-t border-border">
+                  <td colSpan={3} className="px-2 py-1.5 text-muted-foreground text-[10px] uppercase">Offener Saldo</td>
+                  <td colSpan={2} className={`px-2 py-1.5 text-right font-mono ${(gefilterteBewebungen.at(-1)?.saldo ?? 0) <= 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground'}`}>
                     {formatEuro(gefilterteBewebungen.at(-1)?.saldo ?? 0)}
                   </td>
                 </tr>
@@ -596,25 +595,25 @@ function KundeDokumente({ kundeId }: { kundeId: number }) {
       return <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300 font-medium">Löschen überfällig ({formatDatum(ld)})</span>
     if (tage <= 30)
       return <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300 font-medium">Löschen bis {formatDatum(ld)}</span>
-    return <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400">Löschen bis {formatDatum(ld)}</span>
+    return <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">Löschen bis {formatDatum(ld)}</span>
   }
 
-  const inp = 'border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500'
+  const inp = 'border border-border rounded-lg px-3 py-2 text-sm bg-white dark:bg-input/30 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500'
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Dokumente</span>
+        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Dokumente</span>
       </div>
 
       {docs.map(kb => (
-        <div key={kb.id} className={`border rounded-lg p-3 text-sm ${kb.loeschdatum && kb.loeschdatum < new Date().toISOString().slice(0,10) ? 'border-red-300 dark:border-red-700' : 'border-slate-200 dark:border-slate-700'}`}>
+        <div key={kb.id} className={`border rounded-lg p-3 text-sm ${kb.loeschdatum && kb.loeschdatum < new Date().toISOString().slice(0,10) ? 'border-red-300 dark:border-red-700' : 'border-border'}`}>
           {editId === kb.id ? (
             <div className="space-y-2">
               <input value={editLabel} onChange={e => setEditLabel(e.target.value)}
                 className={`${inp} w-full`} placeholder="Bezeichnung" autoFocus />
               <div>
-                <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Löschdatum (DSGVO)</label>
+                <label className="block text-xs text-muted-foreground mb-1">Löschdatum (DSGVO)</label>
                 <DateInput value={editLoeschdatum} onChange={setEditLoeschdatum}
                   className={`${inp} w-full`} />
                 {editLoeschdatum && <Button type="button" variant="ghost-muted" size="xs" onClick={() => setEditLoeschdatum('')}
@@ -634,9 +633,9 @@ function KundeDokumente({ kundeId }: { kundeId: number }) {
                   className="text-blue-600 dark:text-blue-400 hover:underline text-left truncate block max-w-full font-medium">
                   {kb.bezeichnung || kb.beleg.original_name}
                 </button>
-                {kb.bezeichnung && <div className="text-xs text-slate-400 truncate">{kb.beleg.original_name}</div>}
+                {kb.bezeichnung && <div className="text-xs text-muted-foreground truncate">{kb.beleg.original_name}</div>}
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                  <span className="text-xs text-slate-400">{fmtSize(kb.beleg.dateigroesse)}</span>
+                  <span className="text-xs text-muted-foreground">{fmtSize(kb.beleg.dateigroesse)}</span>
                   {loeschdatumBadge(kb.loeschdatum)}
                 </div>
               </div>
@@ -651,17 +650,17 @@ function KundeDokumente({ kundeId }: { kundeId: number }) {
         </div>
       ))}
 
-      <div className="border border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-3 space-y-2">
+      <div className="border border-dashed border-border rounded-lg p-3 space-y-2">
         <input type="text" value={uploadLabel} onChange={e => setUploadLabel(e.target.value)}
           placeholder="Bezeichnung (optional)" className={`${inp} w-full`} />
         <div>
-          <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Löschdatum (DSGVO, optional)</label>
+          <label className="block text-xs text-muted-foreground mb-1">Löschdatum (DSGVO, optional)</label>
           <DateInput value={uploadLoeschdatum} onChange={setUploadLoeschdatum}
             className={`${inp} w-full`} />
         </div>
         <label className={`flex items-center justify-center gap-2 px-3 py-2 text-xs rounded-lg cursor-pointer
           ${uploading
-            ? 'bg-slate-100 dark:bg-slate-700 text-slate-400 cursor-not-allowed'
+            ? 'bg-muted text-muted-foreground cursor-not-allowed'
             : 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-700'}`}>
           {uploading ? 'Wird hochgeladen …' : '+ Dokument hochladen'}
           <input type="file" className="hidden" disabled={uploading}
@@ -710,7 +709,7 @@ function KundeRechnungen({ kunde, initialTab }: { kunde: Kunde; initialTab?: 'ko
 
   return (
     <div className="h-full flex flex-col">
-      <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 shrink-0 space-y-2">
+      <div className="px-4 py-3 border-b border-border shrink-0 space-y-2">
         {/* Tabs */}
         <SegmentTabs
           value={tab}
@@ -780,32 +779,32 @@ function KundeRechnungen({ kunde, initialTab }: { kunde: Kunde; initialTab?: 'ko
         ) : tab === 'dokumente' ? (
           <KundeDokumente kundeId={kunde.id!} />
         ) : (<div className="space-y-1.5">
-        {isLoading && <p className="text-xs text-slate-400 dark:text-slate-500 p-1">Lade…</p>}
+        {isLoading && <p className="text-xs text-muted-foreground p-1">Lade…</p>}
         {!isLoading && !liste.length && (
-          <p className="text-xs text-slate-400 dark:text-slate-500 p-1">
+          <p className="text-xs text-muted-foreground p-1">
             {tab === 'rechnungen' ? 'Noch keine Ausgangsrechnungen.' : 'Noch keine Angebote.'}
           </p>
         )}
         {liste.map((r: Rechnung) => (
-          <div key={r.id} className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+          <div key={r.id} className="border border-border rounded-lg overflow-hidden">
             <button
               type="button"
               onClick={() => setOffeneRechnung(offeneRechnung === r.id ? null : r.id)}
-              className="w-full flex items-center justify-between px-3 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-700 text-left gap-2 dark:bg-slate-800"
+              className="w-full flex items-center justify-between px-3 py-2 text-xs hover:bg-muted/50 text-left gap-2 dark:bg-card"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-mono text-slate-400 dark:text-slate-500 shrink-0">{r.rechnungsnummer ?? (r.ist_entwurf ? 'Entwurf' : '—')}</span>
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">{formatEuro(r.brutto_gesamt)}</span>
+                  <span className="font-mono text-muted-foreground shrink-0">{r.rechnungsnummer ?? (r.ist_entwurf ? 'Entwurf' : '—')}</span>
+                  <span className="font-semibold text-foreground">{formatEuro(r.brutto_gesamt)}</span>
                 </div>
-                <div className="text-slate-400 dark:text-slate-500">{formatDatum(r.datum)}</div>
+                <div className="text-muted-foreground">{formatDatum(r.datum)}</div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {tab === 'angebote' ? (
                   <span className={`px-1.5 py-0.5 rounded-full border text-[10px] ${
                     r.angebot_status === 'akzeptiert' ? 'bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800'
                     : r.angebot_status === 'abgelehnt' ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'
-                    : r.angebot_status === 'abgelaufen' ? 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                    : r.angebot_status === 'abgelaufen' ? 'bg-muted text-muted-foreground border-border '
                     : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800'
                   }`}>
                     {r.angebot_status === 'akzeptiert' ? 'Akzeptiert' : r.angebot_status === 'abgelehnt' ? 'Abgelehnt' : r.angebot_status === 'abgelaufen' ? 'Abgelaufen' : 'Offen'}
@@ -819,22 +818,22 @@ function KundeRechnungen({ kunde, initialTab }: { kunde: Kunde; initialTab?: 'ko
                     {r.zahlungsstatus === 'bezahlt' ? 'Bezahlt' : r.zahlungsstatus === 'teilweise' ? 'Teil' : 'Offen'}
                   </span>
                 )}
-                <span className="text-slate-400 dark:text-slate-500">{offeneRechnung === r.id ? '▲' : '▼'}</span>
+                <span className="text-muted-foreground">{offeneRechnung === r.id ? '▲' : '▼'}</span>
               </div>
             </button>
             {offeneRechnung === r.id && r.positionen.length > 0 && (
-              <div className="border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2">
+              <div className="border-t border-border bg-muted/50 px-3 py-2">
                 {r.positionen.map((p) => (
-                  <div key={p.id} className="flex items-start justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-700 last:border-0 text-xs">
-                    <span className="text-slate-700 dark:text-slate-200 min-w-0">
+                  <div key={p.id} className="flex items-start justify-between gap-2 py-1 border-b border-border last:border-0 text-xs">
+                    <span className="text-foreground min-w-0">
                       {p.beschreibung}
                       {p.artikel_typ && (
-                        <span className="ms-1 text-slate-400 dark:text-slate-500 bg-slate-200 dark:bg-slate-700 rounded px-1 py-0.5 text-[10px]">
+                        <span className="ms-1 text-muted-foreground bg-muted rounded px-1 py-0.5 text-[10px]">
                           {p.artikel_typ === 'artikel' ? 'Artikel' : p.artikel_typ === 'dienstleistung' ? 'Dienstl.' : 'Fremdl.'}
                         </span>
                       )}
                     </span>
-                    <span className="text-slate-500 dark:text-slate-400 shrink-0">{formatEuro(p.brutto)}</span>
+                    <span className="text-muted-foreground shrink-0">{formatEuro(p.brutto)}</span>
                   </div>
                 ))}
               </div>
@@ -916,10 +915,9 @@ export function KundenPage() {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { einstellungen } = useAnsicht()
-  const manuell = einstellungen.splitter === 'manuell'
-  const [splitterBreite, startSplitterDrag] = useSplitterBreite('kunden', 33)
+  const mxAuto = useMxAuto()
   const detailBreite = useDetailBreite('kunden')
+  const formularBreite = useDetailBreite('kunden-formular', 576, 'w-[36rem] shrink-0')
   const [selected, setSelected] = useState<Kunde | null>(null)
   const [initialDetailTab, setInitialDetailTab] = useState<'kontokorrent' | undefined>(undefined)
   const [suche, setSuche] = useState('')
@@ -1081,12 +1079,11 @@ export function KundenPage() {
   const mutationError = createMutation.error || updateMutation.error
 
   return (
-    <div className="flex h-full">
+    <div className="flex min-h-full">
 
       {/* ── Linke Spalte (breit) ─────────────────────────────────────── */}
       <div
-        className={`${showForm ? (manuell ? 'shrink-0' : 'w-1/3 min-w-[260px] shrink-0') : 'flex-1'} flex flex-col border-e border-slate-200 dark:border-slate-700 min-w-0 transition-all`}
-        style={showForm && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
+        className={`flex w-full min-w-0 max-w-5xl flex-1 flex-col ${mxAuto}`}
       >
 
         {/* Header */}
@@ -1114,25 +1111,25 @@ export function KundenPage() {
             placeholder="Suchen…"
             value={suche}
             onChange={(e) => setSuche(e.target.value)}
-            className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+            className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
           />
         </div>
 
         {/* Tabelle */}
-        <div className="flex-1 overflow-y-auto min-h-0 px-6 pb-6">
+        <div className="px-6 pb-6">
           <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
           {isLoading ? (
-            <p className="text-slate-400 dark:text-slate-500 text-sm p-5">Lade…</p>
+            <p className="text-muted-foreground text-sm p-5">Lade…</p>
           ) : !gefiltert.length ? (
-            <p className="text-slate-400 dark:text-slate-500 text-sm p-5">{suche ? 'Keine Treffer.' : 'Noch keine Kunden.'}</p>
+            <p className="text-muted-foreground text-sm p-5">{suche ? 'Keine Treffer.' : 'Noch keine Kunden.'}</p>
           ) : (
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+              <thead className="sticky top-0 bg-white dark:bg-card border-b border-border">
                 <tr className="text-left">
-                  <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400">Name / Firma</th>
-                  <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400">Adresse</th>
-                  <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400">E-Mail</th>
-                  <th className="px-4 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400">Kundennr.</th>
+                  <th className="px-4 py-2.5 text-xs font-semibold text-muted-foreground">Name / Firma</th>
+                  <th className="px-4 py-2.5 text-xs font-semibold text-muted-foreground">Adresse</th>
+                  <th className="px-4 py-2.5 text-xs font-semibold text-muted-foreground">E-Mail</th>
+                  <th className="px-4 py-2.5 text-xs font-semibold text-muted-foreground">Kundennr.</th>
                   <th className="px-4 py-2.5 w-28"></th>
                 </tr>
               </thead>
@@ -1145,12 +1142,12 @@ export function KundenPage() {
                       <tr
                         key={k.id}
                         onClick={() => setSelected(isSelected ? null : k)}
-                        className={`border-b border-slate-100 dark:border-slate-700 cursor-pointer transition-colors ${
-                          isSelected ? 'bg-muted' : 'hover:bg-slate-50 dark:hover:bg-slate-700'
+                        className={`border-b border-border cursor-pointer transition-colors ${
+                          isSelected ? 'bg-muted' : 'hover:bg-muted/50'
                         }`}
                       >
-                        <td className={`px-4 py-2.5 font-medium ${isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-slate-800 dark:text-slate-100'}`}>
-                          <span className="mr-1 text-slate-400">{isSelected ? '▼' : '▶'}</span>
+                        <td className={`px-4 py-2.5 font-medium ${isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-foreground'}`}>
+                          <span className="mr-1 text-muted-foreground">{isSelected ? '▼' : '▶'}</span>
                           {kundeName(k)}
                           {mw?.mahnsperre_bis && (
                             <span title={mw.mahnsperre_grund ?? undefined} className="ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 align-middle">
@@ -1173,11 +1170,11 @@ export function KundenPage() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400 text-xs">
+                        <td className="px-4 py-2.5 text-muted-foreground text-xs">
                           {[k.strasse && k.hausnummer ? `${k.strasse} ${k.hausnummer}` : k.strasse, k.plz && k.ort ? `${k.plz} ${k.ort}` : k.ort].filter(Boolean).join(', ') || '—'}
                         </td>
-                        <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">{k.email || '—'}</td>
-                        <td className="px-4 py-2.5 text-slate-400 dark:text-slate-500 font-mono text-xs">{k.kundennummer || '—'}</td>
+                        <td className="px-4 py-2.5 text-muted-foreground">{k.email || '—'}</td>
+                        <td className="px-4 py-2.5 text-muted-foreground font-mono text-xs">{k.kundennummer || '—'}</td>
                         <td className="px-4 py-2.5">
                           <div className="flex gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
                             <Button variant="ghost" size="xs" onClick={() => openEdit(k)}>Bearbeiten</Button>
@@ -1186,12 +1183,12 @@ export function KundenPage() {
                         </td>
                       </tr>
                       {isSelected && (
-                        <tr key={`${k.id}-detail`} className="bg-blue-50 dark:bg-blue-950 border-b border-slate-200 dark:border-slate-700">
+                        <tr key={`${k.id}-detail`} className="bg-blue-50 dark:bg-blue-950 border-b border-border">
                           <td colSpan={5} className="px-6 py-4">
                             {mw && (mw.mahnsperre_bis || mw.aktionsfaellig || mw.anzahl_zahlungserinnerung_faellig > 0 || mw.anzahl_entwurf > 0 || mw.anzahl_versendet > 0) && (
-                              <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
+                              <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-border bg-white dark:bg-card px-3 py-2">
                                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                                  <span className="font-medium text-slate-500 dark:text-slate-400 mr-1">Mahnstatus:</span>
+                                  <span className="font-medium text-muted-foreground mr-1">Mahnstatus:</span>
                                   {mw.mahnsperre_bis && (
                                     <span title={mw.mahnsperre_grund ?? undefined} className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
                                       ⏸ pausiert bis {formatDatum(mw.mahnsperre_bis)}
@@ -1232,14 +1229,14 @@ export function KundenPage() {
                             <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-xs">
                               {(k.vorname || k.nachname) && (
                                 <div>
-                                  <span className="font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide block mb-1">Name</span>
-                                  <span className="text-slate-700 dark:text-slate-200">{[k.vorname, k.nachname].filter(Boolean).join(' ')}</span>
+                                  <span className="font-medium text-muted-foreground uppercase tracking-wide block mb-1">Name</span>
+                                  <span className="text-foreground">{[k.vorname, k.nachname].filter(Boolean).join(' ')}</span>
                                 </div>
                               )}
                               {(k.strasse || k.ort) && (
                                 <div>
-                                  <span className="font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide block mb-1">Adresse</span>
-                                  <span className="text-slate-700 dark:text-slate-200">
+                                  <span className="font-medium text-muted-foreground uppercase tracking-wide block mb-1">Adresse</span>
+                                  <span className="text-foreground">
                                     {[k.strasse, k.hausnummer].filter(Boolean).join(' ')}
                                     {(k.plz || k.ort) && <>, {[k.plz, k.ort].filter(Boolean).join(' ')}</>}
                                     {k.land && k.land !== 'DE' && <>, {k.land}</>}
@@ -1248,7 +1245,7 @@ export function KundenPage() {
                               )}
                               {k.email && (
                                 <div>
-                                  <span className="font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide block mb-1">E-Mail</span>
+                                  <span className="font-medium text-muted-foreground uppercase tracking-wide block mb-1">E-Mail</span>
                                   <button
                                     type="button"
                                     onClick={() => openUrl(`mailto:${k.email}`)}
@@ -1260,39 +1257,39 @@ export function KundenPage() {
                               )}
                               {k.telefon && (
                                 <div>
-                                  <span className="font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide block mb-1">Telefon</span>
+                                  <span className="font-medium text-muted-foreground uppercase tracking-wide block mb-1">Telefon</span>
                                   <a href={`tel:${k.telefon}`} className="text-blue-600 dark:text-blue-400 hover:underline">{k.telefon}</a>
                                 </div>
                               )}
                               {k.ust_idnr && (
                                 <div>
-                                  <span className="font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide block mb-1">USt-IdNr.</span>
-                                  <span className="text-slate-700 dark:text-slate-200 font-mono">{k.ust_idnr}</span>
+                                  <span className="font-medium text-muted-foreground uppercase tracking-wide block mb-1">USt-IdNr.</span>
+                                  <span className="text-foreground font-mono">{k.ust_idnr}</span>
                                 </div>
                               )}
                               {k.steuernummer_ausland && (
                                 <div>
-                                  <span className="font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide block mb-1">
+                                  <span className="font-medium text-muted-foreground uppercase tracking-wide block mb-1">
                                     {k.land === 'CH' ? 'Schweizer UID-Nr.' : k.land === 'GB' ? 'UK VAT-Nr.' : 'Steuernummer (Ausland)'}
                                   </span>
-                                  <span className="text-slate-700 dark:text-slate-200 font-mono">{k.steuernummer_ausland}</span>
+                                  <span className="text-foreground font-mono">{k.steuernummer_ausland}</span>
                                 </div>
                               )}
                               {k.kundennummer && (
                                 <div>
-                                  <span className="font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide block mb-1">Kundennr.</span>
-                                  <span className="text-slate-700 dark:text-slate-200 font-mono">{k.kundennummer}</span>
+                                  <span className="font-medium text-muted-foreground uppercase tracking-wide block mb-1">Kundennr.</span>
+                                  <span className="text-foreground font-mono">{k.kundennummer}</span>
                                 </div>
                               )}
                               {k.z_hd && (
                                 <div>
-                                  <span className="font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide block mb-1">z.Hd. von</span>
-                                  <span className="text-slate-700 dark:text-slate-200">{k.z_hd}</span>
+                                  <span className="font-medium text-muted-foreground uppercase tracking-wide block mb-1">z.Hd. von</span>
+                                  <span className="text-foreground">{k.z_hd}</span>
                                 </div>
                               )}
                               {(k.ist_verein || k.ist_gemeinnuetzig || k.zugferd_aktiv) && (
                                 <div>
-                                  <span className="font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide block mb-1">Eigenschaften</span>
+                                  <span className="font-medium text-muted-foreground uppercase tracking-wide block mb-1">Eigenschaften</span>
                                   <div className="flex gap-1.5 flex-wrap">
                                     {k.ist_verein && <span className="px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300">Verein</span>}
                                     {k.ist_gemeinnuetzig && <span className="px-1.5 py-0.5 rounded-full bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300">Gemeinnützig</span>}
@@ -1302,8 +1299,8 @@ export function KundenPage() {
                               )}
                               {k.notizen && (
                                 <div className="col-span-2">
-                                  <span className="font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide block mb-1">Notizen</span>
-                                  <p className="text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 px-2 py-1.5 whitespace-pre-wrap">{k.notizen}</p>
+                                  <span className="font-medium text-muted-foreground uppercase tracking-wide block mb-1">Notizen</span>
+                                  <p className="text-muted-foreground bg-white dark:bg-card rounded border border-border px-2 py-1.5 whitespace-pre-wrap">{k.notizen}</p>
                                 </div>
                               )}
                             </div>
@@ -1321,32 +1318,21 @@ export function KundenPage() {
 
       </div>
 
-      {showForm && manuell && (
-        <div
-          className="w-1 shrink-0 bg-slate-200 dark:bg-slate-700 hover:bg-indigo-400 dark:hover:bg-indigo-500 cursor-col-resize transition-colors select-none"
-          onMouseDown={startSplitterDrag}
-        />
-      )}
-
       {/* ── Rechte Spalte (Rechnungen oder Formular) ─────────────────── */}
-      {!showForm && <DetailTrennlinie detail={detailBreite} />}
-      {!showForm && (
-        <div style={detailBreite.style} className={`${detailBreite.breiteKlasse} shrink-0`}>
-          {selected ? (
+      {!showForm && selected && (
+        <SeitenPanel breite={detailBreite} className="shrink-0">
+          <div className="min-h-0 flex-1 overflow-hidden">
             <KundeRechnungen key={selected.id} kunde={selected} initialTab={initialDetailTab} />
-          ) : (
-            <div className="flex items-center justify-center h-full text-slate-400 dark:text-slate-500 text-sm">
-              Kunden auswählen
-            </div>
-          )}
-        </div>
+          </div>
+        </SeitenPanel>
       )}
 
       {/* ── Formular-Panel ───────────────────────────────────────────── */}
       {showForm && (
-        <div className="flex-1 border-l border-slate-200 dark:border-slate-700 overflow-y-auto">
-          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between shrink-0">
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+        <SeitenPanel breite={formularBreite}>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="px-6 py-4 border-b border-border flex items-center justify-between shrink-0">
+            <h3 className="font-semibold text-foreground flex items-center gap-2">
               {editKunde ? 'Kunde bearbeiten' : 'Neuer Kunde'}
               {editKunde?.mahnung_gesperrt && (
                 <span
@@ -1388,15 +1374,15 @@ export function KundenPage() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2">
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Firmenname</label>
-                  <input type="text" {...register('firmenname')} className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 ${errors.firmenname ? 'border-red-400 dark:border-red-500' : 'border-slate-300 dark:border-slate-600'}`} />
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Firmenname</label>
+                  <input type="text" {...register('firmenname')} className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground ${errors.firmenname ? 'border-red-400 dark:border-red-500' : 'border-border'}`} />
                   {errors.firmenname && <p className="text-red-500 text-xs mt-0.5">{errors.firmenname.message}</p>}
                 </div>
                 <div className="col-span-2">
                   <div className="flex gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Anrede</label>
-                      <SelectFeld {...register('anrede')} className="w-40 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100">
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">Anrede</label>
+                      <SelectFeld {...register('anrede')} className="w-40 border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground">
                         <option value="">– keine Angabe –</option>
                         <option value="frau">Frau</option>
                         <option value="herr">Herr</option>
@@ -1404,29 +1390,29 @@ export function KundenPage() {
                       </SelectFeld>
                     </div>
                     <div className="flex-1">
-                      <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Eigene Anrede auf Dokumenten (optional)</label>
-                      <input type="text" {...register('anrede_individuell')} placeholder="z.B. Liebe {vorname}," className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">Eigene Anrede auf Dokumenten (optional)</label>
+                      <input type="text" {...register('anrede_individuell')} placeholder="z.B. Liebe {vorname}," className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                     </div>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Leer = Anrede-Satz aus Einstellungen → Unternehmen → Funktionen. Eine eigene Anrede ersetzt diesen nur für diesen Kunden; dieselben Platzhalter sind möglich.
                   </p>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Vorname</label>
-                  <input type="text" {...register('vorname')} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Vorname</label>
+                  <input type="text" {...register('vorname')} className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Nachname</label>
-                  <input type="text" {...register('nachname')} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Nachname</label>
+                  <input type="text" {...register('nachname')} className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Adresse</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Adresse</label>
                   <div className="grid grid-cols-3 gap-2">
-                    <input type="text" {...register('strasse')} placeholder="Straße" className={`col-span-2 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 ${errors.strasse ? 'border-red-400 dark:border-red-500' : 'border-slate-300 dark:border-slate-600'}`} />
-                    <input type="text" {...register('hausnummer')} placeholder="Nr." className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
-                    <input type="text" {...register('plz')} placeholder="PLZ" className={`border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 ${errors.plz ? 'border-red-400 dark:border-red-500' : 'border-slate-300 dark:border-slate-600'}`} />
-                    <input type="text" {...register('ort')} placeholder="Ort" className={`col-span-2 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 ${errors.ort ? 'border-red-400 dark:border-red-500' : 'border-slate-300 dark:border-slate-600'}`} />
+                    <input type="text" {...register('strasse')} placeholder="Straße" className={`col-span-2 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground ${errors.strasse ? 'border-red-400 dark:border-red-500' : 'border-border'}`} />
+                    <input type="text" {...register('hausnummer')} placeholder="Nr." className="border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
+                    <input type="text" {...register('plz')} placeholder="PLZ" className={`border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground ${errors.plz ? 'border-red-400 dark:border-red-500' : 'border-border'}`} />
+                    <input type="text" {...register('ort')} placeholder="Ort" className={`col-span-2 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground ${errors.ort ? 'border-red-400 dark:border-red-500' : 'border-border'}`} />
                     <div className="col-span-3">
                       <LandCombobox value={watchLand ?? ''} onChange={(code) => setValue('land', code)} />
                     </div>
@@ -1436,23 +1422,23 @@ export function KundenPage() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">E-Mail</label>
-                  <input type="email" {...register('email')} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">E-Mail</label>
+                  <input type="email" {...register('email')} className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                   {errors.email && <p className="text-red-500 text-xs mt-0.5">{errors.email.message}</p>}
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Telefon</label>
-                  <input type="text" {...register('telefon')} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Telefon</label>
+                  <input type="text" {...register('telefon')} className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Kundennummer</label>
-                  <input type="text" {...register('kundennummer')} placeholder="Wird automatisch vergeben" className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Kundennummer</label>
+                  <input type="text" {...register('kundennummer')} placeholder="Wird automatisch vergeben" className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">{ustIdnrLabel}</label>
-                  <input type="text" {...register('ust_idnr')} placeholder={ustIdnrPlaceholder} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">{ustIdnrLabel}</label>
+                  <input type="text" {...register('ust_idnr')} placeholder={ustIdnrPlaceholder} className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                   {istEuAusland && (
-                    <p className="text-slate-400 dark:text-slate-500 text-xs mt-0.5">Für ig. Lieferungen/Zusammenfassende Meldung erforderlich – keine Steuernummer.</p>
+                    <p className="text-muted-foreground text-xs mt-0.5">Für ig. Lieferungen/Zusammenfassende Meldung erforderlich – keine Steuernummer.</p>
                   )}
                   <UstIdnrPruefung
                     aktiv={istEuAusland}
@@ -1468,37 +1454,37 @@ export function KundenPage() {
                 </div>
                 {istDrittland && (
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">{steuernummerAuslandLabel}</label>
-                    <input type="text" {...register('steuernummer_ausland')} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">{steuernummerAuslandLabel}</label>
+                    <input type="text" {...register('steuernummer_ausland')} className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                   </div>
                 )}
                 <div className="col-span-2">
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">z.Hd. von</label>
-                  <input type="text" {...register('z_hd')} placeholder="z.B. Max Mustermann oder Buchhaltung" className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">z.Hd. von</label>
+                  <input type="text" {...register('z_hd')} placeholder="z.B. Max Mustermann oder Buchhaltung" className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Notizen</label>
-                  <textarea {...register('notizen')} rows={2} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Notizen</label>
+                  <textarea {...register('notizen')} rows={2} className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Skonto (kundenspezifisch)</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Skonto (kundenspezifisch)</label>
                   <div className="flex items-center gap-2">
-                    <input type="number" min={0} max={100} step={0.5} {...register('skonto_prozent', { setValueAs: v => v === '' || v == null ? null : parseFloat(v) })} placeholder="z. B. 2" className="w-20 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
-                    <span className="text-sm text-slate-500 dark:text-slate-400">%  bei Zahlung innerhalb von</span>
-                    <input type="number" min={1} max={365} {...register('skonto_tage', { setValueAs: v => v === '' || v == null ? null : parseInt(v) })} placeholder="z. B. 10" className="w-20 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
-                    <span className="text-sm text-slate-500 dark:text-slate-400">Tagen  (leer = Standard aus Unternehmen)</span>
+                    <input type="number" min={0} max={100} step={0.5} {...register('skonto_prozent', { setValueAs: v => v === '' || v == null ? null : parseFloat(v) })} placeholder="z. B. 2" className="w-20 border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
+                    <span className="text-sm text-muted-foreground">%  bei Zahlung innerhalb von</span>
+                    <input type="number" min={1} max={365} {...register('skonto_tage', { setValueAs: v => v === '' || v == null ? null : parseInt(v) })} placeholder="z. B. 10" className="w-20 border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
+                    <span className="text-sm text-muted-foreground">Tagen  (leer = Standard aus Unternehmen)</span>
                   </div>
                 </div>
                 <div className="col-span-2 flex gap-4">
-                  <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
                     <input type="checkbox" {...register('ist_verein')} className="rounded" /> Verein
                   </label>
-                  <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
                     <input type="checkbox" {...register('ist_gemeinnuetzig')} className="rounded" /> Gemeinnützig
                   </label>
                 </div>
                 <div className="col-span-2">
-                  <label className={`flex items-start gap-2 text-sm cursor-pointer ${zugferdAutoAktiv ? 'text-slate-400 dark:text-slate-500' : 'text-slate-600 dark:text-slate-300'}`}>
+                  <label className={`flex items-start gap-2 text-sm cursor-pointer ${zugferdAutoAktiv ? 'text-muted-foreground' : 'text-muted-foreground'}`}>
                     <input
                       type="checkbox"
                       className="rounded mt-0.5"
@@ -1511,29 +1497,29 @@ export function KundenPage() {
                       ZUGFeRD / E-Rechnung
                       {zugferdAutoAktiv
                         ? <span className="ml-1 text-xs text-blue-500 dark:text-blue-400">(automatisch aktiv – {watchOeffentlich ? 'öffentlicher Auftraggeber' : 'Firma + USt-IdNr./Steuernummer vorhanden'})</span>
-                        : <span className="ml-1 text-xs text-slate-400 dark:text-slate-500">PDF enthält maschinenlesbares XML für B2B-Empfänger</span>
+                        : <span className="ml-1 text-xs text-muted-foreground">PDF enthält maschinenlesbares XML für B2B-Empfänger</span>
                       }
                     </span>
                   </label>
                 </div>
                 {zeigOeffentlich && (
                   <div className="col-span-2 space-y-2">
-                    <label className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <label className="flex items-start gap-2 text-sm text-muted-foreground cursor-pointer">
                       <input type="checkbox" {...register('oeffentlicher_auftraggeber')} className="rounded mt-0.5" />
                       <span>
                         Öffentlicher Auftraggeber
-                        <span className="ml-1 text-xs text-slate-400 dark:text-slate-500">Behörde, Kommune o. Ä. – Rechnung als XRechnung (XML) mit Leitweg-ID</span>
+                        <span className="ml-1 text-xs text-muted-foreground">Behörde, Kommune o. Ä. – Rechnung als XRechnung (XML) mit Leitweg-ID</span>
                       </span>
                     </label>
                     {watchOeffentlich && (
                       <div className="ml-6">
-                        <label htmlFor="kunde-leitweg-id" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Leitweg-ID *</label>
+                        <label htmlFor="kunde-leitweg-id" className="block text-xs font-medium text-muted-foreground mb-1">Leitweg-ID *</label>
                         <input id="kunde-leitweg-id" {...register('leitweg_id')} placeholder="z. B. 991-33333TEST-33"
                           aria-invalid={!!errors.leitweg_id}
-                          className="w-64 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
+                          className="w-64 border border-border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
                         {errors.leitweg_id
                           ? <p className="text-red-500 text-xs mt-1">{errors.leitweg_id.message}</p>
-                          : <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Teilt dir der Auftraggeber mit (meist in der Bestellung). E-Mail-Adresse ist ebenfalls Pflicht.</p>}
+                          : <p className="text-xs text-muted-foreground mt-1">Teilt dir der Auftraggeber mit (meist in der Bestellung). E-Mail-Adresse ist ebenfalls Pflicht.</p>}
                       </div>
                     )}
                   </div>
@@ -1544,7 +1530,7 @@ export function KundenPage() {
 
               {/* Lieferadressen – nur bei bestehendem Kunden */}
               {editKunde?.id && (
-                <div className="border-t border-slate-200 dark:border-slate-700 pt-3">
+                <div className="border-t border-border pt-3">
                   <KundeLieferadressen kundeId={editKunde.id} />
                 </div>
               )}
@@ -1558,8 +1544,8 @@ export function KundenPage() {
               </div>
 
               {editKunde?.id && !anonymisierungResult && (
-                <div className="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-2">
-                  <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Datenschutz (DSGVO)</p>
+                <div className="border-t border-border pt-3 space-y-2">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Datenschutz (DSGVO)</p>
                   {!showDsgvoBestaetigung ? (
                     <div className="flex flex-wrap gap-2">
                       <Button type="button" variant="outline" size="sm" onClick={() => dsgvoExportKundePdf(editKunde.id!,
@@ -1607,7 +1593,7 @@ export function KundenPage() {
               )}
 
               {anonymisierungResult && (
-                <div className="border-t border-slate-200 dark:border-slate-700 pt-3">
+                <div className="border-t border-border pt-3">
                   <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg p-3 space-y-1">
                     <p className="text-sm font-medium text-green-800 dark:text-green-300">Anonymisierung abgeschlossen</p>
                     <p className="text-xs text-green-700 dark:text-green-400">
@@ -1628,6 +1614,7 @@ export function KundenPage() {
             </form>
           </div>
         </div>
+        </SeitenPanel>
       )}
       {importOffen && <ImportDialog typ="kunden" onClose={() => setImportOffen(false)} />}
     </div>

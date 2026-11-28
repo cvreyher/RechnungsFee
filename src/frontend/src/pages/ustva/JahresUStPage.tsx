@@ -9,6 +9,12 @@ import { ExportButtons } from '../../components/ExportButtons'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
 import { SelectFeld } from '@/components/SelectFeld'
 import { Button } from '@/components/button/components/button'
+import type { ReactNode } from 'react'
+import { Alert02Icon, Calculator01Icon, Coins01Icon, InformationCircleIcon, Invoice03Icon, PercentSquareIcon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
+import { cn } from 'cn'
+import { TitleCard } from '@/components/card/components/title-card'
+import { MetricPanel, MetricPanelGrid, MetricPanelItem, MetricPanelLabel, MetricPanelValue } from '@/components/metric-panel/components/metric-panel'
 
 const KZ_META: [string, string, string, boolean][] = [
   ['A. Steuerpflichtige Ausgangsumsätze', '81', 'Umsätze 19 % – Bemessungsgrundlage', false],
@@ -48,29 +54,43 @@ function KZZeile({ kz, label, wert, istSteuer = false, bold = false }:
   const n = parseFloat(wert)
   const negativ = n < 0
   return (
-    <div className={`flex items-center gap-3 py-2 ${bold ? 'border-t border-slate-200 dark:border-slate-600 mt-1 pt-3' : ''}`}>
-      <span className={`shrink-0 inline-flex items-center justify-center w-9 h-6 rounded text-xs font-bold text-white ${bold ? 'bg-slate-700 dark:bg-slate-500' : 'bg-blue-600 dark:bg-blue-700'}`}>
+    <div className={cn('flex items-center gap-3 px-4 py-2.5', bold && 'bg-muted/40')}>
+      <span className={cn(
+        'inline-flex h-6 w-9 shrink-0 items-center justify-center rounded-md font-mono text-xs font-medium tabular-nums',
+        bold ? 'bg-foreground text-background' : 'border border-border bg-muted text-foreground',
+      )}>
         {kz}
       </span>
-      <span className={`flex-1 text-sm ${istSteuer ? 'text-slate-500 dark:text-slate-400 text-xs' : bold ? 'font-semibold text-slate-800 dark:text-slate-100' : 'text-slate-700 dark:text-slate-200'}`}>
+      <span className={cn('flex-1 text-sm', istSteuer ? 'text-xs text-muted-foreground' : bold ? 'font-medium text-foreground' : 'text-foreground')}>
         {label}
       </span>
-      <span className={`tabular-nums text-sm font-medium ${negativ ? 'text-green-600 dark:text-green-400' : bold ? 'text-slate-800 dark:text-slate-100' : 'text-slate-700 dark:text-slate-200'}`}>
-        {n === 0 ? <span className="text-slate-300 dark:text-slate-600">—</span> : euroFmt(wert)}
+      <span className={cn('text-sm font-medium tabular-nums', negativ ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground', bold && 'text-base')}>
+        {n === 0 ? <span className="text-muted-foreground/50">—</span> : euroFmt(wert)}
       </span>
     </div>
   )
 }
 
-function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {
+function Abschnitt({ titel, icon, children }: { titel: string; icon?: IconSvgElement; children: ReactNode }) {
   return (
-    <div className="mb-4">
-      <div className="bg-slate-100 dark:bg-slate-700 px-3 py-1.5 rounded-t text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
-        {titel}
-      </div>
-      <div className="bg-white dark:bg-slate-800 rounded-b border border-t-0 border-slate-200 dark:border-slate-700 px-4 divide-y divide-slate-100 dark:divide-slate-700">
-        {children}
-      </div>
+    <TitleCard heading={titel} headingAs="h2" icon={icon ? <HugeiconsIcon icon={icon} /> : undefined} contentClassName="p-0">
+      <div className="divide-y divide-border/60">{children}</div>
+    </TitleCard>
+  )
+}
+
+const HINWEIS = {
+  info: 'border-blue-500/30 bg-blue-500/5 text-blue-700 dark:text-blue-300',
+  warnung: 'border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+  fehler: 'border-red-500/30 bg-red-500/5 text-red-700 dark:text-red-300',
+  neutral: 'border-border bg-muted/40 text-muted-foreground',
+} as const
+
+function Hinweis({ ton, children }: { ton: keyof typeof HINWEIS; children: ReactNode }) {
+  return (
+    <div className={cn('flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm', HINWEIS[ton])}>
+      <HugeiconsIcon icon={ton === 'info' || ton === 'neutral' ? InformationCircleIcon : Alert02Icon} size={16} className="mt-0.5 shrink-0" />
+      <div>{children}</div>
     </div>
   )
 }
@@ -123,131 +143,142 @@ export function JahresUStPage() {
     return result
   })() : []
 
-  return (
-    <div className={`px-6 pt-8 pb-6 max-w-4xl ${mxAuto} space-y-0`}>
-      <h1 className="text-5xl font-normal tracking-tight text-foreground">Jahresumsatzsteuererklärung</h1>
-      <p className="mt-1 mb-8 text-sm text-muted-foreground">
-        Anzeigehilfe für die USt 2A – berechnet aus allen Journalbuchungen des Wirtschaftsjahres (Ist-Versteuerung).
-        Übertrage die Kennziffern in{' '}
-        <Button variant="link" type="button" onClick={() => openUrl('https://www.elster.de')}
-          className="h-auto p-0 align-baseline">ELSTER</Button>{' '}
-        oder gib sie an deinen Steuerberater.
-      </p>
+  const zahllast = data ? parseFloat(data.zahllast) : 0
+  const restschuld = data ? parseFloat(data.restschuld) : 0
 
-      {/* Jahresauswahl + PDF */}
-      <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Wirtschaftsjahr</label>
-            <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))}
-              className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-              {jahre.map(j => <option key={j} value={j}>{j}</option>)}
-            </SelectFeld>
-          </div>
-          {isLoading && <span className="text-sm text-slate-400 dark:text-slate-500">Berechne…</span>}
-          {data && (
-            <div className="flex items-center gap-2 ml-auto">
-              <ExportButtons formats={['pdf']} onExport={handlePdf} />
-              {pdfOk && <span className="text-xs text-emerald-600 dark:text-emerald-400">✓ geöffnet</span>}
-              {pdfFehler && <span className="text-xs text-red-600 dark:text-red-400">{pdfFehler}</span>}
-            </div>
-          )}
+  return (
+    <div className={`w-full max-w-5xl px-6 pt-8 pb-6 ${mxAuto}`}>
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 max-w-2xl">
+          <h1 className="text-5xl font-normal tracking-tight text-foreground">Jahresumsatzsteuererklärung</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Anzeigehilfe für die USt 2A – berechnet aus allen Journalbuchungen des Wirtschaftsjahres (Ist-Versteuerung).
+            Übertrage die Kennziffern in{' '}
+            <Button variant="link" type="button" onClick={() => openUrl('https://www.elster.de')}
+              className="h-auto p-0 align-baseline">ELSTER</Button>{' '}
+            oder gib sie an deinen Steuerberater.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))} aria-label="Wirtschaftsjahr" className="w-28">
+            {jahre.map(j => <option key={j} value={j}>{j}</option>)}
+          </SelectFeld>
+          {data && <ExportButtons formats={['pdf']} onExport={handlePdf} />}
         </div>
       </div>
 
-      {error && (
-        <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-xl p-4 mb-6 text-sm text-red-700 dark:text-red-300">
-          {(error as Error).message}
-        </div>
-      )}
+      <div className="space-y-6">
+        {isLoading && <p className="text-sm text-muted-foreground">Berechne…</p>}
+        {pdfOk && <Hinweis ton="info">PDF wurde geöffnet.</Hinweis>}
+        {pdfFehler && <Hinweis ton="fehler">{pdfFehler}</Hinweis>}
+        {error && <Hinweis ton="fehler">{(error as Error).message}</Hinweis>}
 
-      {data && (
-        <>
-          {/* Kleinunternehmer §19 */}
-          {data.ist_kleinunternehmer && (
-            <div className="space-y-3 mb-6">
-              <Abschnitt titel="Kleinunternehmer §19 UStG – Zeile 23">
-                <KZZeile kz="48"
-                  label="Umsätze, für die als KU keine USt geschuldet wird (§19 Abs. 1 UStG)"
-                  wert={data.kz_48} bold />
-              </Abschnitt>
-              <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-xl px-4 py-3 text-sm text-blue-800 dark:text-blue-200">
-                Als Kleinunternehmer §19 UStG schuldest du keine Umsatzsteuer.
-                Trage den Gesamtumsatz ({euroFmt(data.kz_48)}) in ELSTER ein (USt 2A, Zeile 23 / KZ 48) –
-                das Finanzamt prüft damit, ob du die §19-Grenze eingehalten hast.
+        {data && data.ist_kleinunternehmer && (
+          <>
+            <Abschnitt titel="Kleinunternehmer § 19 UStG – Zeile 23" icon={Invoice03Icon}>
+              <KZZeile kz="48"
+                label="Umsätze, für die als KU keine USt geschuldet wird (§19 Abs. 1 UStG)"
+                wert={data.kz_48} bold />
+            </Abschnitt>
+            <Hinweis ton="info">
+              Als Kleinunternehmer § 19 UStG schuldest du keine Umsatzsteuer.
+              Trage den Gesamtumsatz ({euroFmt(data.kz_48)}) in ELSTER ein (USt 2A, Zeile 23 / KZ 48) –
+              das Finanzamt prüft damit, ob du die § 19-Grenze eingehalten hast.
+            </Hinweis>
+            {/* Issue #459: Steuer als Leistungsempfänger schuldet auch der Kleinunternehmer */}
+            {KU_SONDERFALL_KZ.some(([nr]) => parseFloat(kzWert(nr)) !== 0) && (
+              <>
+                <Abschnitt titel="Steuer als Leistungsempfänger (§13b UStG / ig. Erwerb)" icon={PercentSquareIcon}>
+                  {KU_SONDERFALL_KZ.filter(([nr]) => parseFloat(kzWert(nr)) !== 0)
+                    .map(([nr, label, istSteuer]) => (
+                      <KZZeile key={nr} kz={nr} label={label} wert={kzWert(nr)} istSteuer={istSteuer} />
+                    ))}
+                </Abschnitt>
+                <Hinweis ton="warnung">
+                  Diese Umsatzsteuer schuldest du auch als Kleinunternehmer – ohne Vorsteuerabzug.
+                  Zu zahlen sind {euroFmt(data.zahllast)}.
+                </Hinweis>
+              </>
+            )}
+          </>
+        )}
+
+        {data && !data.ist_kleinunternehmer && (
+          <>
+            {/* Ergebnis auf einen Blick */}
+            <MetricPanel>
+              <div className="border-table-card-border bg-table-card shadow-table-card mt-0.5 overflow-hidden rounded-[14px] border">
+                <MetricPanelGrid columns={3}>
+                  <MetricPanelItem>
+                    <MetricPanelLabel>{zahllast < 0 ? 'Überschuss (Erstattung)' : 'Jahresumsatzsteuer'}</MetricPanelLabel>
+                    <MetricPanelValue className={zahllast < 0 ? 'text-emerald-600 dark:text-emerald-400' : undefined}>{euroFmt(data.zahllast)}</MetricPanelValue>
+                  </MetricPanelItem>
+                  <MetricPanelItem>
+                    <MetricPanelLabel>Vorauszahlungen (KZ 76)</MetricPanelLabel>
+                    <MetricPanelValue muted={data.gespeicherte_perioden === 0}>
+                      {data.gespeicherte_perioden > 0 ? euroFmt(data.summe_vorauszahlungen) : '—'}
+                    </MetricPanelValue>
+                  </MetricPanelItem>
+                  <MetricPanelItem>
+                    <MetricPanelLabel>{restschuld < 0 ? 'Verbleibender Überschuss' : 'Verbleibende Zahllast'}</MetricPanelLabel>
+                    <MetricPanelValue
+                      muted={data.gespeicherte_perioden === 0}
+                      className={data.gespeicherte_perioden > 0 && restschuld < 0 ? 'text-emerald-600 dark:text-emerald-400' : undefined}
+                    >
+                      {data.gespeicherte_perioden > 0 ? euroFmt(data.restschuld) : '—'}
+                    </MetricPanelValue>
+                  </MetricPanelItem>
+                </MetricPanelGrid>
               </div>
-              {/* Issue #459: Steuer als Leistungsempfänger schuldet auch der Kleinunternehmer */}
-              {KU_SONDERFALL_KZ.some(([nr]) => parseFloat(kzWert(nr)) !== 0) && (
-                <>
-                  <Abschnitt titel="Steuer als Leistungsempfänger (§13b UStG / ig. Erwerb)">
-                    {KU_SONDERFALL_KZ.filter(([nr]) => parseFloat(kzWert(nr)) !== 0)
-                      .map(([nr, label, istSteuer]) => (
-                        <KZZeile key={nr} kz={nr} label={label}
-                          wert={kzWert(nr)} istSteuer={istSteuer} />
-                      ))}
-                  </Abschnitt>
-                  <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-xl px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-                    Diese Umsatzsteuer schuldest du auch als Kleinunternehmer – ohne Vorsteuerabzug.
-                    Zu zahlen sind {euroFmt(data.zahllast)}.
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+            </MetricPanel>
 
-          {/* Reguläre Steuerpflichtige */}
-          {!data.ist_kleinunternehmer && (
-            <>
-              {gruppen.length === 0 ? (
-                <p className="text-sm text-slate-400 dark:text-slate-500 mb-6">Keine Buchungen im Wirtschaftsjahr {jahr}.</p>
-              ) : gruppen.map(({ abschnitt, zeilen }) => (
-                <Abschnitt key={abschnitt} titel={abschnitt}>
-                  {zeilen.map(([, nr, bezeichnung, istSteuer]) => (
-                    <KZZeile key={nr} kz={nr} label={bezeichnung}
-                      wert={kzWert(nr)} istSteuer={istSteuer} />
-                  ))}
-                </Abschnitt>
-              ))}
-
-              {/* Jahressteuer */}
-              <Abschnitt titel="H. Jahressteuer">
-                <KZZeile kz="—"
-                  label={parseFloat(data.zahllast) < 0 ? 'Verbleibender Überschuss (Erstattung)' : 'Jahresumsatzsteuer'}
-                  wert={data.zahllast} bold />
+            {gruppen.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+                Keine Buchungen im Wirtschaftsjahr {jahr}.
+              </div>
+            ) : gruppen.map(({ abschnitt, zeilen }) => (
+              <Abschnitt key={abschnitt} titel={abschnitt}>
+                {zeilen.map(([, nr, bezeichnung, istSteuer]) => (
+                  <KZZeile key={nr} kz={nr} label={bezeichnung} wert={kzWert(nr)} istSteuer={istSteuer} />
+                ))}
               </Abschnitt>
+            ))}
 
-              {/* Vorauszahlungsanrechnung */}
-              {data.gespeicherte_perioden > 0 ? (
-                <Abschnitt titel={`Vorauszahlungsanrechnung (${data.gespeicherte_perioden} Voranmeldungen gespeichert)`}>
-                  <KZZeile kz="76" label="Summe geleistete Vorauszahlungen (aus gespeicherten Voranmeldungen)"
-                    wert={data.summe_vorauszahlungen} />
-                  <KZZeile kz="—"
-                    label={parseFloat(data.restschuld) < 0 ? 'Verbleibender Überschuss (Erstattung)' : 'Verbleibende Zahllast'}
-                    wert={data.restschuld} bold />
-                </Abschnitt>
-              ) : (
-                <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-xs text-slate-500 dark:text-slate-400 mb-4">
-                  Keine Voranmeldungen für {jahr} gespeichert – trage geleistete Vorauszahlungen manuell in ELSTER ein (KZ 76).
-                </div>
-              )}
+            <Abschnitt titel="H. Jahressteuer" icon={Calculator01Icon}>
+              <KZZeile kz="—"
+                label={zahllast < 0 ? 'Verbleibender Überschuss (Erstattung)' : 'Jahresumsatzsteuer'}
+                wert={data.zahllast} bold />
+            </Abschnitt>
 
-              {/* Anlage UR */}
-              {data.hat_ig_transaktionen && (
-                <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3 text-sm text-red-800 dark:text-red-200 mb-4">
-                  <span className="font-semibold">Anlage UR erforderlich:</span> Im Journal existieren
-                  innergemeinschaftliche Umsätze (KZ 41/89/93) oder §13b-Leistungen (KZ 46/84).
-                  Die Anlage UR ist separat in ELSTER auszufüllen (Aufschlüsselung nach EU-Ländern).
-                </div>
-              )}
+            {data.gespeicherte_perioden > 0 ? (
+              <Abschnitt titel={`Vorauszahlungsanrechnung (${data.gespeicherte_perioden} Voranmeldungen gespeichert)`} icon={Coins01Icon}>
+                <KZZeile kz="76" label="Summe geleistete Vorauszahlungen (aus gespeicherten Voranmeldungen)"
+                  wert={data.summe_vorauszahlungen} />
+                <KZZeile kz="—"
+                  label={restschuld < 0 ? 'Verbleibender Überschuss (Erstattung)' : 'Verbleibende Zahllast'}
+                  wert={data.restschuld} bold />
+              </Abschnitt>
+            ) : (
+              <Hinweis ton="neutral">
+                Keine Voranmeldungen für {jahr} gespeichert – trage geleistete Vorauszahlungen manuell in ELSTER ein (KZ 76).
+              </Hinweis>
+            )}
 
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
-                Grundlage: Journalbuchungen {data.von} bis {data.bis} (Ist-Versteuerung / Zuflussprinzip).
-                Nicht abgedeckt: KZ 62 (Einfuhrumsatzsteuer), KZ 50 (unterjähriger §19-Wechsel), Reiseleistungen §25.
-              </p>
-            </>
-          )}
-        </>
-      )}
+            {data.hat_ig_transaktionen && (
+              <Hinweis ton="fehler">
+                <span className="font-medium">Anlage UR erforderlich:</span> Im Journal existieren
+                innergemeinschaftliche Umsätze (KZ 41/89/93) oder §13b-Leistungen (KZ 46/84).
+                Die Anlage UR ist separat in ELSTER auszufüllen (Aufschlüsselung nach EU-Ländern).
+              </Hinweis>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              Grundlage: Journalbuchungen {data.von} bis {data.bis} (Ist-Versteuerung / Zuflussprinzip).
+              Nicht abgedeckt: KZ 62 (Einfuhrumsatzsteuer), KZ 50 (unterjähriger §19-Wechsel), Reiseleistungen §25.
+            </p>
+          </>
+        )}
+      </div>
     </div>
   )
 }

@@ -18,7 +18,7 @@ export function GespeichertesPasswort({ gesetzt, neuEingegeben, entfernen, onEnt
   if (!gesetzt) return null
   const linkCls = 'h-auto p-0 text-xs'
   return (
-    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+    <p className="mt-1 text-xs text-muted-foreground">
       {neuEingegeben ? (
         'Das neue Passwort ersetzt beim Speichern das hinterlegte.'
       ) : entfernen ? (

@@ -4,6 +4,11 @@ import { useNavigate } from 'react-router-dom'
 import { getKontokorrentUebersicht, type PartnerSaldo } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { SegmentTabs } from '@/components/SegmentTabs'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { cn } from 'cn'
+import { TitleCard } from '@/components/card/components/title-card'
+import { Badge } from '@/components/status-badge/components/ui/badge'
+import { DataTable, type TableColumn } from '@/components/table/components/data-table'
 import { Coins01Icon, DeliveryTruck01Icon, LeftToRightListBulletIcon, UserGroupIcon, UserIcon, Wallet01Icon } from '@hugeicons/core-free-icons'
 
 function formatEuro(val: number): string {
@@ -37,8 +42,58 @@ export function KontokorrentUebersichtPage() {
     navigate(`${pfad}?open=${p.partner_id}&tab=kontokorrent`)
   }
 
+  const spalten: TableColumn<PartnerSaldo>[] = [
+    {
+      key: 'name',
+      header: 'Partner',
+      sortable: true,
+      verticalAlign: 'middle',
+      sortValue: (p) => p.name.toLowerCase(),
+      cell: (p) => <span className="font-medium text-foreground">{p.name}</span>,
+    },
+    {
+      key: 'partner_typ',
+      header: 'Typ',
+      width: '9rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      cell: (p) => (
+        <Badge shape="rounded" variant={p.partner_typ === 'kunde' ? 'info' : 'merged'}>
+          <HugeiconsIcon icon={p.partner_typ === 'kunde' ? UserIcon : DeliveryTruck01Icon} strokeWidth={1.75} />
+          {p.partner_typ === 'kunde' ? 'Kunde' : 'Lieferant'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '8.5rem',
+      verticalAlign: 'middle',
+      collapsePriority: 1,
+      cell: (p) => (
+        <Badge shape="rounded" variant={p.status === 'guthaben' ? 'success' : 'warning'}>
+          {p.status === 'guthaben' ? 'Guthaben' : 'Offen'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'saldo',
+      header: 'Saldo',
+      width: '9rem',
+      align: 'right',
+      sortable: true,
+      verticalAlign: 'middle',
+      sortValue: (p) => p.saldo,
+      cell: (p) => (
+        <span className={cn('font-medium tabular-nums', p.status === 'guthaben' ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground')}>
+          {formatEuro(p.saldo)}
+        </span>
+      ),
+    },
+  ]
+
   return (
-    <div className={`max-w-3xl ${mxAuto} px-6 py-8`}>
+    <div className={`w-full max-w-5xl px-6 pt-8 pb-6 ${mxAuto}`}>
       <h1 className="text-5xl font-normal tracking-tight text-foreground">
         Kontokorrent-Übersicht
       </h1>
@@ -46,18 +101,16 @@ export function KontokorrentUebersichtPage() {
         Alle Kunden und Lieferanten mit offenem Saldo auf einen Blick, statt jeden Partner einzeln zu öffnen.
       </p>
 
-      <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="karte bg-card text-card-foreground border border-border rounded-xl p-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide">Offene Salden gesamt</p>
-          <p className="text-xl font-bold text-slate-800 dark:text-slate-100 mt-1">{formatEuro(summeOffen)}</p>
-        </div>
-        <div className="karte bg-card text-card-foreground border border-border rounded-xl p-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide">Guthaben gesamt</p>
-          <p className="text-xl font-bold text-green-600 dark:text-green-400 mt-1">{formatEuro(summeGuthaben)}</p>
-        </div>
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <TitleCard heading="Offene Salden gesamt" headingAs="h2" contentClassName="px-4 py-3">
+          <p className="text-2xl leading-none font-semibold tracking-tight tabular-nums text-foreground">{formatEuro(summeOffen)}</p>
+        </TitleCard>
+        <TitleCard heading="Guthaben gesamt" headingAs="h2" contentClassName="px-4 py-3">
+          <p className="text-2xl leading-none font-semibold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">{formatEuro(summeGuthaben)}</p>
+        </TitleCard>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 mb-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <SegmentTabs<Filter>
           value={filter}
           onChange={setFilter}
@@ -80,44 +133,18 @@ export function KontokorrentUebersichtPage() {
         />
       </div>
 
-      <div className="karte bg-card text-card-foreground border border-border rounded-xl overflow-hidden">
-        {isLoading && <p className="p-4 text-sm text-slate-400">Lade…</p>}
-        {!isLoading && gefiltert.length === 0 && (
-          <p className="p-4 text-sm text-slate-400 italic">Keine Partner mit offenem Saldo.</p>
-        )}
-        {gefiltert.length > 0 && (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wide">
-                <th className="text-left px-4 py-2">Partner</th>
-                <th className="text-left px-4 py-2">Typ</th>
-                <th className="text-right px-4 py-2">Saldo</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-              {gefiltert.map(p => (
-                <tr
-                  key={`${p.partner_typ}-${p.partner_id}`}
-                  onClick={() => oeffnen(p)}
-                  className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50"
-                >
-                  <td className="px-4 py-2.5 text-slate-800 dark:text-slate-100">{p.name}</td>
-                  <td className="px-4 py-2.5">
-                    <span className="text-[10px] px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-400">
-                      {p.partner_typ === 'kunde' ? 'Kunde' : 'Lieferant'}
-                    </span>
-                  </td>
-                  <td className={`px-4 py-2.5 text-right font-mono font-semibold ${
-                    p.status === 'guthaben' ? 'text-green-600 dark:text-green-400' : 'text-slate-700 dark:text-slate-200'
-                  }`}>
-                    {formatEuro(p.saldo)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <DataTable<PartnerSaldo>
+        data={gefiltert}
+        columns={spalten}
+        getRowId={(p) => `${p.partner_typ}-${p.partner_id}`}
+        rowSizing="content"
+        autoHeight
+        height={240}
+        loading={isLoading}
+        defaultSort={{ key: 'saldo', direction: 'desc' }}
+        onRowClick={oeffnen}
+        emptyState={<p className="p-8 text-center text-sm text-muted-foreground">Keine Partner mit offenem Saldo.</p>}
+      />
     </div>
   )
 }

@@ -47,8 +47,8 @@ const EMPTY: FormValues = {
   zugferd_aktiv: false, skonto_prozent: null, skonto_tage: null,
 }
 
-const inp = 'w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100'
-const inpErr = 'w-full border border-red-400 dark:border-red-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100'
+const inp = 'w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground'
+const inpErr = 'w-full border border-red-400 dark:border-red-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground'
 
 interface Props {
   onSave: (neuKunde: Kunde) => void
@@ -106,22 +106,22 @@ export function KundeErstellenModal({ onSave, onClose }: Props) {
         <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation() }} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Firmenname</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Firmenname</label>
               <input autoFocus type="text" {...register('firmenname')} className={errors.firmenname ? inpErr : inp} />
               {errors.firmenname && <p className="text-red-500 text-xs mt-0.5">{errors.firmenname.message}</p>}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Vorname</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Vorname</label>
               <input type="text" {...register('vorname')} className={inp} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Nachname</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Nachname</label>
               <input type="text" {...register('nachname')} className={inp} />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Adresse</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Adresse</label>
               <div className="grid grid-cols-3 gap-2">
                 <input type="text" {...register('strasse')} placeholder="Straße" className={`col-span-2 ${errors.strasse ? inpErr : inp}`} />
                 <input type="text" {...register('hausnummer')} placeholder="Nr." className={inp} />
@@ -137,64 +137,64 @@ export function KundeErstellenModal({ onSave, onClose }: Props) {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">E-Mail</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">E-Mail</label>
               <input type="email" {...register('email')} className={inp} />
               {errors.email && <p className="text-red-500 text-xs mt-0.5">{errors.email.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Telefon</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Telefon</label>
               <input type="text" {...register('telefon')} className={inp} />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Kundennummer</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Kundennummer</label>
               <input type="text" {...register('kundennummer')} placeholder="Wird automatisch vergeben" className={inp} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">{ustIdnrLabel}</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">{ustIdnrLabel}</label>
               <input type="text" {...register('ust_idnr')} placeholder={ustIdnrPlaceholder} className={inp} />
               {istEuAusland && (
-                <p className="text-slate-400 dark:text-slate-500 text-xs mt-0.5">Für ig. Lieferungen/Zusammenfassende Meldung erforderlich – keine Steuernummer.</p>
+                <p className="text-muted-foreground text-xs mt-0.5">Für ig. Lieferungen/Zusammenfassende Meldung erforderlich – keine Steuernummer.</p>
               )}
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">z.Hd. von</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">z.Hd. von</label>
               <input type="text" {...register('z_hd')} placeholder="z.B. Max Mustermann oder Buchhaltung" className={inp} />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Skonto (kundenspezifisch)</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Skonto (kundenspezifisch)</label>
               <div className="flex items-center gap-2">
                 <input type="number" min={0} max={100} step={0.5}
                   {...register('skonto_prozent', { setValueAs: v => v === '' || v == null ? null : parseFloat(v) })}
                   placeholder="z. B. 2"
-                  className="w-20 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
-                <span className="text-xs text-slate-500 dark:text-slate-400">% innerhalb von</span>
+                  className="w-20 border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
+                <span className="text-xs text-muted-foreground">% innerhalb von</span>
                 <input type="number" min={1} max={365}
                   {...register('skonto_tage', { setValueAs: v => v === '' || v == null ? null : parseInt(v) })}
                   placeholder="z. B. 10"
-                  className="w-20 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100" />
-                <span className="text-xs text-slate-500 dark:text-slate-400">Tagen</span>
+                  className="w-20 border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground" />
+                <span className="text-xs text-muted-foreground">Tagen</span>
               </div>
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Notizen</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Notizen</label>
               <textarea {...register('notizen')} rows={2} className={inp} />
             </div>
 
             <div className="col-span-2 flex gap-4">
-              <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
                 <input type="checkbox" {...register('ist_verein')} className="rounded" /> Verein
               </label>
-              <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
                 <input type="checkbox" {...register('ist_gemeinnuetzig')} className="rounded" /> Gemeinnützig
               </label>
             </div>
 
             <div className="col-span-2">
-              <label className={`flex items-start gap-2 text-sm cursor-pointer ${zugferdAutoAktiv ? 'text-slate-400 dark:text-slate-500' : 'text-slate-600 dark:text-slate-300'}`}>
+              <label className={`flex items-start gap-2 text-sm cursor-pointer ${zugferdAutoAktiv ? 'text-muted-foreground' : 'text-muted-foreground'}`}>
                 <input
                   type="checkbox"
                   className="rounded mt-0.5"
@@ -207,7 +207,7 @@ export function KundeErstellenModal({ onSave, onClose }: Props) {
                   ZUGFeRD / E-Rechnung
                   {zugferdAutoAktiv
                     ? <span className="ml-1 text-xs text-blue-500 dark:text-blue-400">(automatisch aktiv)</span>
-                    : <span className="ml-1 text-xs text-slate-400 dark:text-slate-500">PDF enthält maschinenlesbares XML</span>}
+                    : <span className="ml-1 text-xs text-muted-foreground">PDF enthält maschinenlesbares XML</span>}
                 </span>
               </label>
               {zugferdOhneUstId && (

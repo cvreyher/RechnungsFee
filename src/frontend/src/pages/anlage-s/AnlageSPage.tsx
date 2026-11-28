@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { berechneAnlageS, getAnlageSPdfUrl, getUnternehmen, openUrl, type AnlageSErgebnis } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
@@ -6,61 +7,61 @@ import { ExportButtons } from '../../components/ExportButtons'
 import { formatWirtschaftsjahrLabel } from '../../utils/wirtschaftsjahr'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
 import { SelectFeld } from '@/components/SelectFeld'
+import { Button } from '@/components/button/components/button'
+import { Alert02Icon, Calculator01Icon, Car01Icon, Coins01Icon, HandHelpingIcon, InformationCircleIcon, UserIcon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
+import { cn } from 'cn'
+import { TitleCard } from '@/components/card/components/title-card'
+import { MetricPanel, MetricPanelGrid, MetricPanelItem, MetricPanelLabel, MetricPanelValue } from '@/components/metric-panel/components/metric-panel'
 
 function euroFmt(v: string | number): string {
   const n = typeof v === 'string' ? parseFloat(v) : v
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Math.abs(n))
 }
 
-function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {
+function Abschnitt({ titel, icon, children }: { titel: string; icon?: IconSvgElement; children: ReactNode }) {
   return (
-    <div className="mb-4">
-      <div className="bg-slate-100 dark:bg-slate-700 px-3 py-1.5 rounded-t text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
-        {titel}
-      </div>
-      <div className="bg-white dark:bg-slate-800 rounded-b border border-t-0 border-slate-200 dark:border-slate-700 px-4 divide-y divide-slate-100 dark:divide-slate-700">
-        {children}
-      </div>
-    </div>
+    <TitleCard heading={titel} headingAs="h2" icon={icon ? <HugeiconsIcon icon={icon} /> : undefined} contentClassName="p-0">
+      <div className="divide-y divide-border/60">{children}</div>
+    </TitleCard>
   )
 }
 
-function ZeileNr({ zeile, label, wert, leer = false }: {
-  zeile: string; label: string; wert?: string; leer?: boolean
+function Zeile({ badge, label, wert, wertClassName, bold = false, tabular = true }: {
+  badge?: string; label: ReactNode; wert?: ReactNode; wertClassName?: string; bold?: boolean; tabular?: boolean
 }) {
   return (
-    <div className="flex items-center gap-3 py-2">
-      <span className="shrink-0 inline-flex items-center justify-center w-11 h-6 rounded text-xs font-bold text-white bg-blue-600 dark:bg-blue-700">
-        Z. {zeile}
-      </span>
-      <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">{label}</span>
-      <span className={`tabular-nums text-sm font-medium ${leer ? 'text-slate-300 dark:text-slate-600' : 'text-slate-800 dark:text-slate-100'}`}>
-        {wert ?? <span className="text-slate-300 dark:text-slate-600">—</span>}
-      </span>
-    </div>
-  )
-}
-
-function ZeileText({ label, wert }: { label: string; wert?: string }) {
-  return (
-    <div className="flex items-center gap-3 py-2">
-      <span className="shrink-0 w-11" />
-      <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">{label}</span>
-      <span className={`text-sm font-medium ${wert ? 'text-slate-800 dark:text-slate-100' : 'text-slate-300 dark:text-slate-600'}`}>
-        {wert || '—'}
+    <div className={cn('flex items-center gap-3 px-4 py-2.5', bold && 'bg-muted/40')}>
+      {badge ? (
+        <span className={cn(
+          'inline-flex h-6 min-w-12 shrink-0 items-center justify-center rounded-md px-1.5 font-mono text-xs font-medium tabular-nums',
+          bold ? 'bg-foreground text-background' : 'border border-border bg-muted text-foreground',
+        )}>
+          {badge}
+        </span>
+      ) : (
+        <span className="w-12 shrink-0" />
+      )}
+      <span className={cn('flex-1 text-sm text-foreground', bold && 'font-medium')}>{label}</span>
+      <span className={cn('text-right text-sm font-medium', tabular && 'tabular-nums', bold && 'text-base', wertClassName ?? 'text-foreground')}>
+        {wert ?? <span className="text-muted-foreground/50">—</span>}
       </span>
     </div>
   )
 }
 
-function SummenZeile({ label, betrag }: { label: string; betrag: number }) {
-  const negativ = betrag < 0
+const HINWEIS = {
+  info: 'border-blue-500/30 bg-blue-500/5 text-blue-700 dark:text-blue-300',
+  warnung: 'border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+  fehler: 'border-red-500/30 bg-red-500/5 text-red-700 dark:text-red-300',
+  neutral: 'border-border bg-muted/40 text-muted-foreground',
+} as const
+
+function Hinweis({ ton, children }: { ton: keyof typeof HINWEIS; children: ReactNode }) {
   return (
-    <div className="bg-slate-800 dark:bg-slate-900 text-white font-bold text-base flex items-center justify-between px-4 py-2.5 rounded-xl">
-      <span>{label}</span>
-      <span className={`tabular-nums ${negativ ? 'text-red-400' : ''}`}>
-        {euroFmt(betrag)}
-      </span>
+    <div className={cn('flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm', HINWEIS[ton])}>
+      <HugeiconsIcon icon={ton === 'info' || ton === 'neutral' ? InformationCircleIcon : Alert02Icon} size={16} className="mt-0.5 shrink-0" />
+      <div>{children}</div>
     </div>
   )
 }
@@ -77,7 +78,7 @@ export function AnlageSPage() {
   async function handlePdf() {
     setPdfFehler(null)
     try { await openUrl(await getAnlageSPdfUrl(jahr)) }
-    catch (e: any) { setPdfFehler(e?.message ?? 'PDF-Export fehlgeschlagen') }
+    catch (e) { setPdfFehler(e instanceof Error ? e.message : 'PDF-Export fehlgeschlagen') }
   }
 
   const { data, isLoading, error } = useQuery<AnlageSErgebnis>({
@@ -88,136 +89,154 @@ export function AnlageSPage() {
   const gv = data ? parseFloat(data.gewinn_verlust) : 0
   const istGewinn = gv >= 0
   const stammdatenUnvollstaendig = data && (!data.steuernummer || !data.finanzamt || !data.berufsbezeichnung)
+  const steuerfreiSumme = data ? data.nebentaetigkeiten.reduce((s, n) => s + parseFloat(String(n.steuerfrei)), 0) : 0
+  const gvKlasse = istGewinn ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+  const gvText = `${istGewinn ? '' : '− '}${euroFmt(gv)}`
 
   return (
-    <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
-      <h1 className="text-5xl font-normal tracking-tight text-foreground">
-        Anlage S – Einkünfte aus selbstständiger Arbeit
-      </h1>
-      <p className="mt-1 mb-8 text-sm text-muted-foreground">
-        Anzeigehilfe für die Einkommensteuererklärung (§18 EStG) · Gewinn/Verlust aus der EÜR.
-        Übertrage die Werte in{' '}
-        <span className="text-blue-600 dark:text-blue-400">ELSTER</span>{' '}
-        oder gib sie an deinen Steuerberater.
-      </p>
-      {data?.taetigkeitsart === 'gemischt' && (
-        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
-          <strong>Hinweis:</strong> Du hast gemischte Tätigkeit (freiberuflich + gewerblich) angegeben. Die Anlage S gilt nur für den freiberuflichen Anteil (§18 EStG). Für gewerbliche Einkünfte ist zusätzlich die <strong>Anlage G</strong> auszufüllen.
-        </div>
-      )}
-
-      {/* Jahresauswahl */}
-      <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6 flex items-center gap-4">
-        <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Wirtschaftsjahr</label>
-          <SelectFeld
-            value={jahr}
-            onChange={e => setJahr(Number(e.target.value))}
-            className="border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
-          >
-            {jahre.map(j => <option key={j} value={j}>{formatWirtschaftsjahrLabel(j, unternehmen?.geschaeftsjahr_beginn)}</option>)}
-          </SelectFeld>
-        </div>
-        {isLoading && <span className="text-sm text-slate-500 dark:text-slate-400">Berechne…</span>}
-        {data && !isLoading && (
-          <div className="ml-auto flex items-center gap-2">
-            <ExportButtons formats={['pdf']} onExport={handlePdf} />
-            {pdfFehler && <span className="text-xs text-red-600 dark:text-red-400">{pdfFehler}</span>}
-          </div>
-        )}
-      </div>
-
-      {error && (
-        <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-xl p-4 mb-6 text-sm text-red-700 dark:text-red-300">
-          {(error as Error).message}
-        </div>
-      )}
-
-      {data && (
-        <div className="space-y-0">
-
-          {/* Persönliche Angaben */}
-          <Abschnitt titel="Persönliche Angaben">
-            <ZeileNr zeile="1" label="Name, Vorname"
-              wert={[data.nachname, data.vorname].filter(Boolean).join(', ') || undefined} />
-            <ZeileText label="Finanzamt" wert={data.finanzamt || undefined} />
-            <ZeileNr zeile="3" label="Steuernummer" wert={data.steuernummer || undefined} />
-            <ZeileNr zeile="4" label="Art der Tätigkeit (Berufsbezeichnung)" wert={data.berufsbezeichnung || undefined} />
-          </Abschnitt>
-
-          {/* Laufende Einkünfte */}
-          <Abschnitt titel="Laufende Einkünfte (aus EÜR)">
-            <div className="flex items-center gap-3 py-2">
-              <span className="shrink-0 inline-flex items-center justify-center w-11 h-6 rounded text-xs font-bold text-white bg-teal-600 dark:bg-teal-700">
-                KZ 100
-              </span>
-              <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">
-                {istGewinn ? 'Gewinn aus freiberuflicher Tätigkeit' : 'Verlust aus freiberuflicher Tätigkeit'}
-              </span>
-              <span className={`tabular-nums text-sm font-medium ${!istGewinn ? 'text-red-600 dark:text-red-400' : 'text-slate-800 dark:text-slate-100'}`}>
-                {!istGewinn && '− '}{euroFmt(gv)}
-              </span>
-            </div>
-          </Abschnitt>
-
-          {/* Issue #567: Einnahmen aus nebenberuflicher Tätigkeit (§ 3 Nr. 26/26a EStG) */}
-          {data.nebentaetigkeiten.length > 0 && (
-            <Abschnitt titel="Einnahmen aus nebenberuflicher Tätigkeit">
-              {data.nebentaetigkeiten.map(n => (
-                <div key={n.zeile}>
-                  <ZeileNr zeile={String(n.zeile)}
-                    label={n.zeile === 57 ? 'aus der Tätigkeit als' : 'aus allen weiteren Tätigkeiten'}
-                    wert={n.taetigkeit} />
-                  <ZeileText label={`Gesamtbetrag (KZ ${n.zeile === 57 ? 191 : 193})`} wert={euroFmt(n.einnahmen)} />
-                  <ZeileText label={`davon als steuerfrei behandelt (KZ ${n.zeile === 57 ? 192 : 194})`} wert={euroFmt(n.steuerfrei)} />
-                </div>
-              ))}
-              <p className="text-xs text-slate-400 dark:text-slate-500 py-2">
-                Zeilen nach Vordruck 2025. Der Gewinn oben ist bereits um den steuerfreien Teil gemindert. In ELSTER zusätzlich angeben, in welcher Zeile der steuerpflichtige Rest enthalten ist.
-              </p>
-            </Abschnitt>
-          )}
-
-          {/* KFZ */}
-          {data.kfz_hinweise.length > 0 && (
-            <Abschnitt titel="KFZ – Privatnutzung">
-              {data.kfz_hinweise.map((k, i) => (
-                <ZeileNr key={i} zeile="18"
-                  label={`${k.bezeichnung}${k.kennzeichen ? ` (${k.kennzeichen})` : ''} – ${parseFloat(k.privat_anteil_prozent).toFixed(0)} % Privatanteil`}
-                  wert="→ Betrag manuell ermitteln"
-                />
-              ))}
-            </Abschnitt>
-          )}
-
-          {/* Ergebnis */}
-          <SummenZeile
-            label={istGewinn ? `Gewinn ${jahr} (ELSTER KZ 100)` : `Verlust ${jahr} (ELSTER KZ 100)`}
-            betrag={gv}
-          />
-
-          {/* KFZ-Hinweis */}
-          {data.kfz_hinweise.length > 0 && (
-            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl px-4 py-3 text-sm text-amber-800 dark:text-amber-200 mt-4">
-              <strong>Zeile 18 – KFZ-Privatnutzung:</strong> Bei der <strong>1 %-Methode</strong> ist der geldwerte Vorteil in Zeile 18 einzutragen. Bei der <strong>Fahrtenbuchmethode</strong> oder der <strong>km-Pauschale</strong> (Privatfahrzeug) entfällt Zeile 18.
-            </div>
-          )}
-
-          {/* Fehlende Stammdaten */}
-          {stammdatenUnvollstaendig && (
-            <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-xl px-4 py-3 text-sm text-blue-800 dark:text-blue-300 mt-4">
-              Einige Felder sind leer.{' '}
-              <a href="/unternehmen" className="underline font-medium">Einstellungen → Unternehmen</a>{' '}
-              → Steuernummer, Finanzamt und Berufsbezeichnung hinterlegen.
-            </div>
-          )}
-
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-4">
-            Grundlage: EÜR {jahr} (Ist-Versteuerung / Zuflussprinzip) · Zeilen- und KZ-Nummern nach Anlage S {jahr}.
-            Diese Anzeigehilfe ersetzt keine Steuerberatung.
+    <div className={`w-full max-w-5xl px-6 pt-8 pb-6 ${mxAuto}`}>
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 max-w-2xl">
+          <h1 className="text-5xl font-normal tracking-tight text-foreground">
+            Anlage S – Einkünfte aus selbstständiger Arbeit
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Anzeigehilfe für die Einkommensteuererklärung (§18 EStG) · Gewinn/Verlust aus der EÜR.
+            Übertrage die Werte in{' '}
+            <Button variant="link" type="button" onClick={() => openUrl('https://www.elster.de')}
+              className="h-auto p-0 align-baseline">ELSTER</Button>{' '}
+            oder gib sie an deinen Steuerberater.
           </p>
         </div>
-      )}
+        <div className="flex items-center gap-2">
+          <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))} aria-label="Wirtschaftsjahr" className="w-36">
+            {jahre.map(j => <option key={j} value={j}>{formatWirtschaftsjahrLabel(j, unternehmen?.geschaeftsjahr_beginn)}</option>)}
+          </SelectFeld>
+          {data && !isLoading && <ExportButtons formats={['pdf']} onExport={handlePdf} />}
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        {isLoading && <p className="text-sm text-muted-foreground">Berechne…</p>}
+        {pdfFehler && <Hinweis ton="fehler">{pdfFehler}</Hinweis>}
+        {error && <Hinweis ton="fehler">{(error as Error).message}</Hinweis>}
+
+        {data?.taetigkeitsart === 'gemischt' && (
+          <Hinweis ton="warnung">
+            <span className="font-medium">Hinweis:</span> Du hast gemischte Tätigkeit (freiberuflich + gewerblich) angegeben. Die Anlage S gilt nur für den freiberuflichen Anteil (§18 EStG). Für gewerbliche Einkünfte ist zusätzlich die <span className="font-medium">Anlage G</span> auszufüllen.
+          </Hinweis>
+        )}
+
+        {data && (
+          <>
+            {/* Ergebnis auf einen Blick */}
+            <MetricPanel>
+              <div className="border-table-card-border bg-table-card shadow-table-card mt-0.5 overflow-hidden rounded-[14px] border">
+                <MetricPanelGrid columns={3}>
+                  <MetricPanelItem>
+                    <MetricPanelLabel>{istGewinn ? `Gewinn ${jahr} (KZ 100)` : `Verlust ${jahr} (KZ 100)`}</MetricPanelLabel>
+                    <MetricPanelValue className={gvKlasse}>{gvText}</MetricPanelValue>
+                  </MetricPanelItem>
+                  <MetricPanelItem>
+                    <MetricPanelLabel>Steuerfreie Nebeneinnahmen</MetricPanelLabel>
+                    <MetricPanelValue muted={data.nebentaetigkeiten.length === 0}>
+                      {data.nebentaetigkeiten.length > 0 ? euroFmt(steuerfreiSumme) : '—'}
+                    </MetricPanelValue>
+                  </MetricPanelItem>
+                  <MetricPanelItem>
+                    <MetricPanelLabel>Stammdaten</MetricPanelLabel>
+                    <MetricPanelValue className={stammdatenUnvollstaendig ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}>
+                      {stammdatenUnvollstaendig ? 'Unvollständig' : 'Vollständig'}
+                    </MetricPanelValue>
+                  </MetricPanelItem>
+                </MetricPanelGrid>
+              </div>
+            </MetricPanel>
+
+            {/* Persönliche Angaben */}
+            <Abschnitt titel="Persönliche Angaben" icon={UserIcon}>
+              <Zeile badge="Z. 1" label="Name, Vorname" tabular={false}
+                wert={[data.nachname, data.vorname].filter(Boolean).join(', ') || undefined} />
+              <Zeile label="Finanzamt" tabular={false} wert={data.finanzamt || undefined} />
+              <Zeile badge="Z. 3" label="Steuernummer" wert={data.steuernummer || undefined} />
+              <Zeile badge="Z. 4" label="Art der Tätigkeit (Berufsbezeichnung)" tabular={false} wert={data.berufsbezeichnung || undefined} />
+            </Abschnitt>
+
+            {/* Laufende Einkünfte */}
+            <Abschnitt titel="Laufende Einkünfte (aus EÜR)" icon={Coins01Icon}>
+              <Zeile badge="KZ 100"
+                label={istGewinn ? 'Gewinn aus freiberuflicher Tätigkeit' : 'Verlust aus freiberuflicher Tätigkeit'}
+                wert={gvText}
+                wertClassName={istGewinn ? undefined : 'text-red-600 dark:text-red-400'} />
+            </Abschnitt>
+
+            {/* Issue #567: Einnahmen aus nebenberuflicher Tätigkeit (§ 3 Nr. 26/26a EStG) */}
+            {data.nebentaetigkeiten.length > 0 && (
+              <TitleCard heading="Einnahmen aus nebenberuflicher Tätigkeit" headingAs="h2"
+                icon={<HugeiconsIcon icon={HandHelpingIcon} />} contentClassName="p-0"
+                footer={
+                  <p className="text-xs text-muted-foreground">
+                    Zeilen nach Vordruck 2025. Der Gewinn oben ist bereits um den steuerfreien Teil gemindert. In ELSTER zusätzlich angeben, in welcher Zeile der steuerpflichtige Rest enthalten ist.
+                  </p>
+                }>
+                <div className="divide-y divide-border/60">
+                  {data.nebentaetigkeiten.map(n => (
+                    <div key={n.zeile} className="divide-y divide-border/60">
+                      <Zeile badge={`Z. ${n.zeile}`} tabular={false}
+                        label={n.zeile === 57 ? 'aus der Tätigkeit als' : 'aus allen weiteren Tätigkeiten'}
+                        wert={n.taetigkeit} />
+                      <Zeile badge={`KZ ${n.zeile === 57 ? 191 : 193}`} label="Gesamtbetrag" wert={euroFmt(n.einnahmen)} />
+                      <Zeile badge={`KZ ${n.zeile === 57 ? 192 : 194}`} label="davon als steuerfrei behandelt" wert={euroFmt(n.steuerfrei)} />
+                    </div>
+                  ))}
+                </div>
+              </TitleCard>
+            )}
+
+            {/* KFZ */}
+            {data.kfz_hinweise.length > 0 && (
+              <Abschnitt titel="KFZ – Privatnutzung" icon={Car01Icon}>
+                {data.kfz_hinweise.map((k, i) => (
+                  <Zeile key={i} badge="Z. 18" tabular={false}
+                    label={`${k.bezeichnung}${k.kennzeichen ? ` (${k.kennzeichen})` : ''} – ${parseFloat(k.privat_anteil_prozent).toFixed(0)} % Privatanteil`}
+                    wert="Betrag manuell ermitteln"
+                    wertClassName="text-amber-600 dark:text-amber-400"
+                  />
+                ))}
+              </Abschnitt>
+            )}
+
+            {/* Ergebnis */}
+            <Abschnitt titel="Ergebnis" icon={Calculator01Icon}>
+              <Zeile badge="KZ 100" bold
+                label={istGewinn ? `Gewinn ${jahr} (ELSTER KZ 100)` : `Verlust ${jahr} (ELSTER KZ 100)`}
+                wert={gvText}
+                wertClassName={gvKlasse} />
+            </Abschnitt>
+
+            {/* KFZ-Hinweis */}
+            {data.kfz_hinweise.length > 0 && (
+              <Hinweis ton="warnung">
+                <span className="font-medium">Zeile 18 – KFZ-Privatnutzung:</span> Bei der <span className="font-medium">1 %-Methode</span> ist der geldwerte Vorteil in Zeile 18 einzutragen. Bei der <span className="font-medium">Fahrtenbuchmethode</span> oder der <span className="font-medium">km-Pauschale</span> (Privatfahrzeug) entfällt Zeile 18.
+              </Hinweis>
+            )}
+
+            {/* Fehlende Stammdaten */}
+            {stammdatenUnvollstaendig && (
+              <Hinweis ton="info">
+                Einige Felder sind leer.{' '}
+                <a href="/unternehmen" className="font-medium underline underline-offset-2">Einstellungen → Unternehmen</a>{' '}
+                → Steuernummer, Finanzamt und Berufsbezeichnung hinterlegen.
+              </Hinweis>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              Grundlage: EÜR {jahr} (Ist-Versteuerung / Zuflussprinzip) · Zeilen- und KZ-Nummern nach Anlage S {jahr}.
+              Diese Anzeigehilfe ersetzt keine Steuerberatung.
+            </p>
+          </>
+        )}
+      </div>
     </div>
   )
 }

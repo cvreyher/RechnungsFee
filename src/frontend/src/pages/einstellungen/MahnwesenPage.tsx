@@ -10,15 +10,15 @@ import { useMxAuto } from '../../hooks/useAnsicht'
 import { SelectFeld } from '@/components/SelectFeld'
 import { Button } from '@/components/button/components/button'
 
-const inputCls = 'w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100'
-const labelCls = 'block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1'
+const inputCls = 'w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground'
+const labelCls = 'block text-xs font-medium text-muted-foreground mb-1'
 
 function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors shrink-0 ${checked ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-600'}`}
+      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors shrink-0 ${checked ? 'bg-blue-600' : 'bg-muted'}`}
     >
       <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
     </button>
@@ -67,10 +67,10 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
   }
 
   return (
-    <div className={`border rounded-xl overflow-hidden ${stufe.aktiv ? 'border-slate-200 dark:border-slate-700' : 'border-slate-100 dark:border-slate-800 opacity-60'}`}>
-      <div className="flex items-center gap-3 px-4 py-3 bg-slate-50 dark:bg-slate-900">
-        <span className="text-xs font-bold text-slate-400 dark:text-slate-500 w-6">#{stufe.stufe}</span>
-        <span className="flex-1 font-medium text-sm text-slate-800 dark:text-slate-100">{stufe.bezeichnung}</span>
+    <div className={`border rounded-xl overflow-hidden ${stufe.aktiv ? 'border-border' : 'border-border opacity-60'}`}>
+      <div className="flex items-center gap-3 px-4 py-3 bg-muted/50">
+        <span className="text-xs font-bold text-muted-foreground w-6">#{stufe.stufe}</span>
+        <span className="flex-1 font-medium text-sm text-foreground">{stufe.bezeichnung}</span>
         <Toggle checked={stufe.aktiv} onChange={(v) => updateMahnstufe(stufe.id, { aktiv: v }).then(() => qc.invalidateQueries({ queryKey: ['mahnwesen-einstellungen'] })).catch((e: Error) => toast.error('Mahnstufe konnte nicht geändert werden', { description: e.message }))} />
         <Button variant="link" size="xs" type="button" onClick={() => setOffen((o) => !o)}>
           {offen ? 'Schließen' : 'Bearbeiten'}
@@ -90,7 +90,7 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
         )}
       </div>
       {offen && (
-        <div className="p-4 space-y-3 bg-white dark:bg-slate-800">
+        <div className="p-4 space-y-3 bg-white dark:bg-card">
           <div>
             <label className={labelCls}>Bezeichnung</label>
             <input className={inputCls} value={form.bezeichnung} onChange={(e) => setForm({ ...form, bezeichnung: e.target.value })} />
@@ -100,7 +100,7 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
               <label className={labelCls}>Tage nach Fälligkeit der Rechnung</label>
               <input type="number" min={0} className={inputCls} value={form.tage_nach_faelligkeit}
                 onChange={(e) => setForm({ ...form, tage_nach_faelligkeit: parseInt(e.target.value) || 0 })} />
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+              <p className="text-[11px] text-muted-foreground mt-1">
                 Diese Stufe ist aktuell die erste aktive Mahnstufe – sie greift ab der Fälligkeit der Rechnung, nicht nach einer vorherigen Mahnung.
               </p>
             </div>
@@ -112,13 +112,13 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
             </div>
           )}
           {istErsteStufe ? (
-            <p className="text-[11px] text-slate-400 dark:text-slate-500">
+            <p className="text-[11px] text-muted-foreground">
               Auf der ersten Stufe (Zahlungserinnerung) wird keine Mahngebühr berechnet – eine
               formlose Erinnerung ist noch keine Mahnung.
             </p>
           ) : (
             <>
-              <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
                 <input type="checkbox" checked={form.mahngebuehr_aktiv} onChange={(e) => setForm({ ...form, mahngebuehr_aktiv: e.target.checked })} className="rounded" />
                 Mahngebühr auf dieser Stufe berechnen
               </label>
@@ -139,15 +139,15 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
           <div>
             <label className={labelCls}>Zusätzliche Dokumentanhänge beim Mail-Versand</label>
             <div className="space-y-1.5 mt-1">
-              <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
                 <input type="checkbox" checked={form.anhang_rechnung} onChange={(e) => setForm({ ...form, anhang_rechnung: e.target.checked })} className="rounded" />
                 Rechnung(en) anhängen
               </label>
-              <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
                 <input type="checkbox" checked={form.anhang_bisherige_mahnungen} onChange={(e) => setForm({ ...form, anhang_bisherige_mahnungen: e.target.checked })} className="rounded" />
                 Bisherige Mahnungen anhängen
               </label>
-              <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
                 <input type="checkbox" checked={form.anhang_kontokorrent} onChange={(e) => setForm({ ...form, anhang_kontokorrent: e.target.checked })} className="rounded" />
                 Kontokorrent anhängen (ab erster gemahnter Rechnung)
               </label>
@@ -168,7 +168,7 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
               onChange={(e) => setForm({ ...form, text_vorlage: e.target.value })}
               placeholder="Sehr geehrte Damen und Herren,..."
             />
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+            <p className="text-[11px] text-muted-foreground mt-1">
               Platzhalter: {'{rechnungsnummer} {offener_betrag} {mahngebuehr} {verzugszinsen} {gesamtforderung} {bezeichnung} {stufe} {kunde} {firmenname} {datum}'}
             </p>
           </div>
@@ -235,7 +235,7 @@ export function MahnwesenEinstellungenPage() {
   })
 
   if (isLoading || !einst) {
-    return <div className={`max-w-2xl ${mxAuto} p-6`}><p className="text-sm text-slate-400">Lade…</p></div>
+    return <div className={`w-full max-w-5xl ${mxAuto} px-6 pt-8 pb-6`}><p className="text-sm text-muted-foreground">Lade…</p></div>
   }
 
   const stufenSortiert = [...einst.mahnstufen].sort((a, b) => a.stufe - b.stufe)
@@ -246,7 +246,7 @@ export function MahnwesenEinstellungenPage() {
   const aktiveStufenSortiert = stufenSortiert.filter((s) => s.aktiv)
 
   return (
-    <div className={`max-w-2xl ${mxAuto} px-6 pt-8 pb-6 space-y-6`}>
+    <div className={`w-full max-w-5xl ${mxAuto} px-6 pt-8 pb-6 space-y-6`}>
       <div className="mb-8">
         <h2 className="text-5xl font-normal tracking-tight text-foreground">Mahnwesen</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -255,21 +255,21 @@ export function MahnwesenEinstellungenPage() {
         </p>
       </div>
 
-      <div className="flex items-center justify-between border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3">
+      <div className="flex items-center justify-between border border-border rounded-xl px-4 py-3">
         <div>
-          <p className="text-sm font-medium text-slate-800 dark:text-slate-100">Mahnwesen aktivieren</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Blendet den Menüpunkt „Mahnwesen" und alle zugehörigen Funktionen ein.</p>
+          <p className="text-sm font-medium text-foreground">Mahnwesen aktivieren</p>
+          <p className="text-xs text-muted-foreground">Blendet den Menüpunkt „Mahnwesen" und alle zugehörigen Funktionen ein.</p>
         </div>
         <Toggle checked={einst.aktiv} onChange={(v) => patchMut.mutate({ aktiv: v })} />
       </div>
 
       {einst.aktiv && (
         <>
-          <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-4">
-            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Automatisierung & Versand</p>
+          <div className="border border-border rounded-xl p-4 space-y-4">
+            <p className="text-sm font-semibold text-foreground">Automatisierung & Versand</p>
             <div>
               <label className={labelCls}>Automation</label>
-              <div className="flex gap-4 text-sm text-slate-600 dark:text-slate-300">
+              <div className="flex gap-4 text-sm text-muted-foreground">
                 {(['manuell', 'halb', 'voll'] as const).map((m) => {
                   const gesperrt = m === 'voll' && !smtpAktiv
                   return (
@@ -290,7 +290,7 @@ export function MahnwesenEinstellungenPage() {
                 })}
               </div>
               {!smtpAktiv && (
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+                <p className="text-[11px] text-muted-foreground mt-1">
                   Vollautomatik ist erst wählbar, wenn unter Einstellungen → E-Mail/SMTP der Mail-Versand eingerichtet und aktiviert ist.
                 </p>
               )}
@@ -298,7 +298,7 @@ export function MahnwesenEinstellungenPage() {
                 <p className="text-xs text-red-600 dark:text-red-400 mt-1">{patchFehler}</p>
               )}
             </div>
-            <div className="flex gap-4 text-sm text-slate-600 dark:text-slate-300">
+            <div className="flex gap-4 text-sm text-muted-foreground">
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" checked={einst.versand_mail} onChange={(e) => patchMut.mutate({ versand_mail: e.target.checked })} className="rounded" />
                 Per Mail versenden
@@ -320,9 +320,9 @@ export function MahnwesenEinstellungenPage() {
             </div>
           </div>
 
-          <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-4">
+          <div className="border border-border rounded-xl p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Kundensperrung</p>
+              <p className="text-sm font-semibold text-foreground">Kundensperrung</p>
               <Toggle checked={einst.kundensperrung_aktiv} onChange={(v) => patchMut.mutate({ kundensperrung_aktiv: v })} />
             </div>
             {einst.kundensperrung_aktiv && (
@@ -353,9 +353,9 @@ export function MahnwesenEinstellungenPage() {
             )}
           </div>
 
-          <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-4">
+          <div className="border border-border rounded-xl p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Verzugszinsen (§288 BGB)</p>
+              <p className="text-sm font-semibold text-foreground">Verzugszinsen (§288 BGB)</p>
               <Toggle checked={einst.verzugszinsen_aktiv} onChange={(v) => patchMut.mutate({ verzugszinsen_aktiv: v })} />
             </div>
             {einst.verzugszinsen_aktiv && (
@@ -388,7 +388,7 @@ export function MahnwesenEinstellungenPage() {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Mahnstufen</p>
+              <p className="text-sm font-semibold text-foreground">Mahnstufen</p>
               <Button variant="link" size="xs" type="button" onClick={() => neueStufeMut.mutate()}>
                 + Neue Stufe
               </Button>

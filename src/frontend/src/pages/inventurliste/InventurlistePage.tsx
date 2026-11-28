@@ -35,14 +35,14 @@ export function InventurlistePage() {
 
       <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6">
         <div className="flex flex-wrap gap-3 items-center">
-          <label className="text-sm text-slate-600 dark:text-slate-300">Stichtag</label>
+          <label className="text-sm text-muted-foreground">Stichtag</label>
           <DateInput
             value={stichtag}
             onChange={setStichtag}
-            className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+            className="border border-border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
           />
 
-          {isLoading && <span className="text-sm text-slate-500 dark:text-slate-400">Berechne…</span>}
+          {isLoading && <span className="text-sm text-muted-foreground">Berechne…</span>}
 
           {ergebnis && ergebnis.zeilen.length > 0 && (
             <div className="ml-auto">
@@ -62,7 +62,7 @@ export function InventurlistePage() {
         <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <tr className="bg-muted/50 border-b border-border text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <th className="text-left px-4 py-2">Artikelnr.</th>
                 <th className="text-left px-4 py-2">Bezeichnung</th>
                 <th className="text-right px-4 py-2">Bestand</th>
@@ -73,17 +73,17 @@ export function InventurlistePage() {
             <tbody>
               {ergebnis.zeilen.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-6 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
                     Keine Artikel mit aktiver Lagerführung.
                   </td>
                 </tr>
               )}
               {ergebnis.zeilen.map(z => (
-                <tr key={z.artikel_id} className="border-b border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                <tr key={z.artikel_id} className="border-b border-border text-foreground">
                   <td className="px-4 py-2">{z.artikelnummer}</td>
                   <td className="px-4 py-2">{z.bezeichnung}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{z.bestand} {z.einheit}</td>
-                  <td className="px-4 py-2 text-right tabular-nums text-slate-500 dark:text-slate-400">
+                  <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">
                     {z.ek_netto !== null ? euroFmt(z.ek_netto) : '–'}
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums">
@@ -94,7 +94,7 @@ export function InventurlistePage() {
             </tbody>
             {ergebnis.zeilen.length > 0 && (
               <tfoot>
-                <tr className="bg-slate-50 dark:bg-slate-700/50 font-semibold text-slate-800 dark:text-slate-100">
+                <tr className="bg-muted/50 font-semibold text-foreground">
                   <td className="px-4 py-2.5" colSpan={4}>Gesamtwert</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">
                     {euroFmt(ergebnis.gesamtwert)}

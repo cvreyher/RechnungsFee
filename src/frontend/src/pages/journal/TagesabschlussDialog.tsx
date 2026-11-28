@@ -133,15 +133,15 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
         {/* Header */}
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 gap-0">
           <DialogTitle className="mb-0.5">Tagesabschluss</DialogTitle>
-          <DialogDescription className="text-sm text-slate-500 dark:text-slate-400">{datum.split('-').reverse().join('.')}</DialogDescription>
+          <DialogDescription className="text-sm text-muted-foreground">{datum.split('-').reverse().join('.')}</DialogDescription>
         </DialogHeader>
 
         {/* Erfolgs-Screen nach dem Buchen */}
         {gespeichert && (
           <div className="flex-1 flex flex-col items-center justify-center px-6 py-10 gap-4">
             <div className="text-4xl">✅</div>
-            <p className="text-base font-semibold text-slate-800 dark:text-slate-100">Tagesabschluss gebucht!</p>
-            <p className="text-sm text-slate-500 dark:text-slate-400">{datum.split('-').reverse().join('.')}</p>
+            <p className="text-base font-semibold text-foreground">Tagesabschluss gebucht!</p>
+            <p className="text-sm text-muted-foreground">{datum.split('-').reverse().join('.')}</p>
             <div className="flex gap-2 mt-2">
               <Button
                 variant="outline"
@@ -158,65 +158,65 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
         {/* Scrollbarer Inhalt */}
         <div className={`overflow-y-auto flex-1 px-6 ${gespeichert ? 'hidden' : ''}`}>
           {isLoading ? (
-            <p className="text-slate-400 text-sm pb-4">Lade Vorschau…</p>
+            <p className="text-muted-foreground text-sm pb-4">Lade Vorschau…</p>
           ) : vorschau ? (
             <form id="tagesabschluss-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5 pb-4">
 
               {/* Vorschau-Kacheln */}
-              <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-4 grid grid-cols-2 gap-3 text-sm">
+              <div className="bg-muted/50 rounded-lg p-4 grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Anfangsbestand</span>
+                  <span className="block text-xs text-muted-foreground mb-0.5">Anfangsbestand</span>
                   <span className="font-medium">{formatEuro(vorschau.anfangsbestand)}</span>
                 </div>
                 <div>
-                  <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Buchungen</span>
-                  <span className="font-medium dark:text-slate-200">{vorschau.kassenbewegungen_anzahl}</span>
+                  <span className="block text-xs text-muted-foreground mb-0.5">Buchungen</span>
+                  <span className="font-medium dark:text-foreground">{vorschau.kassenbewegungen_anzahl}</span>
                 </div>
                 <div>
-                  <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Einnahmen (Bar)</span>
+                  <span className="block text-xs text-muted-foreground mb-0.5">Einnahmen (Bar)</span>
                   <span className="font-medium text-green-600">{formatEuro(vorschau.einnahmen_bar)}</span>
                 </div>
                 <div>
-                  <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Ausgaben (Bar)</span>
+                  <span className="block text-xs text-muted-foreground mb-0.5">Ausgaben (Bar)</span>
                   <span className="font-medium text-red-600">{formatEuro(vorschau.ausgaben_bar)}</span>
                 </div>
-                <div className="col-span-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-                  <span className="block text-xs text-slate-400 dark:text-slate-500 mb-0.5">Soll-Endbestand</span>
+                <div className="col-span-2 pt-2 border-t border-border">
+                  <span className="block text-xs text-muted-foreground mb-0.5">Soll-Endbestand</span>
                   <span className="text-lg font-bold">{formatEuro(vorschau.soll_endbestand)}</span>
                 </div>
               </div>
 
               {/* Zählprotokoll */}
               <div>
-                <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">Zählprotokoll</h3>
-                <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden text-sm">
+                <h3 className="text-sm font-semibold text-foreground mb-2">Zählprotokoll</h3>
+                <div className="border border-border rounded-lg overflow-hidden text-sm">
 
                   {/* Spalten-Header */}
-                  <div className="grid grid-cols-[1fr_72px_88px] px-3 py-1.5 bg-slate-100 dark:bg-slate-700 text-xs font-medium text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-600">
+                  <div className="grid grid-cols-[1fr_72px_88px] px-3 py-1.5 bg-muted text-xs font-medium text-muted-foreground border-b border-border">
                     <span>Denomination</span>
                     <span className="text-right">Anzahl</span>
                     <span className="text-right">Betrag</span>
                   </div>
 
                   {/* Scheine */}
-                  <div className="px-3 py-1 bg-slate-50 dark:bg-slate-900 text-xs font-medium text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-700">
+                  <div className="px-3 py-1 bg-muted/50 text-xs font-medium text-muted-foreground border-b border-border">
                     Scheine
                   </div>
-                  <div className="divide-y divide-slate-100 dark:divide-slate-700">
+                  <div className="divide-y divide-border">
                     {SCHEINE.map((wert) => {
                       const betrag = wert * (scheine[wert] || 0)
                       return (
-                        <div key={wert} className="grid grid-cols-[1fr_72px_88px] items-center px-3 py-1.5 gap-2 dark:bg-slate-800">
-                          <span className="text-slate-700 dark:text-slate-200">{wert},00 €</span>
+                        <div key={wert} className="grid grid-cols-[1fr_72px_88px] items-center px-3 py-1.5 gap-2 dark:bg-card">
+                          <span className="text-foreground">{wert},00 €</span>
                           <input
                             type="number"
                             min="0"
                             value={scheine[wert] || ''}
                             onChange={(e) => setSchein(wert, parseInt(e.target.value) || 0)}
                             placeholder="0"
-                            className="border border-slate-300 rounded px-2 py-1 text-xs text-right w-full focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                            className="border border-border rounded px-2 py-1 text-xs text-right w-full focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
                           />
-                          <span className="text-right text-xs text-slate-500 dark:text-slate-400">
+                          <span className="text-right text-xs text-muted-foreground">
                             {betrag > 0 ? formatEuro(betrag) : '—'}
                           </span>
                         </div>
@@ -225,24 +225,24 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
                   </div>
 
                   {/* Münzen */}
-                  <div className="px-3 py-1 bg-slate-50 dark:bg-slate-900 text-xs font-medium text-slate-400 dark:text-slate-500 border-y border-slate-100 dark:border-slate-700">
+                  <div className="px-3 py-1 bg-muted/50 text-xs font-medium text-muted-foreground border-y border-border">
                     Münzen
                   </div>
-                  <div className="divide-y divide-slate-100 dark:divide-slate-700">
+                  <div className="divide-y divide-border">
                     {MUENZEN_CENT.map((cent) => {
                       const betrag = (cent / 100) * (muenzen[cent] || 0)
                       return (
-                        <div key={cent} className="grid grid-cols-[1fr_72px_88px] items-center px-3 py-1.5 gap-2 dark:bg-slate-800">
-                          <span className="text-slate-700 dark:text-slate-200">{muenzLabel(cent)}</span>
+                        <div key={cent} className="grid grid-cols-[1fr_72px_88px] items-center px-3 py-1.5 gap-2 dark:bg-card">
+                          <span className="text-foreground">{muenzLabel(cent)}</span>
                           <input
                             type="number"
                             min="0"
                             value={muenzen[cent] || ''}
                             onChange={(e) => setMuenze(cent, parseInt(e.target.value) || 0)}
                             placeholder="0"
-                            className="border border-slate-300 rounded px-2 py-1 text-xs text-right w-full focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                            className="border border-border rounded px-2 py-1 text-xs text-right w-full focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
                           />
-                          <span className="text-right text-xs text-slate-500 dark:text-slate-400">
+                          <span className="text-right text-xs text-muted-foreground">
                             {betrag > 0 ? formatEuro(betrag) : '—'}
                           </span>
                         </div>
@@ -251,9 +251,9 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
                   </div>
 
                   {/* Gesamt-Zeile */}
-                  <div className="grid grid-cols-[1fr_72px_88px] items-center px-3 py-2 gap-2 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
-                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 col-span-2">Summe Zählung</span>
-                    <span className={`text-right text-sm font-bold ${hatZaehlung ? 'text-blue-700' : 'text-slate-300'}`}>
+                  <div className="grid grid-cols-[1fr_72px_88px] items-center px-3 py-2 gap-2 bg-muted/50 border-t border-border">
+                    <span className="text-xs font-semibold text-muted-foreground col-span-2">Summe Zählung</span>
+                    <span className={`text-right text-sm font-bold ${hatZaehlung ? 'text-blue-700' : 'text-muted-foreground/50'}`}>
                       {formatEuro(zaehlsumme)}
                     </span>
                   </div>
@@ -262,7 +262,7 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
 
               {/* Ist-Endbestand */}
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
                   Ist-Endbestand (gezählt) €
                   {hatZaehlung && (
                     <span className="ml-1.5 text-blue-500 dark:text-blue-400 font-normal">— aus Zählprotokoll übernommen</span>
@@ -274,7 +274,7 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
                   min="0"
                   {...register('ist_endbestand')}
                   placeholder="0,00"
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                  className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
                 />
                 {errors.ist_endbestand && (
                   <p className="text-red-500 text-xs mt-0.5">{errors.ist_endbestand.message}</p>
@@ -293,10 +293,10 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
               {hatDifferenz && (
                 <>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Buchungsart der Differenz</label>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">Buchungsart der Differenz</label>
                     <SelectFeld
                       {...register('differenz_buchungsart')}
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
+                      className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
                     >
                       <option value="">— wählen —</option>
                       <option value="Privatentnahme">Privatentnahme</option>
@@ -305,12 +305,12 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
                     </SelectFeld>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Begründung</label>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">Begründung</label>
                     <input
                       type="text"
                       {...register('differenz_begruendung')}
                       placeholder="Kurze Erläuterung…"
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
+                      className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground dark:placeholder:text-muted-foreground"
                     />
                   </div>
                 </>
@@ -326,7 +326,7 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 shrink-0 border-t border-slate-100 dark:border-slate-700 flex gap-3">
+        <div className="px-6 py-4 shrink-0 border-t border-border flex gap-3">
           {gespeichert ? (
             <Button
               size="lg"

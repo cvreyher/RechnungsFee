@@ -49,8 +49,8 @@ const STATUS_FARBE: Record<string, string> = {
   faellig: 'bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300',
   entwurf: 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300',
   versendet: 'bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-300',
-  offen: 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400',
-  storniert: 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400',
+  offen: 'bg-muted text-muted-foreground',
+  storniert: 'bg-muted text-muted-foreground',
 }
 
 function kundeHatStatus(k: MahnwesenKundeUebersicht, s: StatusKind): boolean {
@@ -302,7 +302,7 @@ function KundeDetail({
       return <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300">Fällig</span>
     }
     if (rm.mahnstufe_aktuell === 0) {
-      return <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Offen</span>
+      return <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">Offen</span>
     }
     const farbe = rm.letzter_mahnung_status === 'versendet'
       ? 'bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-300'
@@ -312,11 +312,11 @@ function KundeDetail({
   }
 
   return (
-    <div style={detailBreite.style} className={`${detailBreite.breiteKlasse} shrink-0 border-l border-slate-200 dark:border-slate-700 h-full overflow-auto`}>
-      <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+    <div style={detailBreite.style} className={`${detailBreite.breiteKlasse} shrink-0 border-l border-border h-full overflow-auto`}>
+      <div className="px-5 py-4 border-b border-border flex items-center justify-between">
         <div>
-          <p className="font-semibold text-slate-800 dark:text-slate-100">{kunde.kunde_name}</p>
-          <p className="text-xs text-slate-400 dark:text-slate-500">
+          <p className="font-semibold text-foreground">{kunde.kunde_name}</p>
+          <p className="text-xs text-muted-foreground">
             {kunde.nur_offene_gebuehr
               ? `Nur noch offene Mahngebühr/Zinsen · ${formatEuro(kunde.offener_betrag_gesamt)}`
               : `${kunde.anzahl_offene_rechnungen} offene Rechnung${kunde.anzahl_offene_rechnungen !== 1 ? 'en' : ''} · ${formatEuro(kunde.offener_betrag_gesamt)}`}
@@ -348,15 +348,15 @@ function KundeDetail({
             <p className="text-[11px] text-blue-500 dark:text-blue-500 mt-1">Fälligkeiten laufen unverändert weiter – danach geht es normal weiter.</p>
           </div>
         ) : zeigSperreForm ? (
-          <div className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2.5 space-y-2">
-            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Mahnsperre setzen</p>
-            <DateInput value={sperreBis} onChange={setSperreBis} min={heuteIso()} className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100" />
+          <div className="rounded-lg border border-border px-3 py-2.5 space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">Mahnsperre setzen</p>
+            <DateInput value={sperreBis} onChange={setSperreBis} min={heuteIso()} className="w-full border border-border rounded-lg px-2 py-1.5 text-sm dark:bg-input/30 dark:text-foreground" />
             <input
               type="text"
               value={sperreGrund}
               onChange={(e) => setSperreGrund(e.target.value)}
               placeholder="Grund (optional, z. B. „Kunde hat angerufen, zahlt in einer Woche“)"
-              className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-xs dark:bg-slate-700 dark:text-slate-100"
+              className="w-full border border-border rounded-lg px-2 py-1.5 text-xs dark:bg-input/30 dark:text-foreground"
             />
             <div className="flex gap-2">
               <Button
@@ -411,13 +411,13 @@ function KundeDetail({
                     type="text"
                     value={gebuehrBetrag}
                     onChange={(e) => setGebuehrBetrag(e.target.value)}
-                    className="w-24 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100"
+                    className="w-24 border border-border rounded-lg px-2 py-1.5 text-sm dark:bg-input/30 dark:text-foreground"
                   />
-                  <DateInput value={gebuehrDatum} onChange={setGebuehrDatum} className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100" />
+                  <DateInput value={gebuehrDatum} onChange={setGebuehrDatum} className="flex-1 border border-border rounded-lg px-2 py-1.5 text-sm dark:bg-input/30 dark:text-foreground" />
                   <SelectFeld
                     value={gebuehrZahlungsart}
                     onChange={(e) => setGebuehrZahlungsart(e.target.value as typeof gebuehrZahlungsart)}
-                    className="border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100"
+                    className="border border-border rounded-lg px-2 py-1.5 text-sm dark:bg-input/30 dark:text-foreground"
                   >
                     <option value="Bank">Bank</option>
                     <option value="Bar">Bar</option>
@@ -454,17 +454,17 @@ function KundeDetail({
 
         {/* Offene Rechnungen */}
         <div className={kunde.nur_offene_gebuehr ? 'hidden' : undefined}>
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">Offene Rechnungen</p>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Offene Rechnungen</p>
           <div className="space-y-1.5">
             {kunde.rechnungen.map((rm) => (
               <div key={rm.rechnung_id}>
                 <div
                   onClick={() => rm.zahlungserinnerung_faellig && toggleZe(rm.rechnung_id)}
-                  className={`flex items-center justify-between text-sm rounded-lg px-3 py-2 bg-slate-50 dark:bg-slate-900 ${rm.zahlungserinnerung_faellig ? 'cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800' : ''}`}
+                  className={`flex items-center justify-between text-sm rounded-lg px-3 py-2 bg-muted/50 ${rm.zahlungserinnerung_faellig ? 'cursor-pointer hover:bg-muted' : ''}`}
                 >
                   <div>
-                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400 mr-2">{rm.rechnungsnummer ?? '–'}</span>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">
+                    <span className="font-mono text-xs text-muted-foreground mr-2">{rm.rechnungsnummer ?? '–'}</span>
+                    <span className="text-xs text-muted-foreground">
                       fällig {formatDatum(rm.faellig_am)} ({tageSeit(rm.faellig_am)}d) · {formatEuro(rm.offener_betrag)}
                     </span>
                   </div>
@@ -473,15 +473,15 @@ function KundeDetail({
 
                 {zeRechnungId === rm.rechnung_id && (
                   <div className="mt-1.5 ml-3 pl-3 border-l-2 border-red-200 dark:border-red-800 space-y-2">
-                    {zeVorschauMut.isPending && <p className="text-xs text-slate-400">Berechne…</p>}
+                    {zeVorschauMut.isPending && <p className="text-xs text-muted-foreground">Berechne…</p>}
                     {zeVorschau && (
                       <>
-                        <div className="text-xs bg-slate-50 dark:bg-slate-900 rounded-lg p-2.5 space-y-1">
-                          <div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">Offener Betrag</span><span>{formatEuro(zeVorschau.offener_betrag_gesamt)}</span></div>
+                        <div className="text-xs bg-muted/50 rounded-lg p-2.5 space-y-1">
+                          <div className="flex justify-between"><span className="text-muted-foreground">Offener Betrag</span><span>{formatEuro(zeVorschau.offener_betrag_gesamt)}</span></div>
                           {parseFloat(zeVorschau.mahngebuehr) > 0 && (
-                            <div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">Mahngebühr</span><span>{formatEuro(zeVorschau.mahngebuehr)}</span></div>
+                            <div className="flex justify-between"><span className="text-muted-foreground">Mahngebühr</span><span>{formatEuro(zeVorschau.mahngebuehr)}</span></div>
                           )}
-                          <div className="flex justify-between font-semibold text-slate-800 dark:text-slate-100 pt-1 border-t border-slate-200 dark:border-slate-700">
+                          <div className="flex justify-between font-semibold text-foreground pt-1 border-t border-border">
                             <span>Gesamt</span><span>{formatEuro(zeVorschau.gesamtforderung)}</span>
                           </div>
                         </div>
@@ -506,7 +506,7 @@ function KundeDetail({
         {/* Mahnung (konsolidiert, Stufe >= konsolidiert_ab_stufe) */}
         {kunde.aktionsfaellig && (
           <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
               {kunde.naechste_stufe_bezeichnung} fällig
             </p>
             {!vorschau && !vorschauMut.isPending && (
@@ -519,20 +519,20 @@ function KundeDetail({
                 {kunde.nur_offene_gebuehr ? 'Vorschau berechnen' : `Vorschau berechnen (${kunde.anzahl_offene_rechnungen} Rechnungen zusammen)`}
               </Button>
             )}
-            {vorschauMut.isPending && <p className="text-xs text-slate-400">Berechne…</p>}
+            {vorschauMut.isPending && <p className="text-xs text-muted-foreground">Berechne…</p>}
             {vorschau && (
               <div className="space-y-2">
-                <div className="text-xs bg-slate-50 dark:bg-slate-900 rounded-lg p-3 space-y-1">
+                <div className="text-xs bg-muted/50 rounded-lg p-3 space-y-1">
                   {!kunde.nur_offene_gebuehr && (
-                    <div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">Offener Betrag ({vorschau.positionen.length} Rechnungen)</span><span>{formatEuro(vorschau.offener_betrag_gesamt)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Offener Betrag ({vorschau.positionen.length} Rechnungen)</span><span>{formatEuro(vorschau.offener_betrag_gesamt)}</span></div>
                   )}
                   {parseFloat(vorschau.mahngebuehr) > 0 && (
-                    <div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">Mahngebühr</span><span>{formatEuro(vorschau.mahngebuehr)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Mahngebühr</span><span>{formatEuro(vorschau.mahngebuehr)}</span></div>
                   )}
                   {parseFloat(vorschau.verzugszinsen) > 0 && (
-                    <div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">Verzugszinsen</span><span>{formatEuro(vorschau.verzugszinsen)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Verzugszinsen</span><span>{formatEuro(vorschau.verzugszinsen)}</span></div>
                   )}
-                  <div className="flex justify-between font-semibold text-slate-800 dark:text-slate-100 pt-1 border-t border-slate-200 dark:border-slate-700">
+                  <div className="flex justify-between font-semibold text-foreground pt-1 border-t border-border">
                     <span>Gesamtforderung</span><span>{formatEuro(vorschau.gesamtforderung)}</span>
                   </div>
                 </div>
@@ -555,7 +555,7 @@ function KundeDetail({
         {/* Mahnungen-Historie */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Mahnungen</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Mahnungen</p>
             {mahnungen.some((m) => m.status === 'versendet') && (
               <Button
                 variant="outline"
@@ -569,24 +569,24 @@ function KundeDetail({
             )}
           </div>
           {mahnungen.length === 0 ? (
-            <p className="text-xs text-slate-400 dark:text-slate-500">Noch keine Mahnung angelegt.</p>
+            <p className="text-xs text-muted-foreground">Noch keine Mahnung angelegt.</p>
           ) : (
             <div className="space-y-1.5">
               {mahnungen.map((m) => (
-                <div key={m.id} className="rounded-lg bg-slate-50 dark:bg-slate-900 px-3 py-2">
+                <div key={m.id} className="rounded-lg bg-muted/50 px-3 py-2">
                   <div className="flex items-center justify-between text-sm mb-1.5">
                     <div>
-                      <span className="font-mono text-xs text-slate-400 dark:text-slate-500 mr-2">{m.mahnnummer ?? '–'}</span>
-                      <span className="text-slate-600 dark:text-slate-300">{m.bezeichnung}</span>
-                      <span className="ml-1.5 text-xs text-slate-400 dark:text-slate-500">{formatDatum(m.erstellt_am.slice(0, 10))}</span>
+                      <span className="font-mono text-xs text-muted-foreground mr-2">{m.mahnnummer ?? '–'}</span>
+                      <span className="text-muted-foreground">{m.bezeichnung}</span>
+                      <span className="ml-1.5 text-xs text-muted-foreground">{formatDatum(m.erstellt_am.slice(0, 10))}</span>
                     </div>
                     <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${STATUS_FARBE[m.status]}`}>{mahnungStatusLabel(m.status)}</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-1.5">
+                  <p className="text-[11px] text-muted-foreground mb-1.5">
                     {m.rechnung_ids.length > 1 ? `gemeinsam: ${m.rechnungsnummern}` : `Rechnung: ${m.rechnungsnummern || '–'}`}
                   </p>
                   {m.status === 'versendet' && m.uebertragen_in_mahnung_id && (
-                    <p className="text-[11px] mb-1.5 text-slate-400 dark:text-slate-500">
+                    <p className="text-[11px] mb-1.5 text-muted-foreground">
                       Gebühr/Zinsen in neuere Mahnung übernommen
                     </p>
                   )}
@@ -595,7 +595,7 @@ function KundeDetail({
                     const offen = gesamt - parseFloat(m.mahngebuehr_bezahlt) - parseFloat(m.verzugszinsen_bezahlt)
                     const vorperioden = parseFloat(m.uebernommene_gebuehr_vorperioden)
                     return (
-                      <p className={`text-[11px] mb-1.5 ${offen > 0.004 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                      <p className={`text-[11px] mb-1.5 ${offen > 0.004 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>
                         Gebühr/Zinsen: {formatEuro(gesamt)}
                         {offen > 0.004 ? ` – davon ${formatEuro(offen)} offen` : ' – bezahlt'}
                         {vorperioden > 0.004 && ` (davon ${formatEuro(vorperioden)} aus Vorperiode)`}
@@ -653,8 +653,8 @@ function KundeDetail({
                   </div>
 
                   {zahlungFuerMahnungId === m.id && (
-                    <div className="mt-1.5 space-y-1.5 border-t border-slate-200 dark:border-slate-700 pt-1.5">
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="mt-1.5 space-y-1.5 border-t border-border pt-1.5">
+                      <p className="text-[11px] text-muted-foreground">
                         Gesamtbetrag der Zahlung – wird automatisch auf {m.rechnung_ids.length} Rechnungen verteilt (älteste zuerst).
                       </p>
                       <div className="flex gap-1.5">
@@ -663,13 +663,13 @@ function KundeDetail({
                           value={zahlungBetrag}
                           onChange={(e) => setZahlungBetrag(e.target.value)}
                           placeholder="Betrag €"
-                          className="w-24 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100"
+                          className="w-24 border border-border rounded-lg px-2 py-1.5 text-sm dark:bg-input/30 dark:text-foreground"
                         />
-                        <DateInput value={zahlungDatum} onChange={setZahlungDatum} className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100" />
+                        <DateInput value={zahlungDatum} onChange={setZahlungDatum} className="flex-1 border border-border rounded-lg px-2 py-1.5 text-sm dark:bg-input/30 dark:text-foreground" />
                         <SelectFeld
                           value={zahlungZahlungsart}
                           onChange={(e) => setZahlungZahlungsart(e.target.value as typeof zahlungZahlungsart)}
-                          className="border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm dark:bg-slate-700 dark:text-slate-100"
+                          className="border border-border rounded-lg px-2 py-1.5 text-sm dark:bg-input/30 dark:text-foreground"
                         >
                           <option value="Bank">Bank</option>
                           <option value="Bar">Bar</option>
@@ -703,7 +703,7 @@ function KundeDetail({
                   )}
 
                   {zahlungResultat && zahlungResultat.mahnungId === m.id && (
-                    <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-700 pt-1.5 space-y-0.5">
+                    <div className="mt-1.5 text-[11px] text-muted-foreground border-t border-border pt-1.5 space-y-0.5">
                       {zahlungResultat.ergebnis.verteilung.map((v) => (
                         <p key={v.rechnung_id}>{v.rechnungsnummer ?? `#${v.rechnung_id}`}: {formatEuro(v.betrag)} verbucht</p>
                       ))}
@@ -778,9 +778,9 @@ export function MahnwesenPage() {
   }
 
   return (
-    <div className="flex h-full">
+    <div className="flex min-h-full">
       {/* Linke Spalte */}
-      <div className="flex-1 flex flex-col border-e border-slate-200 dark:border-slate-700 min-w-0 min-h-0">
+      <div className="flex-1 flex flex-col border-e border-border min-w-0 min-h-0">
         <div className="px-6 pt-8 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
             <h2 className="text-5xl font-normal tracking-tight text-foreground">Mahnwesen</h2>
@@ -805,15 +805,15 @@ export function MahnwesenPage() {
         {kunden.length > 0 && (
           <div className="px-6 pb-3 grid grid-cols-3 gap-3">
             <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Fällig</p>
+              <p className="text-xs text-muted-foreground mb-0.5">Fällig</p>
               <p className="text-lg font-bold text-red-600 dark:text-red-400">{anzahl.faellig}</p>
             </div>
             <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Entwürfe</p>
+              <p className="text-xs text-muted-foreground mb-0.5">Entwürfe</p>
               <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{anzahl.entwurf}</p>
             </div>
             <div className="karte bg-card text-card-foreground rounded-xl border border-border p-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Versendet</p>
+              <p className="text-xs text-muted-foreground mb-0.5">Versendet</p>
               <p className="text-lg font-bold text-green-600 dark:text-green-400">{anzahl.versendet}</p>
             </div>
           </div>
@@ -841,23 +841,23 @@ export function MahnwesenPage() {
         )}
 
         {/* Tabelle */}
-        <div className="flex-1 overflow-y-auto min-h-0 px-6 pb-6">
+        <div className="px-6 pb-6">
           <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden">
             {isLoading ? (
-              <p className="p-5 text-slate-400 dark:text-slate-500 text-sm">Lade…</p>
+              <p className="p-5 text-muted-foreground text-sm">Lade…</p>
             ) : gefiltert.length === 0 ? (
-              <p className="p-5 text-slate-400 dark:text-slate-500 text-sm">
+              <p className="p-5 text-muted-foreground text-sm">
                 {kunden.length === 0 ? 'Keine Kunden mit offenen/überfälligen Rechnungen.' : 'Keine Einträge für die gewählten Filter.'}
               </p>
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-700">
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Kunde</th>
-                    <th className="px-5 py-3 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Rechnungen</th>
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Fällig seit</th>
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Betrag</th>
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Status</th>
+                  <tr className="bg-muted/50 border-b border-border">
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Kunde</th>
+                    <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wide">Rechnungen</th>
+                    <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Fällig seit</th>
+                    <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Betrag</th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -865,16 +865,16 @@ export function MahnwesenPage() {
                     <tr
                       key={k.kunde_id}
                       onClick={() => setAusgewaehltKundeId(k.kunde_id)}
-                      className={`border-b border-slate-50 dark:border-slate-700 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors ${
+                      className={`border-b border-border last:border-0 hover:bg-muted/50 cursor-pointer transition-colors ${
                         ausgewaehlt?.kunde_id === k.kunde_id ? 'bg-muted hover:bg-muted!' : ''
                       }`}
                     >
-                      <td className="px-5 py-3 text-slate-700 dark:text-slate-200">{k.kunde_name}</td>
-                      <td className="px-5 py-3 text-center text-slate-600 dark:text-slate-300">{k.nur_offene_gebuehr ? '–' : k.anzahl_offene_rechnungen}</td>
-                      <td className="px-5 py-3 text-right text-slate-500 dark:text-slate-400">
+                      <td className="px-5 py-3 text-foreground">{k.kunde_name}</td>
+                      <td className="px-5 py-3 text-center text-muted-foreground">{k.nur_offene_gebuehr ? '–' : k.anzahl_offene_rechnungen}</td>
+                      <td className="px-5 py-3 text-right text-muted-foreground">
                         {k.nur_offene_gebuehr ? 'nur Gebühr offen' : `${formatDatum(k.aeltestes_faellig_am)} (${tageSeit(k.aeltestes_faellig_am)}d)`}
                       </td>
-                      <td className="px-5 py-3 text-right font-medium text-slate-800 dark:text-slate-100">{formatEuro(k.offener_betrag_gesamt)}</td>
+                      <td className="px-5 py-3 text-right font-medium text-foreground">{formatEuro(k.offener_betrag_gesamt)}</td>
                       <td className="px-5 py-3">
                         <div className="flex flex-wrap gap-1">
                           {k.mahnsperre_bis && (

@@ -568,7 +568,7 @@ export function TagesabschlussPage() {
   }
 
   return (
-    <div className="flex h-full">
+    <div className="flex min-h-full">
       <div className={cn('flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col', mxAuto)}>
         <div className="shrink-0 px-6 pt-8 pb-6">
           {/* Header */}
@@ -633,7 +633,7 @@ export function TagesabschlussPage() {
           )}
         </div>
 
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 pb-6">
+        <div className="space-y-6 px-6 pb-6">
           {/* Differenz-Statistik */}
           {!isLoading && <DifferenzStatistik abschluesse={abschluesse} />}
 
@@ -649,7 +649,7 @@ export function TagesabschlussPage() {
             defaultSort={{ key: 'datum', direction: 'desc' }}
             onRowClick={(a) => toggleDetail(a.id)}
             getRowClassName={(a) => cn(
-              ausgewaehltId === a.id && 'bg-primary/10 shadow-[inset_2px_0_0_var(--color-primary)] hover:bg-primary/15',
+              ausgewaehltId === a.id && 'bg-muted hover:bg-muted',
             )}
             emptyState={
               <p className="p-8 text-center text-sm text-muted-foreground">Noch kein Tagesabschluss durchgeführt.</p>

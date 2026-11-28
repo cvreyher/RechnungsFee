@@ -89,15 +89,15 @@ function MatrixTabelle({
         <table className="w-full text-sm border-collapse">
           {/* Kopfzeile */}
           <thead>
-            <tr className="bg-slate-50 dark:bg-slate-900 text-xs text-slate-500 dark:text-slate-400">
-              <th className="text-left px-3 py-2 font-medium w-16 border-b border-r border-slate-200 dark:border-slate-700">Code</th>
-              <th className="text-left px-3 py-2 font-medium min-w-[200px] border-b border-r border-slate-200 dark:border-slate-700">Bezeichnung</th>
+            <tr className="bg-muted/50 text-xs text-muted-foreground">
+              <th className="text-left px-3 py-2 font-medium w-16 border-b border-r border-border">Code</th>
+              <th className="text-left px-3 py-2 font-medium min-w-[200px] border-b border-r border-border">Bezeichnung</th>
               {monate.map(m => (
-                <th key={m} className="text-right px-2 py-2 font-medium w-24 border-b border-r border-slate-200 dark:border-slate-700">
+                <th key={m} className="text-right px-2 py-2 font-medium w-24 border-b border-r border-border">
                   {formatMonat(m)}
                 </th>
               ))}
-              <th className="text-right px-3 py-2 font-medium w-28 border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+              <th className="text-right px-3 py-2 font-medium w-28 border-b border-border bg-muted">
                 Summe
               </th>
             </tr>
@@ -114,10 +114,10 @@ function MatrixTabelle({
                 <>
                   {/* Abschnitts-Trennzeile für Tabelle B */}
                   {tabelle === 'B' && (
-                    <tr key={`head-${ai}`} className="bg-slate-50 dark:bg-slate-900">
+                    <tr key={`head-${ai}`} className="bg-muted/50">
                       <td
                         colSpan={monate.length + 3}
-                        className="px-3 py-1 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700"
+                        className="px-3 py-1 text-xs font-semibold text-muted-foreground border-b border-border"
                       >
                         {abschnitt.label}
                       </td>
@@ -134,11 +134,11 @@ function MatrixTabelle({
                           <td className="px-3 py-2 font-mono text-xs font-bold text-orange-400 dark:text-orange-600 border-r border-orange-100 dark:border-orange-900">
                             {f.code}
                           </td>
-                          <td className="px-3 py-2 text-slate-600 dark:text-slate-300 italic text-xs border-r border-orange-100 dark:border-orange-900">
+                          <td className="px-3 py-2 text-muted-foreground italic text-xs border-r border-orange-100 dark:border-orange-900">
                             {f.label}
                           </td>
                           {monate.map(m => (
-                            <td key={m} className="px-2 py-2 text-right tabular-nums text-slate-300 dark:text-slate-600 border-r border-orange-100 dark:border-orange-900">—</td>
+                            <td key={m} className="px-2 py-2 text-right tabular-nums text-muted-foreground/50 border-r border-orange-100 dark:border-orange-900">—</td>
                           ))}
                           <td className="px-3 py-2 bg-orange-50 dark:bg-orange-950">
                             <div className="flex items-center justify-end gap-1.5">
@@ -149,10 +149,10 @@ function MatrixTabelle({
                                 value={b64PrivKm ?? ''}
                                 onChange={e => onB64PrivKmChange?.(e.target.value)}
                                 placeholder="0"
-                                className="w-20 border border-orange-300 dark:border-orange-700 rounded px-2 py-0.5 text-xs text-right focus:outline-none focus:ring-1 focus:ring-orange-400 dark:bg-slate-700 dark:text-slate-100"
+                                className="w-20 border border-orange-300 dark:border-orange-700 rounded px-2 py-0.5 text-xs text-right focus:outline-none focus:ring-1 focus:ring-orange-400 dark:bg-input/30 dark:text-foreground"
                               />
                               <span className="text-xs text-orange-600 dark:text-orange-400">km</span>
-                              <span className={`text-xs font-semibold tabular-nums ${hatAbzug ? 'text-red-600 dark:text-red-400' : 'text-slate-300 dark:text-slate-600'}`}>
+                              <span className={`text-xs font-semibold tabular-nums ${hatAbzug ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground/50'}`}>
                                 {hatAbzug ? `−${abzugBetrag.toFixed(2).replace('.', ',')}` : '–'}
                               </span>
                             </div>
@@ -166,12 +166,12 @@ function MatrixTabelle({
                     return (
                       <tr
                         key={f.code}
-                        className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750"
+                        className="border-b border-border hover:bg-muted/50"
                       >
-                        <td className="px-3 py-2 font-mono text-xs font-bold text-slate-400 dark:text-slate-500 border-r border-slate-100 dark:border-slate-700">
+                        <td className="px-3 py-2 font-mono text-xs font-bold text-muted-foreground border-r border-border">
                           {f.code}
                         </td>
-                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200 border-r border-slate-100 dark:border-slate-700">
+                        <td className="px-3 py-2 text-foreground border-r border-border">
                           {f.label}
                         </td>
                         {monate.map(m => {
@@ -179,18 +179,18 @@ function MatrixTabelle({
                           return (
                             <td
                               key={m}
-                              className={`px-2 py-2 text-right tabular-nums border-r border-slate-100 dark:border-slate-700 ${
+                              className={`px-2 py-2 text-right tabular-nums border-r border-border ${
                                 Math.abs(v) >= 0.005
-                                  ? 'text-slate-800 dark:text-slate-100'
-                                  : 'text-slate-300 dark:text-slate-600'
+                                  ? 'text-foreground'
+                                  : 'text-muted-foreground/50'
                               }`}
                             >
                               {fmtEuro(v)}
                             </td>
                           )
                         })}
-                        <td className={`px-3 py-2 text-right tabular-nums font-semibold bg-slate-50 dark:bg-slate-900 ${
-                          hatWert ? 'text-slate-800 dark:text-slate-100' : 'text-slate-300 dark:text-slate-600'
+                        <td className={`px-3 py-2 text-right tabular-nums font-semibold bg-muted/50 ${
+                          hatWert ? 'text-foreground' : 'text-muted-foreground/50'
                         }`}>
                           {fmtEuro(zeilSum)}
                         </td>
@@ -268,25 +268,25 @@ function TabelleC({ felder, res }: { felder: EksFeld[]; res: EksHalbjahr }) {
 
       <table className="w-full text-sm border-collapse">
         <thead>
-          <tr className="bg-slate-50 dark:bg-slate-900 text-xs text-slate-500 dark:text-slate-400">
-            <th className="text-left px-3 py-2 font-medium w-16 border-b border-r border-slate-200 dark:border-slate-700">Code</th>
-            <th className="text-left px-3 py-2 font-medium border-b border-r border-slate-200 dark:border-slate-700">Art der Absetzung</th>
-            <th className="text-right px-3 py-2 font-medium w-36 border-b border-slate-200 dark:border-slate-700">Betrag (6 Monate)</th>
+          <tr className="bg-muted/50 text-xs text-muted-foreground">
+            <th className="text-left px-3 py-2 font-medium w-16 border-b border-r border-border">Code</th>
+            <th className="text-left px-3 py-2 font-medium border-b border-r border-border">Art der Absetzung</th>
+            <th className="text-right px-3 py-2 font-medium w-36 border-b border-border">Betrag (6 Monate)</th>
           </tr>
         </thead>
         <tbody>
           {felder.map(f => {
             const v = zeilenSumme(res, f.code)
             return (
-              <tr key={f.code} className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750">
-                <td className="px-3 py-2 font-mono text-xs font-bold text-slate-400 dark:text-slate-500 border-r border-slate-100 dark:border-slate-700">
+              <tr key={f.code} className="border-b border-border hover:bg-muted/50">
+                <td className="px-3 py-2 font-mono text-xs font-bold text-muted-foreground border-r border-border">
                   {f.code}
                 </td>
-                <td className="px-3 py-2 text-slate-700 dark:text-slate-200 border-r border-slate-100 dark:border-slate-700">
+                <td className="px-3 py-2 text-foreground border-r border-border">
                   {f.label}
                 </td>
                 <td className={`px-3 py-2 text-right tabular-nums font-medium ${
-                  Math.abs(v) >= 0.005 ? 'text-slate-800 dark:text-slate-100' : 'text-slate-300 dark:text-slate-600'
+                  Math.abs(v) >= 0.005 ? 'text-foreground' : 'text-muted-foreground/50'
                 }`}>
                   {fmtEuro(v)}
                 </td>
@@ -378,28 +378,28 @@ export function EksPage() {
 
       {/* Einstellungen */}
       <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm p-5">
-        <h2 className="font-semibold text-slate-800 dark:text-slate-100 mb-4">Bewilligungszeitraum</h2>
+        <h2 className="font-semibold text-foreground mb-4">Bewilligungszeitraum</h2>
 
         <div className="flex flex-wrap gap-4 items-end">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="text-xs font-medium text-muted-foreground">
               Startmonat (6 Monate ab hier)
             </label>
             <input
               type="month"
               value={startMonat}
               onChange={e => setStartMonat(e.target.value)}
-              className="border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{zeitraumLabel}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{zeitraumLabel}</p>
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Erklärungsart</label>
+            <label className="text-xs font-medium text-muted-foreground">Erklärungsart</label>
             <SelectFeld
               value={art}
               onChange={e => setArt(e.target.value as 'abschliessend' | 'vorlaeufig')}
-              className="border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="abschliessend">Abschließend (aus Journaldaten)</option>
               <option value="vorlaeufig">Vorläufig (Prognose aus Vorjahr)</option>
@@ -455,7 +455,7 @@ export function EksPage() {
 
           {/* Gewinn-Box */}
           <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
-            <div className="bg-slate-700 px-5 py-3">
+            <div className="bg-foreground px-5 py-3">
               <h2 className="text-white font-bold text-base">Gewinn (A − B)</h2>
             </div>
             <div className="overflow-x-auto">
@@ -467,16 +467,16 @@ export function EksPage() {
                       const b = parseFloat(ergebnis.spaltensummen_b[m] ?? '0')
                       const g = a - b
                       return (
-                        <td key={m} className="px-3 py-3 text-center border-r border-slate-100 dark:border-slate-700 last:border-r-0">
-                          <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">{formatMonat(m)}</div>
+                        <td key={m} className="px-3 py-3 text-center border-r border-border last:border-r-0">
+                          <div className="text-xs text-muted-foreground mb-1">{formatMonat(m)}</div>
                           <div className={`font-bold tabular-nums ${g >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                             {fmtEuro(g)}
                           </div>
                         </td>
                       )
                     })}
-                    <td className="px-3 py-3 text-center bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700">
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">Gesamt</div>
+                    <td className="px-3 py-3 text-center bg-muted/50 border-l border-border">
+                      <div className="text-xs text-muted-foreground mb-1">Gesamt</div>
                       <div className={`font-bold tabular-nums text-lg ${gewinn >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                         {fmtEuro(gewinn)}
                       </div>
@@ -495,25 +495,25 @@ export function EksPage() {
               <h2 className="text-white font-bold text-base">Zu berücksichtigendes Einkommen</h2>
             </div>
             <div className="p-5 space-y-2">
-              <div className="flex justify-between text-sm text-slate-600 dark:text-slate-300">
+              <div className="flex justify-between text-sm text-muted-foreground">
                 <span>Betriebseinnahmen (A)</span><span className="tabular-nums">{fmtEuro(sumA)}</span>
               </div>
-              <div className="flex justify-between text-sm text-slate-600 dark:text-slate-300">
+              <div className="flex justify-between text-sm text-muted-foreground">
                 <span>− Betriebsausgaben (B)</span><span className="tabular-nums">{fmtEuro(sumB)}</span>
               </div>
-              <div className="flex justify-between text-sm font-medium border-t border-slate-200 dark:border-slate-600 pt-2 text-slate-700 dark:text-slate-200">
+              <div className="flex justify-between text-sm font-medium border-t border-border pt-2 text-foreground">
                 <span>= Gewinn</span>
                 <span className={`tabular-nums ${gewinn >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{fmtEuro(gewinn)}</span>
               </div>
-              <div className="flex justify-between text-sm text-slate-600 dark:text-slate-300">
+              <div className="flex justify-between text-sm text-muted-foreground">
                 <span>− Absetzungen (C)</span><span className="tabular-nums">{fmtEuro(sumC)}</span>
               </div>
               <div className="flex justify-between items-center border-t-2 border-blue-200 dark:border-blue-700 pt-3 mt-1">
-                <span className="font-bold text-slate-800 dark:text-slate-100">= Zu berücksichtigendes Einkommen</span>
+                <span className="font-bold text-foreground">= Zu berücksichtigendes Einkommen</span>
                 <span className={`font-bold text-xl tabular-nums ${
                   einkommen < 0 ? 'text-red-600 dark:text-red-400'
                   : einkommen > 0 ? 'text-blue-600 dark:text-blue-400'
-                  : 'text-slate-600 dark:text-slate-300'
+                  : 'text-muted-foreground'
                 }`}>
                   {fmtEuro(einkommen)}
                 </span>
@@ -553,7 +553,7 @@ export function EksPage() {
 
       {/* Leer-Zustand */}
       {!ergebnis && (
-        <div className="text-center py-20 text-slate-400 dark:text-slate-500">
+        <div className="text-center py-20 text-muted-foreground">
           <div className="text-5xl mb-4">📋</div>
           <p className="text-sm">Startmonat wählen und auf „Berechnen" klicken.</p>
           <p className="text-xs mt-2 opacity-70">Der Bewilligungszeitraum umfasst immer 6 aufeinanderfolgende Monate.</p>

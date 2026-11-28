@@ -37,7 +37,7 @@ import { useDetailBreite } from '../../hooks/useDetailBreite'
 const FILTER_FELD =
   'h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
 
-const AUSGEWAEHLT = 'bg-primary/10 shadow-[inset_2px_0_0_var(--color-primary)] hover:bg-primary/15'
+const AUSGEWAEHLT = 'bg-muted hover:bg-muted'
 
 function formatEuro(val: string | number): string {
   const n = typeof val === 'string' ? parseFloat(val) : val
@@ -463,7 +463,7 @@ export function JournalPage() {
   ]
 
   return (
-    <div className="flex h-full">
+    <div className="flex min-h-full">
       <div className={cn('flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col', mxAuto)}>
         {/* Kopf + Filter – bleibt stehen */}
         <div className="shrink-0 px-6 pt-8 pb-6">
@@ -694,7 +694,7 @@ export function JournalPage() {
         )}
 
         {/* Tabelle – scrollbar */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+        <div className="px-6 pb-6">
           <DataTable<JournalEintrag>
             data={eintraegeSichtbar ?? []}
             columns={spalten}

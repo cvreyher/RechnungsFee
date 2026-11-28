@@ -75,7 +75,7 @@ export function VerbindlichkeitenPage() {
   const summeDieseWoche = dieseWoche.reduce((s, z) => s + z.restbetrag, 0)
 
   return (
-    <div className={`max-w-4xl ${mxAuto} px-6 py-8`}>
+    <div className={`w-full max-w-5xl px-6 pt-8 pb-6 ${mxAuto}`}>
       <h1 className="text-5xl font-normal tracking-tight text-foreground">
         Offene Verbindlichkeiten
       </h1>
@@ -85,13 +85,13 @@ export function VerbindlichkeitenPage() {
 
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="karte bg-card text-card-foreground border border-border rounded-xl p-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide">Offene Verbindlichkeiten gesamt</p>
-          <p className="text-xl font-bold text-slate-800 dark:text-slate-100 mt-1">{formatEuro(summeGesamt)}</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">Offene Verbindlichkeiten gesamt</p>
+          <p className="text-xl font-bold text-foreground mt-1">{formatEuro(summeGesamt)}</p>
         </div>
         <div className="karte bg-card text-card-foreground border border-border rounded-xl p-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide">Diese Woche fällig</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">Diese Woche fällig</p>
           <p className="text-xl font-bold text-amber-600 dark:text-amber-400 mt-1">
-            {formatEuro(summeDieseWoche)} <span className="text-sm font-normal text-slate-400">({dieseWoche.length})</span>
+            {formatEuro(summeDieseWoche)} <span className="text-sm font-normal text-muted-foreground">({dieseWoche.length})</span>
           </p>
         </div>
       </div>
@@ -110,14 +110,14 @@ export function VerbindlichkeitenPage() {
       />
 
       <div className="karte bg-card text-card-foreground border border-border rounded-xl overflow-hidden">
-        {isLoading && <p className="p-4 text-sm text-slate-400">Lade…</p>}
+        {isLoading && <p className="p-4 text-sm text-muted-foreground">Lade…</p>}
         {!isLoading && gefiltert.length === 0 && (
-          <p className="p-4 text-sm text-slate-400 italic">Keine offenen Verbindlichkeiten in dieser Auswahl.</p>
+          <p className="p-4 text-sm text-muted-foreground italic">Keine offenen Verbindlichkeiten in dieser Auswahl.</p>
         )}
         {gefiltert.length > 0 && (
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wide">
+              <tr className="bg-muted/50 text-muted-foreground text-[10px] uppercase tracking-wide">
                 <th className="text-left px-4 py-2">Lieferant</th>
                 <th className="text-left px-4 py-2 hidden sm:table-cell">Rechnungsdatum</th>
                 <th className="text-left px-4 py-2">Fällig am</th>
@@ -125,35 +125,35 @@ export function VerbindlichkeitenPage() {
                 <th className="text-right px-4 py-2">Restbetrag</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+            <tbody className="divide-y divide-border">
               {gefiltert.map(z => (
                 <tr
                   key={z.id}
                   onClick={() => navigate(`/rechnungen?open=${z.id}`)}
-                  className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50"
+                  className="cursor-pointer hover:bg-muted/50"
                 >
-                  <td className="px-4 py-2.5 text-slate-800 dark:text-slate-100">
+                  <td className="px-4 py-2.5 text-foreground">
                     {z.lieferant_name ?? z.partner_freitext ?? '—'}
-                    <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+                    <span className="block text-[10px] text-muted-foreground font-mono">
                       {z.rechnungsnummer ?? z.externe_belegnr ?? ''}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400 hidden sm:table-cell whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-muted-foreground hidden sm:table-cell whitespace-nowrap">
                     {formatDatum(z.datum)}
                   </td>
-                  <td className={`px-4 py-2.5 whitespace-nowrap ${z.ueberfaellig ? 'text-red-600 dark:text-red-400 font-medium' : 'text-slate-700 dark:text-slate-200'}`}>
+                  <td className={`px-4 py-2.5 whitespace-nowrap ${z.ueberfaellig ? 'text-red-600 dark:text-red-400 font-medium' : 'text-foreground'}`}>
                     {z.faellig_am ? formatDatum(z.faellig_am) : '—'}
                   </td>
                   <td className="px-4 py-2.5 hidden md:table-cell whitespace-nowrap">
                     {z.skontoFrist ? (
-                      <span className={z.skontoNochMoeglich ? 'text-green-600 dark:text-green-400' : 'text-slate-400 dark:text-slate-500'}>
+                      <span className={z.skontoNochMoeglich ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'}>
                         {z.skonto_prozent}% bis {formatDatum(z.skontoFrist)}
                       </span>
                     ) : (
-                      <span className="text-slate-300 dark:text-slate-600">—</span>
+                      <span className="text-muted-foreground/50">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-right font-mono font-semibold text-foreground whitespace-nowrap">
                     {formatEuro(z.restbetrag)}
                   </td>
                 </tr>

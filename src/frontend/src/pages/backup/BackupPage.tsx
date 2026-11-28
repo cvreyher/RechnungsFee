@@ -1,19 +1,50 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { cn } from 'cn'
 import { downloadBackup, getUnternehmen, updateUnternehmen, getBackupListe, wiederherstellenLokal, isTauri, getProfile } from '../../api/client'
-import type { BackupEintrag, UnternehmenEingabe } from '../../api/client'
+import type { BackupEintrag, Unternehmen, UnternehmenEingabe } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { BackupZipWiederherstellen } from '../../components/BackupZipWiederherstellen'
 import { GespeichertesPasswort } from '../../components/GespeichertesPasswort'
 import { passwortPlatzhalter } from '../../utils/passwortPlatzhalter'
-import { DatabaseExportIcon, DatabaseRestoreIcon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import {
+  Alert02Icon,
+  ArrowReloadHorizontalIcon,
+  BookOpen01Icon,
+  CheckmarkCircle02Icon,
+  Database01Icon,
+  DatabaseExportIcon,
+  DatabaseRestoreIcon,
+  Download04Icon,
+  FolderOpenIcon,
+  HardDriveIcon,
+  InformationCircleIcon,
+  ServerStack01Icon,
+  Tick02Icon,
+  ViewIcon,
+  ViewOffIcon,
+} from '@hugeicons/core-free-icons'
 import { SegmentTabs, type SegmentTab } from '@/components/SegmentTabs'
 import { Button } from '@/components/button/components/button'
+import { TitleCard } from '@/components/card/components/title-card'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
+import { FunSlider } from '@/components/fun-slider/components/fun-slider'
+import { Badge } from '@/components/status-badge/components/ui/badge'
+import { DataTable, type TableColumn } from '@/components/table/components/data-table'
+import {
+  MetricPanel,
+  MetricPanelGrid,
+  MetricPanelItem,
+  MetricPanelLabel,
+  MetricPanelValue,
+} from '@/components/metric-panel/components/metric-panel'
 
 type TabId = 'backup' | 'wiederherstellung'
-
-const inputCls = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
 
 // Datenpfad enthält seit dem Profilmanager eine zusätzliche profile/<Name>/-Ebene
 // (siehe database/connection.py) - Name dynamisch aus der API statt hartkodiert
@@ -36,7 +67,7 @@ function istSystemlaufwerk(pfad: string): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Tab-Navigation
+// Layout-Helfer
 // ---------------------------------------------------------------------------
 
 const TABS: SegmentTab<TabId>[] = [
@@ -44,42 +75,162 @@ const TABS: SegmentTab<TabId>[] = [
   { value: 'wiederherstellung', label: 'Wiederherstellung', icon: DatabaseRestoreIcon },
 ]
 
+type HinweisTon = 'amber' | 'blue' | 'red' | 'emerald'
+
+const HINWEIS_CLS: Record<HinweisTon, string> = {
+  amber:   'border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+  blue:    'border-blue-500/30 bg-blue-500/5 text-blue-700 dark:text-blue-300',
+  red:     'border-red-500/30 bg-red-500/5 text-red-700 dark:text-red-300',
+  emerald: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300',
+}
+
+const HINWEIS_ICON: Record<HinweisTon, typeof Alert02Icon> = {
+  amber:   Alert02Icon,
+  blue:    InformationCircleIcon,
+  red:     Alert02Icon,
+  emerald: CheckmarkCircle02Icon,
+}
+
+function Hinweis({ ton, children, className }: { ton: HinweisTon; children: ReactNode; className?: string }) {
+  return (
+    <div className={cn('flex gap-2 rounded-xl border px-3 py-2 text-xs', HINWEIS_CLS[ton], className)}>
+      <HugeiconsIcon icon={HINWEIS_ICON[ton]} className="mt-px size-4 shrink-0" />
+      <div className="min-w-0 flex-1 space-y-1.5">{children}</div>
+    </div>
+  )
+}
+
+function Abschnitt({ titel, beschreibung, aktion, children, className }: {
+  titel: string
+  beschreibung?: ReactNode
+  aktion?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section className={cn('flex flex-col gap-3', className)}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-medium text-foreground">{titel}</h3>
+          {beschreibung && <p className="text-xs text-muted-foreground">{beschreibung}</p>}
+        </div>
+        {aktion}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function PfadListe({ eintraege }: { eintraege: { os: string; pfad: string }[] }) {
+  return (
+    <div className="space-y-1.5">
+      {eintraege.map(({ os, pfad }) => (
+        <div key={os} className="flex items-center gap-2 text-sm">
+          <Badge variant="secondary" size="sm" shape="rounded" className="w-16 shrink-0 justify-center">{os}</Badge>
+          <code className="min-w-0 break-all font-mono text-xs text-muted-foreground">{pfad}</code>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function PasswortInput({ sichtbar, onSichtbarChange, invalid, ...props }: React.ComponentProps<typeof Input> & {
+  sichtbar: boolean
+  onSichtbarChange: () => void
+  invalid?: boolean
+}) {
+  return (
+    <div className="relative">
+      <Input {...props} type={sichtbar ? 'text' : 'password'} autoComplete="new-password"
+        aria-invalid={invalid || undefined} className="h-9 pr-10" />
+      <Button type="button" variant="ghost-muted" size="icon-xs" onClick={onSichtbarChange}
+        aria-label={sichtbar ? 'Passwort verbergen' : 'Passwort anzeigen'}
+        className="absolute right-1.5 top-1/2 -translate-y-1/2">
+        <HugeiconsIcon icon={sichtbar ? ViewOffIcon : ViewIcon} />
+      </Button>
+    </div>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Backup-Tab
 // ---------------------------------------------------------------------------
 
-function ExterneBackupEinstellungen() {
-  const queryClient = useQueryClient()
-  const { data } = useQuery({ queryKey: ['unternehmen'], queryFn: getUnternehmen })
+function ZielFeld({ label, optional, pfad, onPfadChange, lokalOk, onLokalOkChange, placeholder }: {
+  label: string
+  optional?: boolean
+  pfad: string
+  onPfadChange: (v: string) => void
+  lokalOk: boolean
+  onLokalOkChange: (v: boolean) => void
+  placeholder: string
+}) {
+  async function waehlePfad() {
+    if (!isTauri()) return
+    try {
+      const { open } = await import('@tauri-apps/plugin-dialog')
+      const selected = await open({ directory: true, title: 'Backup-Zielordner wählen' })
+      if (typeof selected === 'string' && selected) onPfadChange(selected)
+    } catch { /* Im Browser nicht verfügbar */ }
+  }
 
-  const [pfad1, setPfad1] = useState<string>('')
-  const [pfad2, setPfad2] = useState<string>('')
-  const [pfad1LokalOk, setPfad1LokalOk] = useState(false)
-  const [pfad2LokalOk, setPfad2LokalOk] = useState(false)
+  return (
+    <Field>
+      <FieldLabel>
+        {label}
+        {optional && <span className="font-normal text-muted-foreground">(optional)</span>}
+      </FieldLabel>
+      <div className="flex gap-2">
+        <Input type="text" value={pfad} onChange={e => onPfadChange(e.target.value)}
+          placeholder={placeholder} className="h-9 flex-1 font-mono text-xs" />
+        {isTauri() && (
+          <Button type="button" variant="outline" onClick={waehlePfad}>
+            <HugeiconsIcon icon={FolderOpenIcon} />
+            Ordner wählen
+          </Button>
+        )}
+      </div>
+      {istSystemlaufwerk(pfad) && (
+        <Hinweis ton="amber">
+          <p>
+            Systemlaufwerk – wird beim Beenden übersprungen, außer du bestätigst unten bewusst, dass
+            der Ordner trotzdem extern gesichert wird (z. B. automatisch per Sync-Client wie Dropbox,
+            Google Drive oder Proton Drive). Prüfe dabei den Datenschutz des jeweiligen Anbieters –
+            es handelt sich um GoBD-relevante Geschäftsdaten.
+          </p>
+          <label className="flex cursor-pointer items-start gap-2 font-medium">
+            <Checkbox className="mt-px" checked={lokalOk} onCheckedChange={c => onLokalOkChange(c === true)} />
+            <span>Dieser Ordner wird extern gesichert (z. B. per Sync-Client) – trotzdem verwenden</span>
+          </label>
+        </Hinweis>
+      )}
+    </Field>
+  )
+}
+
+function ExterneBackupEinstellungen() {
+  const { data, dataUpdatedAt } = useQuery({ queryKey: ['unternehmen'], queryFn: getUnternehmen })
+  // Formular neu aufbauen, sobald frische Daten ankommen (ersetzt das frühere setState-im-Effect)
+  return <ExterneBackupFormular key={dataUpdatedAt} data={data} />
+}
+
+function ExterneBackupFormular({ data }: { data: Unternehmen | null | undefined }) {
+  const queryClient = useQueryClient()
+
+  const [pfad1, setPfad1] = useState<string>(data?.backup_extern_pfad_1 ?? '')
+  const [pfad2, setPfad2] = useState<string>(data?.backup_extern_pfad_2 ?? '')
+  const [pfad1LokalOk, setPfad1LokalOk] = useState(data?.backup_extern_pfad_1_lokal_ok ?? false)
+  const [pfad2LokalOk, setPfad2LokalOk] = useState(data?.backup_extern_pfad_2_lokal_ok ?? false)
+  // Security-Audit F6: Passwörter kommen nie zurück – Felder leer = unverändert
   const [passwort, setPasswort] = useState<string>('')
   const [zeigPasswort, setZeigPasswort] = useState(false)
   const [passwortEntfernen, setPasswortEntfernen] = useState(false)
-  const [smbBenutzer, setSmbBenutzer] = useState<string>('')
+  const [smbBenutzer, setSmbBenutzer] = useState<string>(data?.backup_smb_benutzer ?? '')
   const [smbPasswort, setSmbPasswort] = useState<string>('')
   const [zeigSmbPasswort, setZeigSmbPasswort] = useState(false)
   const [smbPasswortEntfernen, setSmbPasswortEntfernen] = useState(false)
-  const [anzahl, setAnzahl] = useState<string>('5')
+  const [anzahl, setAnzahl] = useState<string>(String(data?.backup_extern_anzahl ?? 5))
   const [status, setStatus] = useState<'idle' | 'saving' | 'err'>('idle')
-
-  useEffect(() => {
-    if (!data) return
-    setPfad1(data.backup_extern_pfad_1 ?? '')
-    setPfad2(data.backup_extern_pfad_2 ?? '')
-    setPfad1LokalOk(data.backup_extern_pfad_1_lokal_ok ?? false)
-    setPfad2LokalOk(data.backup_extern_pfad_2_lokal_ok ?? false)
-    // Security-Audit F6: Passwörter kommen nie zurück – Felder leer = unverändert
-    setPasswort('')
-    setPasswortEntfernen(false)
-    setSmbBenutzer(data.backup_smb_benutzer ?? '')
-    setSmbPasswort('')
-    setSmbPasswortEntfernen(false)
-    setAnzahl(String(data.backup_extern_anzahl ?? 5))
-  }, [data])
 
   const mutation = useMutation({
     mutationFn: (payload: UnternehmenEingabe) => updateUnternehmen(payload),
@@ -91,16 +242,8 @@ function ExterneBackupEinstellungen() {
     onError: () => setStatus('err'),
   })
 
-  async function waehlePfad(setter: (v: string) => void) {
-    if (!isTauri()) return
-    try {
-      const { open } = await import('@tauri-apps/plugin-dialog')
-      const selected = await open({ directory: true, title: 'Backup-Zielordner wählen' })
-      if (typeof selected === 'string' && selected) setter(selected)
-    } catch { /* Im Browser nicht verfügbar */ }
-  }
-
   const hatZiel = !!(pfad1 || pfad2)
+  const hatSmb = pfad1.startsWith('smb://') || pfad2.startsWith('smb://')
   const passwortHinterlegt = !!data?.backup_extern_passwort_gesetzt && !passwortEntfernen
   const passwortFehlt = hatZiel && !passwort && !passwortHinterlegt
   const anzahlZahl = Number(anzahl)
@@ -124,169 +267,112 @@ function ExterneBackupEinstellungen() {
   }
 
   return (
-    <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
-      <div className="bg-blue-600 px-6 py-4">
-        <h2 className="text-white font-bold text-lg">Automatisches Backup beim Beenden</h2>
-        <p className="text-blue-100 text-sm mt-0.5">
-          Beim Schließen der App auf NAS, USB oder Netzlaufwerk sichern – immer AES-256-verschlüsselt (DSGVO Art. 32)
-        </p>
-      </div>
-      <div className="p-6 space-y-5">
-        <div className="space-y-4">
-          <div className="space-y-1">
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Ziel 1</label>
-            <div className="flex gap-2">
-              <input type="text" value={pfad1} onChange={e => setPfad1(e.target.value)}
-                placeholder="z.B. /mnt/nas/backup, \\NAS\backup oder smb://server/freigabe/backup"
-                className={`${inputCls} flex-1`} />
-              {isTauri() && (
-                <Button type="button" variant="outline" size="lg" onClick={() => waehlePfad(setPfad1)}>
-                  Ordner wählen
-                </Button>
-              )}
-            </div>
-            {istSystemlaufwerk(pfad1) && (
-              <div className="text-xs text-amber-700 dark:text-amber-400 space-y-1.5 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg p-2.5">
-                <p>
-                  Systemlaufwerk – wird beim Beenden übersprungen, außer du bestätigst unten bewusst, dass
-                  der Ordner trotzdem extern gesichert wird (z. B. automatisch per Sync-Client wie Dropbox,
-                  Google Drive oder Proton Drive). Prüfe dabei den Datenschutz des jeweiligen Anbieters –
-                  es handelt sich um GoBD-relevante Geschäftsdaten.
-                </p>
-                <label className="flex items-start gap-2 cursor-pointer font-medium">
-                  <input type="checkbox" className="mt-0.5" checked={pfad1LokalOk}
-                    onChange={e => setPfad1LokalOk(e.target.checked)} />
-                  <span>Dieser Ordner wird extern gesichert (z. B. per Sync-Client) – trotzdem verwenden</span>
-                </label>
-              </div>
-            )}
-          </div>
-          <div className="space-y-1">
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-              Ziel 2 <span className="font-normal text-slate-400">(optional)</span>
-            </label>
-            <div className="flex gap-2">
-              <input type="text" value={pfad2} onChange={e => setPfad2(e.target.value)}
-                placeholder="z.B. /media/usb/backup"
-                className={`${inputCls} flex-1`} />
-              {isTauri() && (
-                <Button type="button" variant="outline" size="lg" onClick={() => waehlePfad(setPfad2)}>
-                  Ordner wählen
-                </Button>
-              )}
-            </div>
-            {istSystemlaufwerk(pfad2) && (
-              <div className="text-xs text-amber-700 dark:text-amber-400 space-y-1.5 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg p-2.5">
-                <p>
-                  Systemlaufwerk – wird beim Beenden übersprungen, außer du bestätigst unten bewusst, dass
-                  der Ordner trotzdem extern gesichert wird (z. B. automatisch per Sync-Client wie Dropbox,
-                  Google Drive oder Proton Drive). Prüfe dabei den Datenschutz des jeweiligen Anbieters –
-                  es handelt sich um GoBD-relevante Geschäftsdaten.
-                </p>
-                <label className="flex items-start gap-2 cursor-pointer font-medium">
-                  <input type="checkbox" className="mt-0.5" checked={pfad2LokalOk}
-                    onChange={e => setPfad2LokalOk(e.target.checked)} />
-                  <span>Dieser Ordner wird extern gesichert (z. B. per Sync-Client) – trotzdem verwenden</span>
-                </label>
-              </div>
-            )}
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">Backups behalten</label>
-              <input type="number" min={1} max={999} value={anzahl}
-                onChange={e => setAnzahl(e.target.value)}
-                className={`${inputCls} w-24 ${anzahlUngueltig ? 'border-red-400 focus:ring-red-400' : ''}`} />
-              <span className="text-sm text-slate-500 dark:text-slate-400">je Ziel</span>
-            </div>
-            <p className="text-xs text-slate-400 dark:text-slate-500">
-              Nach jedem erfolgreichen Backup werden in jedem Zielordner nur die neuesten {anzahlUngueltig ? 'N' : anzahlZahl} RechnungsFee-Backups
-              behalten, ältere werden gelöscht. Andere Dateien im Ordner bleiben unberührt.
-              Die lokalen Backups im Programmordner sind fest auf die letzten 5 begrenzt.
-            </p>
-            {anzahlUngueltig && (
-              <p className="text-xs text-red-600 dark:text-red-400">Bitte eine Zahl zwischen 1 und 999 eingeben.</p>
-            )}
-          </div>
+    <TitleCard
+      heading="Automatisches Backup beim Beenden"
+      headingAs="h2"
+      icon={<HugeiconsIcon icon={ServerStack01Icon} />}
+      action={<Badge variant="info" size="sm" shape="rounded">AES-256</Badge>}
+      contentClassName="p-5 space-y-6"
+      footer={
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {status === 'err' && <span className="text-sm text-red-600 dark:text-red-400">Fehler beim Speichern</span>}
+          <Button type="button" onClick={speichern} disabled={!kannSpeichern} loading={status === 'saving'}>
+            {status === 'saving' ? 'Wird gespeichert…' : 'Einstellungen speichern'}
+          </Button>
         </div>
+      }
+    >
+      <p className="text-sm text-muted-foreground">
+        Beim Schließen der App auf NAS, USB oder Netzlaufwerk sichern – immer AES-256-verschlüsselt (DSGVO Art. 32).
+      </p>
 
-        {/* SMB-Zugangsdaten – erscheinen nur wenn mindestens ein smb://-Pfad eingetragen ist */}
-        {(pfad1.startsWith('smb://') || pfad2.startsWith('smb://')) && (
-          <>
-            <hr className="border-slate-100 dark:border-slate-700" />
-            <div className="space-y-3">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">SMB-Zugangsdaten</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-xs text-slate-500 dark:text-slate-400">Benutzername</label>
-                  <input type="text" value={smbBenutzer} onChange={e => setSmbBenutzer(e.target.value)}
-                    placeholder="z.B. backup-user"
-                    className={inputCls} />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-xs text-slate-500 dark:text-slate-400">Passwort</label>
-                  <div className="relative">
-                    <input type={zeigSmbPasswort ? 'text' : 'password'} autoComplete="new-password" value={smbPasswort}
-                      onChange={e => { setSmbPasswort(e.target.value); setSmbPasswortEntfernen(false) }}
-                      placeholder={passwortPlatzhalter(data?.backup_smb_passwort_gesetzt, smbPasswortEntfernen, 'SMB-Passwort')}
-                      className={`${inputCls} pr-20`} />
-                    <Button type="button" variant="ghost-muted" size="xs" onClick={() => setZeigSmbPasswort(z => !z)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2">
-                      {zeigSmbPasswort ? 'Verbergen' : 'Anzeigen'}
-                    </Button>
-                  </div>
-                  <GespeichertesPasswort gesetzt={data?.backup_smb_passwort_gesetzt} neuEingegeben={!!smbPasswort}
-                    entfernen={smbPasswortEntfernen} onEntfernenChange={setSmbPasswortEntfernen} />
-                </div>
-              </div>
-              <p className="text-xs text-slate-400 dark:text-slate-500">
-                Wird nur für smb://-Pfade verwendet. Leer lassen wenn die Freigabe ohne Passwort erreichbar ist.
-              </p>
-            </div>
-          </>
-        )}
+      <Abschnitt titel="Backup-Ziele" beschreibung="Lokaler Ordner, Netzlaufwerk oder smb://-Freigabe.">
+        <ZielFeld label="Ziel 1" pfad={pfad1} onPfadChange={setPfad1}
+          lokalOk={pfad1LokalOk} onLokalOkChange={setPfad1LokalOk}
+          placeholder="z.B. /mnt/nas/backup, \\NAS\backup oder smb://server/freigabe/backup" />
+        <ZielFeld label="Ziel 2" optional pfad={pfad2} onPfadChange={setPfad2}
+          lokalOk={pfad2LokalOk} onLokalOkChange={setPfad2LokalOk}
+          placeholder="z.B. /media/usb/backup" />
+      </Abschnitt>
 
-        <hr className="border-slate-100 dark:border-slate-700" />
-
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-            Verschlüsselungs-Passwort{hatZiel && <span className="ml-1 text-red-500">*</span>}
-          </label>
-          <div className="relative">
-            <input type={zeigPasswort ? 'text' : 'password'} autoComplete="new-password" value={passwort}
-              onChange={e => { setPasswort(e.target.value); setPasswortEntfernen(false) }}
-              placeholder={passwortPlatzhalter(data?.backup_extern_passwort_gesetzt, passwortEntfernen,
-                hatZiel ? 'Pflichtfeld – externes Backup ist immer verschlüsselt' : 'Wird benötigt sobald ein Ziel konfiguriert ist')}
-              className={`${inputCls} pr-24 ${passwortFehlt ? 'border-red-400 focus:ring-red-400' : ''}`} />
-            <Button type="button" variant="ghost-muted" size="xs" onClick={() => setZeigPasswort(z => !z)}
-              className="absolute right-2 top-1/2 -translate-y-1/2">
-              {zeigPasswort ? 'Verbergen' : 'Anzeigen'}
-            </Button>
+      <Abschnitt titel="Aufbewahrung">
+        <Field>
+          <FieldLabel htmlFor="backup-anzahl">Backups behalten</FieldLabel>
+          <div className="flex items-center gap-3">
+            <Input id="backup-anzahl" type="number" min={1} max={999} value={anzahl}
+              onChange={e => setAnzahl(e.target.value)} aria-invalid={anzahlUngueltig || undefined}
+              className="h-9 w-24 tabular-nums" />
+            <span className="text-sm text-muted-foreground">je Ziel</span>
           </div>
+          <FieldDescription className="text-xs">
+            Nach jedem erfolgreichen Backup werden in jedem Zielordner nur die neuesten{' '}
+            <span className="tabular-nums">{anzahlUngueltig ? 'N' : anzahlZahl}</span> RechnungsFee-Backups
+            behalten, ältere werden gelöscht. Andere Dateien im Ordner bleiben unberührt.
+            Die lokalen Backups im Programmordner sind fest auf die letzten 5 begrenzt.
+          </FieldDescription>
+          {anzahlUngueltig && <FieldError className="text-xs">Bitte eine Zahl zwischen 1 und 999 eingeben.</FieldError>}
+        </Field>
+      </Abschnitt>
+
+      {/* SMB-Zugangsdaten – erscheinen nur wenn mindestens ein smb://-Pfad eingetragen ist */}
+      {hatSmb && (
+        <Abschnitt titel="SMB-Zugangsdaten"
+          beschreibung="Wird nur für smb://-Pfade verwendet. Leer lassen wenn die Freigabe ohne Passwort erreichbar ist.">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="smb-benutzer">Benutzername</FieldLabel>
+              <Input id="smb-benutzer" type="text" value={smbBenutzer} onChange={e => setSmbBenutzer(e.target.value)}
+                placeholder="z.B. backup-user" className="h-9" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="smb-passwort">Passwort</FieldLabel>
+              <PasswortInput id="smb-passwort" value={smbPasswort}
+                sichtbar={zeigSmbPasswort} onSichtbarChange={() => setZeigSmbPasswort(z => !z)}
+                onChange={e => { setSmbPasswort(e.target.value); setSmbPasswortEntfernen(false) }}
+                placeholder={passwortPlatzhalter(data?.backup_smb_passwort_gesetzt, smbPasswortEntfernen, 'SMB-Passwort')} />
+              <GespeichertesPasswort gesetzt={data?.backup_smb_passwort_gesetzt} neuEingegeben={!!smbPasswort}
+                entfernen={smbPasswortEntfernen} onEntfernenChange={setSmbPasswortEntfernen} />
+            </Field>
+          </div>
+        </Abschnitt>
+      )}
+
+      <Abschnitt titel="Verschlüsselung" beschreibung="Dieses Passwort wird zur Wiederherstellung benötigt – sicher aufbewahren.">
+        <Field data-invalid={passwortFehlt || undefined}>
+          <FieldLabel htmlFor="backup-passwort">
+            Verschlüsselungs-Passwort{hatZiel && <span className="text-red-500">*</span>}
+          </FieldLabel>
+          <PasswortInput id="backup-passwort" value={passwort} invalid={passwortFehlt}
+            sichtbar={zeigPasswort} onSichtbarChange={() => setZeigPasswort(z => !z)}
+            onChange={e => { setPasswort(e.target.value); setPasswortEntfernen(false) }}
+            placeholder={passwortPlatzhalter(data?.backup_extern_passwort_gesetzt, passwortEntfernen,
+              hatZiel ? 'Pflichtfeld – externes Backup ist immer verschlüsselt' : 'Wird benötigt sobald ein Ziel konfiguriert ist')} />
           <GespeichertesPasswort gesetzt={data?.backup_extern_passwort_gesetzt} neuEingegeben={!!passwort}
             entfernen={passwortEntfernen} onEntfernenChange={setPasswortEntfernen} />
           {passwortFehlt && (
-            <p className="text-xs text-red-600 dark:text-red-400">
+            <FieldError className="text-xs">
               Externes Backup erfordert ein Passwort – Kundendaten müssen gemäß DSGVO Art. 32 verschlüsselt gespeichert werden.
-            </p>
+            </FieldError>
           )}
           {passwort && (
-            <p className="text-xs text-slate-400 dark:text-slate-500">
-              Datei wird als <code className="font-mono">.zip.enc</code> gespeichert. Dieses Passwort wird zur Wiederherstellung benötigt – sicher aufbewahren.
-            </p>
+            <FieldDescription className="text-xs">
+              Datei wird als <code className="font-mono">.zip.enc</code> gespeichert.
+            </FieldDescription>
           )}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Button type="button" size="lg" onClick={speichern} disabled={!kannSpeichern}>
-            {status === 'saving' ? 'Wird gespeichert…' : 'Einstellungen speichern'}
-          </Button>
-          {status === 'err' && <span className="text-sm text-red-600 dark:text-red-400">Fehler beim Speichern</span>}
-        </div>
-      </div>
-    </div>
+        </Field>
+      </Abschnitt>
+    </TitleCard>
   )
 }
+
+const GESICHERT = [
+  'Alle Journaleinträge und Tagesabschlüsse',
+  'Rechnungen (Eingang & Ausgang) mit Zahlungen',
+  'Kunden und Lieferanten',
+  'Unternehmensdaten, Konten, Kategorien',
+  'Nummernkreise und alle Einstellungen',
+  'Hochgeladene Belege und Eingangsrechnungen (PDF, Scans)',
+]
 
 function BackupTab() {
   const [laedt, setLaedt] = useState(false)
@@ -308,72 +394,62 @@ function BackupTab() {
 
   return (
     <div className="space-y-6">
-      {/* Manuelles Backup */}
-      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
-        <div className="bg-green-600 px-6 py-4">
-          <h2 className="text-white font-bold text-lg">Manuelles Backup</h2>
-          <p className="text-green-100 text-sm mt-0.5">ZIP-Archiv (Datenbank + Belege) herunterladen</p>
-        </div>
-        <div className="p-6 space-y-5">
-          {fehler && <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-lg px-4 py-3 text-sm text-red-700 dark:text-red-300">Fehler: {fehler}</div>}
-          {erfolg && <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg px-4 py-3 text-sm text-green-700 dark:text-green-300">✓ {erfolg}</div>}
-
-          <div className="flex items-start gap-4">
-            <Button size="lg" onClick={handleBackup} disabled={laedt}
-              className="shrink-0">
-              {laedt ? <><span className="animate-spin">⏳</span>Wird erstellt…</> : <>💾 Backup herunterladen</>}
+      <TitleCard
+        heading="Backup jetzt erstellen"
+        headingAs="h2"
+        icon={<HugeiconsIcon icon={Download04Icon} />}
+        contentClassName="p-5 space-y-5"
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              Dateiname: <span className="font-mono text-foreground">RechnungsFee-Backup-JJJJ-MM-TT.zip</span>
+            </p>
+            <Button onClick={handleBackup} loading={laedt} disabled={laedt}>
+              {!laedt && <HugeiconsIcon icon={Download04Icon} />}
+              {laedt ? 'Wird erstellt…' : 'Backup herunterladen'}
             </Button>
-            <p className="text-sm text-slate-500 dark:text-slate-400 pt-1.5">
-              Dateiname: <span className="font-mono text-slate-700 dark:text-slate-200">RechnungsFee-Backup-JJJJ-MM-TT.zip</span>
-            </p>
           </div>
+        }
+      >
+        <p className="text-sm text-muted-foreground">ZIP-Archiv (Datenbank + Belege) herunterladen.</p>
 
-          <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg px-4 py-3 flex gap-3">
-            <span className="text-amber-500 shrink-0 mt-0.5">⚠</span>
-            <p className="text-xs text-amber-800 dark:text-amber-300">
-              Der Download ist <strong>unverschlüsselt</strong> – die ZIP-Datei enthält alle Kundendaten und Rechnungen im Klartext.
-              Nur an sicheren, zugangsbeschränkten Orten aufbewahren.
-            </p>
-          </div>
+        {fehler && <Hinweis ton="red">Fehler: {fehler}</Hinweis>}
+        {erfolg && <Hinweis ton="emerald">{erfolg}</Hinweis>}
 
-          <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-4 space-y-2">
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Was wird gesichert?</p>
-            <ul className="text-sm text-slate-600 dark:text-slate-300 space-y-1">
-              {['Alle Journaleinträge und Tagesabschlüsse', 'Rechnungen (Eingang & Ausgang) mit Zahlungen',
-                'Kunden und Lieferanten', 'Unternehmensdaten, Konten, Kategorien',
-                'Nummernkreise und alle Einstellungen', 'Hochgeladene Belege und Eingangsrechnungen (PDF, Scans)',
-              ].map(item => (
-                <li key={item} className="flex items-center gap-2 list-none">
-                  <span className="text-green-500 shrink-0">✓</span>{item}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
+        <Hinweis ton="amber">
+          Der Download ist <strong>unverschlüsselt</strong> – die ZIP-Datei enthält alle Kundendaten und Rechnungen im Klartext.
+          Nur an sicheren, zugangsbeschränkten Orten aufbewahren.
+        </Hinweis>
 
-      {/* Externe Backup-Ziele */}
+        <Abschnitt titel="Was wird gesichert?">
+          <ul className="grid gap-x-4 gap-y-1.5 text-sm text-foreground sm:grid-cols-2">
+            {GESICHERT.map(item => (
+              <li key={item} className="flex items-start gap-2">
+                <HugeiconsIcon icon={Tick02Icon} className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </Abschnitt>
+      </TitleCard>
+
       <ExterneBackupEinstellungen />
 
-      {/* Automatische Backups – Info */}
-      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm p-6 space-y-3">
-        <h2 className="font-semibold text-slate-800 dark:text-slate-100">Lokale automatische Backups</h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+      <TitleCard
+        heading="Lokale automatische Backups"
+        headingAs="h2"
+        icon={<HugeiconsIcon icon={HardDriveIcon} />}
+        contentClassName="p-5 space-y-4"
+      >
+        <p className="text-sm text-muted-foreground">
           Beim Beenden der App und vor Datenbankmigrationen wird automatisch ein lokales DB-Backup erstellt (max. 5 Kopien).
         </p>
-        <div className="space-y-1.5">
-          {[
-            { os: 'Linux',   pfad: `~/.local/share/RechnungsFee/${profilPfad}backups/` },
-            { os: 'Windows', pfad: `%APPDATA%\\RechnungsFee\\${profilPfad.replace(/\//g, '\\')}backups\\` },
-            { os: 'macOS',   pfad: `~/Library/Application Support/RechnungsFee/${profilPfad}backups/` },
-          ].map(({ os, pfad }) => (
-            <div key={os} className="flex items-center gap-2 text-sm">
-              <span className="text-xs bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded font-medium w-16 text-center shrink-0">{os}</span>
-              <code className="text-slate-600 dark:text-slate-300 font-mono text-xs">{pfad}</code>
-            </div>
-          ))}
-        </div>
-      </div>
+        <PfadListe eintraege={[
+          { os: 'Linux',   pfad: `~/.local/share/RechnungsFee/${profilPfad}backups/` },
+          { os: 'Windows', pfad: `%APPDATA%\\RechnungsFee\\${profilPfad.replace(/\//g, '\\')}backups\\` },
+          { os: 'macOS',   pfad: `~/Library/Application Support/RechnungsFee/${profilPfad}backups/` },
+        ]} />
+      </TitleCard>
     </div>
   )
 }
@@ -411,80 +487,136 @@ function LokaleBackupListe({ onErfolg }: { onErfolg: () => void }) {
     refetchOnWindowFocus: false,
   })
   const [selected, setSelected] = useState<BackupEintrag | null>(null)
-  const [status, setStatus] = useState<'idle' | 'loading' | 'err'>('idle')
-  const [fehler, setFehler] = useState<string | null>(null)
 
-  async function wiederherstellen(eintrag: BackupEintrag) {
-    setStatus('loading'); setFehler(null)
-    try {
-      await wiederherstellenLokal(eintrag.dateiname)
-      onErfolg()
-    } catch (e) {
-      setFehler(e instanceof Error ? e.message : 'Unbekannter Fehler')
-      setStatus('err')
-    }
+  async function wiederherstellen() {
+    if (!selected) return
+    // Fehler werfen → FunSlider zeigt den Fehlerzustand
+    await wiederherstellenLokal(selected.dateiname)
+    onErfolg()
   }
 
-  if (isLoading) {
-    return <p className="text-sm text-slate-400 py-2">Lade Backup-Liste…</p>
+  function toggle(eintrag: BackupEintrag) {
+    setSelected(s => (s?.dateiname === eintrag.dateiname ? null : eintrag))
   }
+
   if (error) {
-    return <p className="text-sm text-red-500 py-2">Fehler beim Laden der Backups</p>
+    return <Hinweis ton="red">Fehler beim Laden der Backups</Hinweis>
   }
-  if (!liste || liste.length === 0) {
-    return (
-      <p className="text-sm text-slate-500 dark:text-slate-400 py-2">
-        Noch keine lokalen Backups vorhanden. Backups werden automatisch beim Beenden der App erstellt.
-      </p>
-    )
-  }
+
+  const eintraege = liste ?? []
+  const neuestes = eintraege.reduce<string | null>(
+    (max, e) => (e.timestamp && (!max || e.timestamp > max) ? e.timestamp : max), null)
+  const gesamt = eintraege.reduce((s, e) => s + e.groesse, 0)
+
+  const spalten: TableColumn<BackupEintrag>[] = [
+    {
+      key: 'timestamp',
+      header: 'Datum',
+      sortable: true,
+      sortValue: e => e.timestamp ?? '',
+      verticalAlign: 'middle',
+      cell: e => (
+        <div className="min-w-0">
+          <p className="truncate font-medium tabular-nums text-foreground">{formatTimestamp(e.timestamp)}</p>
+          <p className="truncate font-mono text-xs text-muted-foreground">{e.dateiname}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'groesse',
+      header: 'Größe',
+      width: '110px',
+      align: 'right',
+      sortable: true,
+      sortValue: e => e.groesse,
+      verticalAlign: 'middle',
+      collapsePriority: 1,
+      cell: e => <span className="tabular-nums text-muted-foreground">{formatBytes(e.groesse)}</span>,
+    },
+    {
+      key: 'aktion',
+      header: '',
+      width: '150px',
+      align: 'right',
+      verticalAlign: 'middle',
+      cell: e => (
+        <Button type="button" size="sm"
+          variant={selected?.dateiname === e.dateiname ? 'secondary' : 'outline'}
+          onClick={ev => { ev.stopPropagation(); toggle(e) }}>
+          {selected?.dateiname === e.dateiname ? 'Ausgewählt' : 'Wiederherstellen'}
+        </Button>
+      ),
+    },
+  ]
 
   return (
-    <div className="space-y-3">
-      <div className="divide-y divide-slate-100 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
-        {liste.map(eintrag => (
-          <div key={eintrag.dateiname}
-            className={`flex items-center justify-between px-4 py-3 text-sm transition-colors ${
-              selected?.dateiname === eintrag.dateiname
-                ? 'bg-orange-50 dark:bg-orange-950'
-                : 'bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750'
-            }`}>
-            <div className="space-y-0.5 min-w-0">
-              <p className="font-medium text-slate-800 dark:text-slate-100 truncate">
-                {formatTimestamp(eintrag.timestamp)}
-              </p>
-              <p className="text-xs text-slate-400 font-mono">{eintrag.dateiname} · {formatBytes(eintrag.groesse)}</p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setSelected(selected?.dateiname === eintrag.dateiname ? null : eintrag)}
-              className="ml-3 shrink-0">
-              Auswählen
-            </Button>
+    <div className="space-y-4">
+      {eintraege.length > 0 && (
+        <MetricPanel>
+          <div className="border-table-card-border bg-table-card shadow-table-card mt-0.5 overflow-hidden rounded-[14px] border">
+            <MetricPanelGrid columns={3}>
+              <MetricPanelItem>
+                <MetricPanelLabel>Letztes Backup</MetricPanelLabel>
+                <MetricPanelValue className="tabular-nums">{formatTimestamp(neuestes)}</MetricPanelValue>
+              </MetricPanelItem>
+              <MetricPanelItem>
+                <MetricPanelLabel>Anzahl</MetricPanelLabel>
+                <MetricPanelValue className="tabular-nums">{eintraege.length}</MetricPanelValue>
+              </MetricPanelItem>
+              <MetricPanelItem>
+                <MetricPanelLabel>Gesamtgröße</MetricPanelLabel>
+                <MetricPanelValue className="tabular-nums">{formatBytes(gesamt)}</MetricPanelValue>
+              </MetricPanelItem>
+            </MetricPanelGrid>
           </div>
-        ))}
-      </div>
+        </MetricPanel>
+      )}
+
+      <DataTable<BackupEintrag>
+        data={eintraege}
+        columns={spalten}
+        getRowId={e => e.dateiname}
+        rowSizing="content"
+        autoHeight
+        height={240}
+        loading={isLoading}
+        defaultSort={{ key: 'timestamp', direction: 'desc' }}
+        onRowClick={toggle}
+        rowKeyboardActivation={false}
+        getRowClassName={e => cn(selected?.dateiname === e.dateiname && 'bg-muted hover:bg-muted')}
+        emptyState={
+          <p className="p-8 text-center text-sm text-muted-foreground">
+            Noch keine lokalen Backups vorhanden. Backups werden automatisch beim Beenden der App erstellt.
+          </p>
+        }
+      />
 
       {selected && (
-        <div className="bg-orange-50 dark:bg-orange-950 border border-orange-200 dark:border-orange-800 rounded-lg p-4 space-y-3">
-          <p className="text-sm font-medium text-orange-800 dark:text-orange-200">
-            Backup vom {formatTimestamp(selected.timestamp)} wiederherstellen?
-          </p>
-          <p className="text-xs text-orange-700 dark:text-orange-300">
-            Nur die Datenbank wird wiederhergestellt – hochgeladene Belege bleiben unverändert.
-            Die aktuellen Daten werden vor der Wiederherstellung automatisch gesichert.
-          </p>
-          {fehler && <p className="text-xs text-red-600 dark:text-red-400">{fehler}</p>}
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => { setSelected(null); setFehler(null); setStatus('idle') }}>
+        <div className="space-y-3 rounded-xl border border-border p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-foreground">
+                Backup vom <span className="tabular-nums">{formatTimestamp(selected.timestamp)}</span> wiederherstellen?
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Nur die Datenbank wird wiederhergestellt – hochgeladene Belege bleiben unverändert.
+                Die aktuellen Daten werden vor der Wiederherstellung automatisch gesichert.
+              </p>
+            </div>
+            <Button type="button" variant="ghost-muted" size="sm" onClick={() => setSelected(null)}>
               Abbrechen
             </Button>
-            <Button type="button" variant="destructive" size="sm" onClick={() => wiederherstellen(selected)} disabled={status === 'loading'}>
-              {status === 'loading' ? 'Wird vorbereitet…' : 'Ja, wiederherstellen'}
-            </Button>
           </div>
+          <FunSlider
+            key={selected.dateiname}
+            className="w-full"
+            label="Zum Wiederherstellen schieben"
+            hint="Bis zum Ende schieben oder Enter drücken"
+            pendingLabel="Wird vorbereitet…"
+            successLabel="Bereit"
+            errorLabel="Wiederherstellung fehlgeschlagen"
+            onConfirm={wiederherstellen}
+          />
         </div>
       )}
     </div>
@@ -510,56 +642,59 @@ function WiederherstellungTab() {
 
   return (
     <div className="space-y-6">
-
-      {/* Lokale Backups */}
-      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm overflow-hidden">
-        <div className="bg-orange-600 px-6 py-4">
-          <h2 className="text-white font-bold text-lg">Lokales Backup wiederherstellen</h2>
-          <p className="text-orange-100 text-sm mt-0.5">
-            Aus einem automatisch erstellten Snapshot – für die schnelle Wiederherstellung nach einem Fehler.
-            Kein Passwort, kein Datei-Upload nötig.
-          </p>
+      <TitleCard
+        heading="Lokales Backup wiederherstellen"
+        headingAs="h2"
+        icon={<HugeiconsIcon icon={DatabaseRestoreIcon} />}
+        action={
           <Button
             type="button"
-            variant="link"
-            size="xs"
+            variant="ghost-muted"
+            size="sm"
             onClick={() => import('../../api/client').then(m => m.openUrl('https://github.com/nicolettas-muggelbude/RechnungsFee/wiki/Backup#aus-lokalem-snapshot'))}
-            className="h-auto p-0 mt-1.5 text-orange-100 underline hover:text-white"
           >
-            Mehr dazu im Handbuch →
+            <HugeiconsIcon icon={BookOpen01Icon} />
+            Handbuch
           </Button>
-        </div>
-        <div className="p-6 space-y-4">
-          {neustartBereit ? (
-            <div className="space-y-4">
-              <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg px-4 py-3 text-sm text-green-700 dark:text-green-300">
-                ✓ Backup bereit – RechnungsFee stellt die Daten beim Neustart wieder her.
-              </div>
-              {isTauri() ? (
-                <Button variant="destructive" size="lg" onClick={neustart}>
-                  Jetzt neu starten und wiederherstellen
-                </Button>
-              ) : (
-                <p className="text-sm text-slate-500 dark:text-slate-400">Bitte starte RechnungsFee neu um die Wiederherstellung abzuschließen.</p>
-              )}
-            </div>
-          ) : (
-            <LokaleBackupListe onErfolg={() => setStatus('bereit')} />
-          )}
-          <p className="text-xs text-slate-400 dark:text-slate-500">
-            Hinweis: Lokale Backups enthalten nur die Datenbank – hochgeladene Belege bleiben beim Wiederherstellen unverändert.
-          </p>
-        </div>
-      </div>
+        }
+        contentClassName="p-5 space-y-5"
+      >
+        <p className="text-sm text-muted-foreground">
+          Aus einem automatisch erstellten Snapshot – für die schnelle Wiederherstellung nach einem Fehler.
+          Kein Passwort, kein Datei-Upload nötig.
+        </p>
 
-      {/* Manuelles ZIP-Backup hochladen */}
+        {neustartBereit ? (
+          <div className="space-y-4">
+            <Hinweis ton="emerald">Backup bereit – RechnungsFee stellt die Daten beim Neustart wieder her.</Hinweis>
+            {isTauri() ? (
+              <Button variant="destructive" onClick={neustart}>
+                <HugeiconsIcon icon={ArrowReloadHorizontalIcon} />
+                Jetzt neu starten und wiederherstellen
+              </Button>
+            ) : (
+              <p className="text-sm text-muted-foreground">Bitte starte RechnungsFee neu um die Wiederherstellung abzuschließen.</p>
+            )}
+          </div>
+        ) : (
+          <LokaleBackupListe onErfolg={() => setStatus('bereit')} />
+        )}
+
+        <Hinweis ton="blue">
+          Lokale Backups enthalten nur die Datenbank – hochgeladene Belege bleiben beim Wiederherstellen unverändert.
+        </Hinweis>
+      </TitleCard>
+
       <BackupZipWiederherstellen />
 
-      {/* Manuelle Anleitung als Fallback */}
-      <div className="karte bg-card text-card-foreground border border-border rounded-xl shadow-sm p-6 space-y-3">
-        <h2 className="font-semibold text-slate-800 dark:text-slate-100">Manuelle Wiederherstellung</h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">Alternativ kannst du ein Backup manuell einspielen:</p>
-        <ol className="text-sm text-slate-600 dark:text-slate-300 space-y-2 list-none">
+      <TitleCard
+        heading="Manuelle Wiederherstellung"
+        headingAs="h2"
+        icon={<HugeiconsIcon icon={Database01Icon} />}
+        contentClassName="p-5 space-y-4"
+      >
+        <p className="text-sm text-muted-foreground">Alternativ kannst du ein Backup manuell einspielen:</p>
+        <ol className="space-y-2 text-sm text-foreground">
           {[
             'RechnungsFee beenden',
             'ZIP entpacken',
@@ -567,25 +702,22 @@ function WiederherstellungTab() {
             'uploads/-Ordner in den Datenpfad kopieren',
             'RechnungsFee neu starten',
           ].map((schritt, i) => (
-            <li key={i} className="flex items-start gap-2">
-              <span className="bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+            <li key={i} className="flex items-start gap-2.5">
+              <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium tabular-nums text-muted-foreground">
+                {i + 1}
+              </span>
               {schritt}
             </li>
           ))}
         </ol>
-        <div className="space-y-1.5 pt-1">
-          {[
+        <Abschnitt titel="Datenpfad">
+          <PfadListe eintraege={[
             { os: 'Linux',   pfad: `~/.local/share/RechnungsFee/${profilPfad}` },
             { os: 'Windows', pfad: `%APPDATA%\\RechnungsFee\\${profilPfad.replace(/\//g, '\\')}` },
             { os: 'macOS',   pfad: `~/Library/Application Support/RechnungsFee/${profilPfad}` },
-          ].map(({ os, pfad }) => (
-            <div key={os} className="flex items-center gap-2 text-sm">
-              <span className="text-xs bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded font-medium w-16 text-center shrink-0">{os}</span>
-              <code className="text-slate-600 dark:text-slate-300 font-mono text-xs">{pfad}</code>
-            </div>
-          ))}
-        </div>
-      </div>
+          ]} />
+        </Abschnitt>
+      </TitleCard>
     </div>
   )
 }
@@ -599,7 +731,7 @@ export function BackupPage() {
   const [activeTab, setActiveTab] = useState<TabId>('backup')
 
   return (
-    <div className={`px-6 pt-8 pb-6 max-w-4xl ${mxAuto} space-y-6`}>
+    <div className={cn('w-full max-w-5xl px-6 pt-8 pb-6', mxAuto)}>
       <div className="mb-8">
         <h1 className="text-5xl font-normal tracking-tight text-foreground">Backup & Wiederherstellung</h1>
         <p className="mt-1 text-sm text-muted-foreground">Deine Daten sichern und im Notfall wiederherstellen.</p>
@@ -607,8 +739,10 @@ export function BackupPage() {
 
       <SegmentTabs value={activeTab} onChange={setActiveTab} tabs={TABS} aria-label="Bereich" />
 
-      {activeTab === 'backup'          && <BackupTab />}
-      {activeTab === 'wiederherstellung' && <WiederherstellungTab />}
+      <div className="mt-6 space-y-6">
+        {activeTab === 'backup'            && <BackupTab />}
+        {activeTab === 'wiederherstellung' && <WiederherstellungTab />}
+      </div>
     </div>
   )
 }

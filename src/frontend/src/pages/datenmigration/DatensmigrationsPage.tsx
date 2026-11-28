@@ -264,25 +264,25 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
             onClick={() => dateiRef.current?.click()}
             onDragOver={e => e.preventDefault()}
             onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) setDatei(f) }}
-            className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${datei ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-300 dark:border-slate-600 hover:border-blue-400'}`}
+            className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${datei ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/20' : 'border-border hover:border-blue-400'}`}
           >
             <input ref={dateiRef} type="file" accept=".csv,.txt" className="hidden" onChange={e => setDatei(e.target.files?.[0] ?? null)} />
-            <span className="material-symbols-outlined text-4xl text-slate-400 dark:text-slate-500">upload_file</span>
+            <span className="material-symbols-outlined text-4xl text-muted-foreground">upload_file</span>
             {datei ? (
               <p className="mt-2 text-sm font-medium text-blue-700 dark:text-blue-300">{datei.name}</p>
             ) : (
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">CSV-Datei hier ablegen oder klicken</p>
+              <p className="mt-2 text-sm text-muted-foreground">CSV-Datei hier ablegen oder klicken</p>
             )}
           </div>
 
           <div className="flex items-center gap-6">
-            <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-700 dark:text-slate-300">
-              <input type="checkbox" checked={hatHeader} onChange={e => setHatHeader(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-blue-600" />
+            <label className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
+              <input type="checkbox" checked={hatHeader} onChange={e => setHatHeader(e.target.checked)} className="h-4 w-4 rounded border-border text-blue-600" />
               Erste Zeile ist Kopfzeile
             </label>
             {typ === 'gemischt' && (
-              <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-700 dark:text-slate-300">
-                <input type="checkbox" checked={typErkennungAktiv} onChange={e => setTypErkennungAktiv(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-blue-600" />
+              <label className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
+                <input type="checkbox" checked={typErkennungAktiv} onChange={e => setTypErkennungAktiv(e.target.checked)} className="h-4 w-4 rounded border-border text-blue-600" />
                 Typ per Nummer erkennen (10xxx = Kunde, 70xxx = Lieferant)
               </label>
             )}
@@ -290,7 +290,7 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
 
           {mappingVorlagen.filter(v => v.typ === typ || v.typ === 'gemischt').length > 0 && (
             <div className="space-y-1">
-              <p className="text-xs text-slate-500 dark:text-slate-400">Gespeichertes Mapping laden:</p>
+              <p className="text-xs text-muted-foreground">Gespeichertes Mapping laden:</p>
               <div className="flex flex-wrap gap-2">
                 {mappingVorlagen.filter(v => v.typ === typ || v.typ === 'gemischt').map(v => (
                   <Button key={v.id} variant="outline" size="xs" onClick={() => vorlageAnwenden(v)}>
@@ -317,24 +317,24 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide border-b border-slate-200 dark:border-slate-700">
+                <tr className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b border-border">
                   <th className="pb-2 pr-4">Spalte in CSV</th>
                   <th className="pb-2 pr-4">Beispielwerte</th>
                   <th className="pb-2">Zielfeld</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-border">
                 {spaltenInfo.spaltennamen.map((sp, i) => (
                   <tr key={sp}>
-                    <td className="py-2 pr-4 font-medium text-slate-700 dark:text-slate-300">{sp}</td>
-                    <td className="py-2 pr-4 text-slate-400 dark:text-slate-500 text-xs">
+                    <td className="py-2 pr-4 font-medium text-foreground">{sp}</td>
+                    <td className="py-2 pr-4 text-muted-foreground text-xs">
                       {spaltenInfo.vorschau.slice(0, 3).map(row => row[i]).filter(Boolean).join(' · ')}
                     </td>
                     <td className="py-2">
                       <SelectFeld
                         value={mapping[sp] ?? '__ignorieren__'}
                         onChange={e => setMapping(m => ({ ...m, [sp]: e.target.value }))}
-                        className="text-sm border border-slate-300 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                        className="text-sm border border-border rounded px-2 py-1 bg-white dark:bg-card text-foreground"
                       >
                         <option value="__ignorieren__">— ignorieren —</option>
                         {felder.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
@@ -365,7 +365,7 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
                 placeholder="Name für dieses Mapping…"
                 value={mappingName}
                 onChange={e => setMappingName(e.target.value)}
-                className="text-sm border border-slate-300 dark:border-slate-600 rounded px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                className="text-sm border border-border rounded px-3 py-1.5 bg-white dark:bg-card text-foreground"
               />
               <Button variant="secondary" onClick={mappingSpeichern}>
                 Speichern
@@ -381,7 +381,7 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
       {/* Schritt 3: Vorschau */}
       {schritt === 3 && (
         <div className="space-y-4">
-          <div className="flex items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <span className="text-green-600 dark:text-green-400 font-medium">{vorschauZeilen.filter(z => z.status === 'neu').length} Neu</span>
             <span className="text-yellow-600 dark:text-yellow-400 font-medium">{vorschauZeilen.filter(z => z.status === 'duplikat').length} Duplikat</span>
             <span className="text-red-600 dark:text-red-400 font-medium">{vorschauZeilen.filter(z => z.status === 'fehler').length} Fehler</span>
@@ -389,18 +389,18 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
 
           <div className="overflow-x-auto max-h-96">
             <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-white dark:bg-slate-900">
-                <tr className="text-left font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide border-b border-slate-200 dark:border-slate-700">
+              <thead className="sticky top-0 bg-white dark:bg-muted/40">
+                <tr className="text-left font-semibold text-muted-foreground uppercase tracking-wide border-b border-border">
                   <th className="pb-2 pr-3">Zeile</th>
                   <th className="pb-2 pr-3">Status</th>
                   <th className="pb-2 pr-3">Aktion</th>
                   <th className="pb-2">Daten</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-border">
                 {vorschauZeilen.map(z => (
                   <tr key={z.zeile}>
-                    <td className="py-2 pr-3 text-slate-400">{z.zeile}</td>
+                    <td className="py-2 pr-3 text-muted-foreground">{z.zeile}</td>
                     <td className="py-2 pr-3"><StatusBadge status={z.status} /></td>
                     <td className="py-2 pr-3">
                       {z.status === 'fehler' ? (
@@ -409,7 +409,7 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
                         <SelectFeld
                           value={aktionen[z.zeile] ?? 'ignorieren'}
                           onChange={e => setAktionen(a => ({ ...a, [z.zeile]: e.target.value as ImportZeileAktion['aktion'] }))}
-                          className="border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 text-xs bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                          className="border border-border rounded px-1.5 py-0.5 text-xs bg-white dark:bg-card text-foreground"
                         >
                           <option value="übernehmen">Übernehmen</option>
                           <option value="ignorieren">Ignorieren</option>
@@ -417,7 +417,7 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
                         </SelectFeld>
                       )}
                     </td>
-                    <td className="py-2 text-slate-600 dark:text-slate-400">
+                    <td className="py-2 text-muted-foreground">
                       {Object.entries(z.daten).filter(([k]) => !k.startsWith('__')).slice(0, 4).map(([k, v]) => v ? `${k}: ${v}` : null).filter(Boolean).join(' · ')}
                     </td>
                   </tr>
@@ -449,15 +449,15 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
             <div className="grid grid-cols-3 gap-4 text-sm">
               <div className="text-center">
                 <p className="text-2xl font-bold text-green-700 dark:text-green-300">{ergebnis.importiert}</p>
-                <p className="text-slate-600 dark:text-slate-400">Importiert</p>
+                <p className="text-muted-foreground">Importiert</p>
               </div>
               <div className="text-center">
                 <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">{ergebnis.aktualisiert}</p>
-                <p className="text-slate-600 dark:text-slate-400">Aktualisiert</p>
+                <p className="text-muted-foreground">Aktualisiert</p>
               </div>
               <div className="text-center">
-                <p className="text-2xl font-bold text-slate-500">{ergebnis.ignoriert}</p>
-                <p className="text-slate-600 dark:text-slate-400">Ignoriert</p>
+                <p className="text-2xl font-bold text-muted-foreground">{ergebnis.ignoriert}</p>
+                <p className="text-muted-foreground">Ignoriert</p>
               </div>
             </div>
           </div>
@@ -493,12 +493,12 @@ function MappingVorlagenListe() {
   if (vorlagen.length === 0) return null
 
   return (
-    <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
-      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">Gespeicherte Mappings</p>
+    <div className="mt-4 pt-4 border-t border-border">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Gespeicherte Mappings</p>
       <div className="space-y-1">
         {vorlagen.map(v => (
           <div key={v.id} className="flex items-center justify-between text-sm">
-            <span className="text-slate-700 dark:text-slate-300">{v.name} <span className="text-xs text-slate-400">({TYP_LABELS[v.typ as ImportTyp] ?? v.typ})</span></span>
+            <span className="text-foreground">{v.name} <span className="text-xs text-muted-foreground">({TYP_LABELS[v.typ as ImportTyp] ?? v.typ})</span></span>
             <Button
               variant="ghost"
               size="xs"
@@ -565,27 +565,27 @@ function RechnungenBelegeImportFlow() {
         Importierte Rechnungen und Belege bleiben in offenen Posten und im Kontokorrent sichtbar. Importierte Ausgangsrechnungen können nicht neu als PDF erzeugt oder versendet werden, gemahnt werden können sie. Das Original bleibt im Altsystem; vorhandene Originalbelege können weiterhin angehängt werden – eine Mahnung schickt sie dann als Rechnungsanhang mit.
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <label className="text-sm font-medium text-slate-700 dark:text-slate-300">CSV-Typ</label>
-        <SelectFeld value={typ} onChange={e => { setTyp(e.target.value as RechnungsImportTyp); setDatei(null); setVorschau(null); setErgebnis(null); setMapping({}); setMappingStand('') }} className="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+        <label className="text-sm font-medium text-foreground">CSV-Typ</label>
+        <SelectFeld value={typ} onChange={e => { setTyp(e.target.value as RechnungsImportTyp); setDatei(null); setVorschau(null); setErgebnis(null); setMapping({}); setMappingStand('') }} className="max-w-full rounded-lg border border-border bg-white px-3 py-2 text-sm dark:bg-card dark:text-foreground">
           <option value="rechnungen">Ausgangsrechnungen</option><option value="belege">Eingangsrechnungen &amp; Belege</option>
         </SelectFeld>
         <Button variant="outline" size="lg" onClick={musterLaden}>Muster-CSV herunterladen</Button>
-        <input type="file" accept=".csv,.txt" onChange={e => { setDatei(e.target.files?.[0] ?? null); setVorschau(null); setErgebnis(null); setMapping({}); setMappingStand('') }} className="max-w-full min-w-0 text-sm text-slate-600 dark:text-slate-300" />
+        <input type="file" accept=".csv,.txt" onChange={e => { setDatei(e.target.files?.[0] ?? null); setVorschau(null); setErgebnis(null); setMapping({}); setMappingStand('') }} className="max-w-full min-w-0 text-sm text-muted-foreground" />
         <Button size="lg" onClick={vorschauLaden} disabled={!datei || laedt}>Vorschau laden</Button>
       </div>
       {fehler && <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">{fehler}</div>}
       {vorschau && <>
-        {quellen.length > 0 && <section className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-700">
-          <h3 className="font-semibold text-slate-800 dark:text-slate-100">Kategorien ausdrücklich zuordnen</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Die Zuordnung steuert Konten und Vorsteuer. Für jede CSV-Kategorie ist eine Zielkategorie erforderlich.</p>
-          {quellen.map(q => <label key={q} className="grid gap-2 text-sm sm:grid-cols-2 sm:items-center"><span className="text-slate-700 dark:text-slate-300">{q}</span><SelectFeld value={mapping[q] ?? ''} onChange={e => setMapping(m => ({ ...m, [q]: e.target.value }))} className="min-w-0 w-full max-w-full rounded border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"><option value="">Bitte auswählen …</option>{kategorien.filter((k: Kategorie) => k.kontenart !== 'Erlös').map(k => <option key={k.id} value={k.name}>{k.name}</option>)}</SelectFeld></label>)}
+        {quellen.length > 0 && <section className="space-y-3 rounded-lg border border-border p-4">
+          <h3 className="font-semibold text-foreground">Kategorien ausdrücklich zuordnen</h3>
+          <p className="text-xs text-muted-foreground">Die Zuordnung steuert Konten und Vorsteuer. Für jede CSV-Kategorie ist eine Zielkategorie erforderlich.</p>
+          {quellen.map(q => <label key={q} className="grid gap-2 text-sm sm:grid-cols-2 sm:items-center"><span className="text-foreground">{q}</span><SelectFeld value={mapping[q] ?? ''} onChange={e => setMapping(m => ({ ...m, [q]: e.target.value }))} className="min-w-0 w-full max-w-full rounded border border-border bg-white px-2 py-1.5 dark:bg-card dark:text-foreground"><option value="">Bitte auswählen …</option>{kategorien.filter((k: Kategorie) => k.kontenart !== 'Erlös').map(k => <option key={k.id} value={k.name}>{k.name}</option>)}</SelectFeld></label>)}
           {!mappingUnveraendert && <Button variant="outline" size="lg" onClick={vorschauLaden} disabled={laedt}>Vorschau mit Zuordnung aktualisieren</Button>}
         </section>}
-        <div className="max-w-full overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-slate-500"><tr><th className="p-2">Zeile</th><th className="p-2">Nummer</th><th className="p-2">Partner</th><th className="p-2">Datum</th><th className="p-2">Brutto</th><th className="p-2">Prüfung</th></tr></thead><tbody className="divide-y divide-slate-100 dark:divide-slate-700">{vorschau.map(z => <tr key={z.zeile}><td className="p-2">{z.zeile}</td><td className="p-2">{z.rechnungsnummer ?? '–'}</td><td className="p-2">{z.partner ?? '–'}</td><td className="p-2">{z.datum ?? '–'}</td><td className="p-2">{z.brutto ?? '–'}</td><td className="p-2 text-xs">{[...z.fehler, ...z.warnungen].join(' · ') || 'Bereit'}</td></tr>)}</tbody></table></div>
+        <div className="max-w-full overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-muted-foreground"><tr><th className="p-2">Zeile</th><th className="p-2">Nummer</th><th className="p-2">Partner</th><th className="p-2">Datum</th><th className="p-2">Brutto</th><th className="p-2">Prüfung</th></tr></thead><tbody className="divide-y divide-border">{vorschau.map(z => <tr key={z.zeile}><td className="p-2">{z.zeile}</td><td className="p-2">{z.rechnungsnummer ?? '–'}</td><td className="p-2">{z.partner ?? '–'}</td><td className="p-2">{z.datum ?? '–'}</td><td className="p-2">{z.brutto ?? '–'}</td><td className="p-2 text-xs">{[...z.fehler, ...z.warnungen].join(' · ') || 'Bereit'}</td></tr>)}</tbody></table></div>
         <Button size="lg" onClick={importStarten} disabled={laedt || !mappingUnveraendert || !mappingVollstaendig || vorschau.every(z => z.fehler.length > 0)}>{laedt ? 'Import läuft …' : 'Import starten'}</Button>
         {quellen.length > 0 && !mappingVollstaendig && <span className="ml-3 text-sm text-amber-700 dark:text-amber-300">Bitte alle Kategorien zuordnen.</span>}
       </>}
-      {ergebnis && <section className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-700"><h3 className="font-semibold text-slate-800 dark:text-slate-100">Import-Ergebnis</h3><p className="text-sm">{ergebnis.importiert} importiert · {ergebnis.uebersprungen} übersprungen · {ergebnis.fehler} Fehler</p><ul className="space-y-1 text-sm">{ergebnis.zeilen.map(z => <li key={z.zeile} className="text-slate-700 dark:text-slate-300">Zeile {z.zeile} · {z.rechnungsnummer ?? 'ohne Nummer'}: {z.status}{z.begruendung ? ` – ${z.begruendung}` : ''}{z.warnungen.length ? ` – ${z.warnungen.join('; ')}` : ''}</li>)}</ul></section>}
+      {ergebnis && <section className="space-y-3 rounded-lg border border-border p-4"><h3 className="font-semibold text-foreground">Import-Ergebnis</h3><p className="text-sm">{ergebnis.importiert} importiert · {ergebnis.uebersprungen} übersprungen · {ergebnis.fehler} Fehler</p><ul className="space-y-1 text-sm">{ergebnis.zeilen.map(z => <li key={z.zeile} className="text-foreground">Zeile {z.zeile} · {z.rechnungsnummer ?? 'ohne Nummer'}: {z.status}{z.begruendung ? ` – ${z.begruendung}` : ''}{z.warnungen.length ? ` – ${z.warnungen.join('; ')}` : ''}</li>)}</ul></section>}
     </div>
   )
 }

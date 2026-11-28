@@ -15,10 +15,10 @@ function euroFmt(v: string | number): string {
 function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {
   return (
     <div className="mb-4">
-      <div className="bg-slate-100 dark:bg-slate-700 px-3 py-1.5 rounded-t text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
+      <div className="bg-muted px-3 py-1.5 rounded-t text-xs font-semibold text-muted-foreground uppercase tracking-wide">
         {titel}
       </div>
-      <div className="bg-white dark:bg-slate-800 rounded-b border border-t-0 border-slate-200 dark:border-slate-700 px-4 divide-y divide-slate-100 dark:divide-slate-700">
+      <div className="bg-white dark:bg-card rounded-b border border-t-0 border-border px-4 divide-y divide-border">
         {children}
       </div>
     </div>
@@ -33,9 +33,9 @@ function ZeileNr({ zeile, label, wert, leer = false }: {
       <span className="shrink-0 inline-flex items-center justify-center w-11 h-6 rounded text-xs font-bold text-white bg-green-600 dark:bg-green-700">
         Z. {zeile}
       </span>
-      <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">{label}</span>
-      <span className={`tabular-nums text-sm font-medium ${leer ? 'text-slate-300 dark:text-slate-600' : 'text-slate-800 dark:text-slate-100'}`}>
-        {wert ?? <span className="text-slate-300 dark:text-slate-600">—</span>}
+      <span className="flex-1 text-sm text-foreground">{label}</span>
+      <span className={`tabular-nums text-sm font-medium ${leer ? 'text-muted-foreground/50' : 'text-foreground'}`}>
+        {wert ?? <span className="text-muted-foreground/50">—</span>}
       </span>
     </div>
   )
@@ -45,8 +45,8 @@ function ZeileText({ label, wert }: { label: string; wert?: string }) {
   return (
     <div className="flex items-center gap-3 py-2">
       <span className="shrink-0 w-11" />
-      <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">{label}</span>
-      <span className={`text-sm font-medium ${wert ? 'text-slate-800 dark:text-slate-100' : 'text-slate-300 dark:text-slate-600'}`}>
+      <span className="flex-1 text-sm text-foreground">{label}</span>
+      <span className={`text-sm font-medium ${wert ? 'text-foreground' : 'text-muted-foreground/50'}`}>
         {wert || '—'}
       </span>
     </div>
@@ -56,7 +56,7 @@ function ZeileText({ label, wert }: { label: string; wert?: string }) {
 function SummenZeile({ label, betrag }: { label: string; betrag: number }) {
   const negativ = betrag < 0
   return (
-    <div className="bg-slate-800 dark:bg-slate-900 text-white font-bold text-base flex items-center justify-between px-4 py-2.5 rounded-xl">
+    <div className="bg-foreground text-background font-bold text-base flex items-center justify-between px-4 py-2.5 rounded-xl">
       <span>{label}</span>
       <span className={`tabular-nums ${negativ ? 'text-red-400' : ''}`}>
         {euroFmt(betrag)}
@@ -127,16 +127,16 @@ export function AnlageGPage() {
       {/* Jahresauswahl */}
       <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6 flex items-center gap-4 flex-wrap">
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Wirtschaftsjahr</label>
+          <label className="block text-xs font-medium text-muted-foreground mb-1">Wirtschaftsjahr</label>
           <SelectFeld
             value={jahr}
             onChange={e => setJahr(Number(e.target.value))}
-            className="border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+            className="border border-border rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-card text-foreground"
           >
             {jahre.map(j => <option key={j} value={j}>{formatWirtschaftsjahrLabel(j, unternehmen?.geschaeftsjahr_beginn)}</option>)}
           </SelectFeld>
         </div>
-        {isLoading && <span className="text-sm text-slate-500 dark:text-slate-400">Berechne…</span>}
+        {isLoading && <span className="text-sm text-muted-foreground">Berechne…</span>}
         {data && !isLoading && (
           <div className="ml-auto flex items-center gap-2">
             <ExportButtons formats={['pdf']} onExport={handlePdf} />
@@ -169,10 +169,10 @@ export function AnlageGPage() {
               <span className="shrink-0 inline-flex items-center justify-center w-11 h-6 rounded text-xs font-bold text-white bg-teal-600 dark:bg-teal-700">
                 {istGewinn ? 'KZ 10' : 'KZ 11'}
               </span>
-              <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">
+              <span className="flex-1 text-sm text-foreground">
                 {istGewinn ? 'Gewinn 1. Betrieb' : 'Verlust 1. Betrieb'}
               </span>
-              <span className={`tabular-nums text-sm font-medium ${!istGewinn ? 'text-red-600 dark:text-red-400' : 'text-slate-800 dark:text-slate-100'}`}>
+              <span className={`tabular-nums text-sm font-medium ${!istGewinn ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}>
                 {!istGewinn && '− '}{euroFmt(gv)}
               </span>
             </div>
@@ -204,7 +204,7 @@ export function AnlageGPage() {
                   <span className="shrink-0 inline-flex items-center justify-center w-11 h-6 rounded text-xs font-bold text-white bg-green-600 dark:bg-green-700">
                     Z. 51
                   </span>
-                  <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">
+                  <span className="flex-1 text-sm text-foreground">
                     Gewerbesteuer-Messbetrag (Z. 51)
                     {richtwertMessbetrag > 0 && !messbetragInput && (
                       <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">
@@ -218,15 +218,15 @@ export function AnlageGPage() {
                     placeholder={richtwertMessbetrag > 0 ? euroFmt(richtwertMessbetrag) : '0,00'}
                     value={messbetragInput}
                     onChange={e => setMessbetragInput(e.target.value)}
-                    className="w-28 text-right border border-slate-200 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"
+                    className="w-28 text-right border border-border rounded px-2 py-1 text-sm bg-white dark:bg-input/30 text-foreground"
                   />
                 </div>
                 {/* Hebesatz: optional, für korrekte §35-Deckelung bei Hebesatz < 400 % */}
                 <div className="flex items-center gap-3 py-2">
                   <span className="shrink-0 w-11" />
-                  <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">
+                  <span className="flex-1 text-sm text-foreground">
                     Hebesatz der Gemeinde (%)
-                    <span className="ml-2 text-xs text-slate-400 dark:text-slate-500">optional</span>
+                    <span className="ml-2 text-xs text-muted-foreground">optional</span>
                   </span>
                   <input
                     type="text"
@@ -234,7 +234,7 @@ export function AnlageGPage() {
                     placeholder="z. B. 400"
                     value={hebesatzInput}
                     onChange={e => setHebesatzInput(e.target.value)}
-                    className="w-28 text-right border border-slate-200 dark:border-slate-600 rounded px-2 py-1 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"
+                    className="w-28 text-right border border-border rounded px-2 py-1 text-sm bg-white dark:bg-input/30 text-foreground"
                   />
                 </div>
                 {messbetrag > 0 && hebesatz > 0 && (
@@ -278,7 +278,7 @@ export function AnlageGPage() {
             </div>
           )}
 
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-4">
+          <p className="text-xs text-muted-foreground mt-4">
             Grundlage: EÜR {jahr} (Ist-Versteuerung / Zuflussprinzip) · Zeilennummern nach Anlage G {jahr}.
             Diese Anzeigehilfe ersetzt keine Steuerberatung.
           </p>

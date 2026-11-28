@@ -24,8 +24,8 @@ interface Props {
 }
 
 function pflichtCls(wert: string, aktiv: boolean) {
-  if (!aktiv) return 'border-slate-300 dark:border-slate-600'
-  return wert.trim() ? 'border-slate-300 dark:border-slate-600' : 'border-red-400 dark:border-red-500'
+  if (!aktiv) return 'border-border'
+  return wert.trim() ? 'border-border' : 'border-red-400 dark:border-red-500'
 }
 
 export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false }: Props) {
@@ -54,9 +54,9 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
     (!kontenPflicht || (!!form.konto_skr03?.trim() && !!form.konto_skr04?.trim())) &&
     (!hatEks || !!form.eks_kategorie?.trim())
 
-  const inputCls = 'mt-1 w-full rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100'
+  const inputCls = 'mt-1 w-full rounded-lg px-3 py-2 text-sm dark:bg-input/30 dark:text-foreground'
   const label = (text: string, pflicht: boolean) => (
-    <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
+    <label className="text-xs font-medium text-muted-foreground">
       {text} {pflicht && <span className="text-red-500">*</span>}
     </label>
   )
@@ -81,7 +81,7 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
           <div>
             {label('Kontenart', true)}
             <SelectFeld
-              className={`${inputCls} border border-slate-300 dark:border-slate-600`}
+              className={`${inputCls} border border-border`}
               value={form.kontenart}
               onChange={e => set('kontenart', e.target.value)}
             >
@@ -96,7 +96,7 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
           <div>
             {label('USt-Satz Standard', false)}
             <SelectFeld
-              className={`${inputCls} border border-slate-300 dark:border-slate-600`}
+              className={`${inputCls} border border-border`}
               value={form.ust_satz_standard}
               onChange={e => set('ust_satz_standard', Number(e.target.value))}
             >
@@ -131,7 +131,7 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
           <div>
             {label('EÜR-Zeile', false)}
             <EuerZeileSelect
-              className={`${inputCls} border border-slate-300 dark:border-slate-600`}
+              className={`${inputCls} border border-border`}
               value={form.euer_zeile}
               onChange={v => set('euer_zeile', v ?? undefined)}
             />
@@ -154,7 +154,7 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
             <input
               type="number"
               min={0} max={100}
-              className={`${inputCls} border border-slate-300 dark:border-slate-600`}
+              className={`${inputCls} border border-border`}
               value={form.vorsteuer_prozent ?? 100}
               onChange={e => set('vorsteuer_prozent', Number(e.target.value))}
             />
@@ -164,7 +164,7 @@ export function KategorieErstellenModal({ onSave, onClose, kontenPflicht = false
             {label('Verwendungsbeispiele', false)}
             <textarea
               rows={2}
-              className={`${inputCls} border border-slate-300 dark:border-slate-600 resize-none`}
+              className={`${inputCls} border border-border resize-none`}
               value={form.beschreibung ?? ''}
               onChange={e => set('beschreibung', e.target.value)}
               placeholder="z. B. was gehört in diese Kategorie, was nicht …"

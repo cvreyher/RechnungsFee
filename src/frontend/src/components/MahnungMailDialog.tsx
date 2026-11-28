@@ -80,7 +80,7 @@ export function MahnungMailDialog({ mahnung, unternehmen, mahnstufen, onClose, o
     }
   }
 
-  const inputCls = 'w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-slate-700 dark:text-slate-100'
+  const inputCls = 'w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-input/30 dark:text-foreground'
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
@@ -101,27 +101,27 @@ export function MahnungMailDialog({ mahnung, unternehmen, mahnstufen, onClose, o
           <>
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">An *</label>
+                <label className="text-xs font-medium text-muted-foreground">An *</label>
                 <input type="email" value={an} onChange={e => setAn(e.target.value)} className={inputCls} placeholder="empfaenger@beispiel.de" />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">CC</label>
+                <label className="text-xs font-medium text-muted-foreground">CC</label>
                 <input type="email" value={cc} onChange={e => setCc(e.target.value)} className={inputCls} placeholder="optional" />
               </div>
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Betreff</label>
+              <label className="text-xs font-medium text-muted-foreground">Betreff</label>
               <input type="text" value={betreff} onChange={e => setBetreff(e.target.value)} className={inputCls} />
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Text</label>
+              <label className="text-xs font-medium text-muted-foreground">Text</label>
               <textarea value={text} onChange={e => setText(e.target.value)} rows={8} className={inputCls + ' resize-y'} />
             </div>
 
-            <div className="text-xs text-slate-400 dark:text-slate-500">
-              Anhang: <span className="font-medium text-slate-600 dark:text-slate-300">{mahnung.mahnnummer ?? 'Mahnung'}.pdf</span>
+            <div className="text-xs text-muted-foreground">
+              Anhang: <span className="font-medium text-muted-foreground">{mahnung.mahnnummer ?? 'Mahnung'}.pdf</span>
               <span className="ml-2 text-amber-600 dark:text-amber-400">Gilt nach dem Versand als zugestellt – kein Entwurf mehr.</span>
             </div>
 

@@ -114,7 +114,7 @@ function fromVorlage(v: Buchungsvorlage): FormData {
   }
 }
 
-const inputCls = 'w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100'
+const inputCls = 'w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground'
 const selectCls = inputCls
 
 function VorlageFormular({
@@ -190,14 +190,14 @@ function VorlageFormular({
   return (
     <form onSubmit={submit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Bezeichnung *</label>
+        <label className="block text-sm font-medium text-foreground mb-1">Bezeichnung *</label>
         <input value={form.bezeichnung} onChange={e => set('bezeichnung', e.target.value)}
           placeholder="z. B. Büromiete, Eigenverbrauch Telefon" required className={inputCls} />
       </div>
 
       {/* Art: Einnahme / Ausgabe */}
       <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Art *</label>
+        <label className="block text-sm font-medium text-foreground mb-1">Art *</label>
         <div className="flex gap-2">
           <Button type="button" variant={form.art === 'Ausgabe' ? 'default' : 'outline'} size="sm"
             onClick={() => setArt('Ausgabe')}
@@ -214,7 +214,7 @@ function VorlageFormular({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Modus *</label>
+          <label className="block text-sm font-medium text-foreground mb-1">Modus *</label>
           <SelectFeld value={form.modus}
             onChange={e => set('modus', e.target.value as 'direkt' | 'beleg')}
             disabled={form.art === 'Einnahme'}
@@ -223,11 +223,11 @@ function VorlageFormular({
             <option value="beleg" disabled={form.art === 'Einnahme'}>Warte auf Beleg (monatl. Rechnung)</option>
           </SelectFeld>
           {form.art === 'Einnahme' && (
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Einnahmen werden immer direkt gebucht.</p>
+            <p className="text-xs text-muted-foreground mt-1">Einnahmen werden immer direkt gebucht.</p>
           )}
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Intervall *</label>
+          <label className="block text-sm font-medium text-foreground mb-1">Intervall *</label>
           <SelectFeld value={form.intervall} onChange={e => set('intervall', e.target.value as 'monatlich' | 'quartalsweise' | 'jaehrlich')} className={selectCls}>
             <option value="monatlich">Monatlich</option>
             <option value="quartalsweise">Quartalsweise</option>
@@ -238,13 +238,13 @@ function VorlageFormular({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Nächste Fälligkeit *</label>
+          <label className="block text-sm font-medium text-foreground mb-1">Nächste Fälligkeit *</label>
           <DateInput value={form.naechstes_datum} onChange={(v) => set('naechstes_datum', v)} required className={inputCls} />
         </div>
         {/* Issue #566: Kunde bei Einnahme-Vorlagen (z. B. Honorar aus Honorarvertrag) */}
         {form.art === 'Einnahme' && (
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1" htmlFor="bv-kunde">Kunde</label>
+            <label className="block text-sm font-medium text-foreground mb-1" htmlFor="bv-kunde">Kunde</label>
             <SelectFeld id="bv-kunde" value={form.kunde_id ?? ''}
               onChange={e => set('kunde_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
               <option value="">– kein Kunde –</option>
@@ -254,7 +254,7 @@ function VorlageFormular({
         )}
         {form.art === 'Ausgabe' && (
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Lieferant</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Lieferant</label>
             <div className="flex gap-1">
               <SelectFeld value={form.lieferant_id ?? ''} onChange={e => set('lieferant_id', e.target.value ? Number(e.target.value) : null)} className={selectCls + ' flex-1'}>
                 <option value="">– kein Lieferant –</option>
@@ -283,14 +283,14 @@ function VorlageFormular({
 
       <div className="grid grid-cols-3 gap-3">
         <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1" title={form.ist_brutto ? 'mit MwSt' : 'ohne MwSt'}>
+          <label className="block text-sm font-medium text-foreground mb-1" title={form.ist_brutto ? 'mit MwSt' : 'ohne MwSt'}>
             {form.ist_brutto ? 'Brutto-Betrag *' : 'Netto-Betrag *'}
           </label>
           <input type="number" step="0.01" min="0" value={form.betrag}
             onChange={e => set('betrag', e.target.value)} placeholder="0,00 (variabel)" className={inputCls} />
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">USt-Satz (%)</label>
+          <label className="block text-sm font-medium text-foreground mb-1">USt-Satz (%)</label>
           <SelectFeld value={form.ust_satz} onChange={e => set('ust_satz', e.target.value)}
             disabled={sperreUstAufNull}
             className={selectCls + (sperreUstAufNull ? ' opacity-50 cursor-not-allowed' : '')}>
@@ -306,9 +306,9 @@ function VorlageFormular({
           </SelectFeld>
         </div>
         <div className="flex items-end pb-1">
-          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+          <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
             <input type="checkbox" checked={form.ist_brutto} onChange={e => set('ist_brutto', e.target.checked)}
-              className="rounded border-slate-300 text-blue-600" />
+              className="rounded border-border text-blue-600" />
             <span title="mit MwSt">Brutto-Eingabe</span>
           </label>
         </div>
@@ -316,7 +316,7 @@ function VorlageFormular({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
+          <label className="block text-sm font-medium text-foreground mb-1">
             Kategorie ({form.art === 'Einnahme' ? 'Erlös' : 'Aufwand'})
           </label>
           <SelectFeld value={form.kategorie_id ?? ''} onChange={e => set('kategorie_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
@@ -326,7 +326,7 @@ function VorlageFormular({
         </div>
         {direkt && (
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1" htmlFor="bv-zahlungsart">Zahlungsart</label>
+            <label className="block text-sm font-medium text-foreground mb-1" htmlFor="bv-zahlungsart">Zahlungsart</label>
             <SelectFeld id="bv-zahlungsart" value={form.zahlungsart}
               onChange={e => set('zahlungsart', e.target.value as FormData['zahlungsart'])} className={selectCls}>
               <option value="Bank">Bank</option>
@@ -338,7 +338,7 @@ function VorlageFormular({
         )}
         {(!direkt || kontoWaehlbar) && (
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1" htmlFor="bv-konto">Konto</label>
+            <label className="block text-sm font-medium text-foreground mb-1" htmlFor="bv-konto">Konto</label>
             <SelectFeld id="bv-konto" value={form.konto_id ?? ''} onChange={e => set('konto_id', e.target.value ? Number(e.target.value) : null)} className={selectCls}>
               <option value="">– kein Konto –</option>
               {(direkt ? passendeKonten : konten.filter(k => k.kontoart === 'bank')).map(k =>
@@ -348,20 +348,20 @@ function VorlageFormular({
         )}
       </div>
       {direkt && form.zahlungsart === 'Bar' && form.art === 'Ausgabe' && (
-        <p className="text-xs text-slate-400 dark:text-slate-500 -mt-2">
+        <p className="text-xs text-muted-foreground -mt-2">
           Bar-Ausgaben werden aus der Kasse gebucht. Reicht der Kassenbestand nicht, wird die Buchung abgelehnt.
         </p>
       )}
 
       <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Notizen</label>
+        <label className="block text-sm font-medium text-foreground mb-1">Notizen</label>
         <textarea value={form.notizen} onChange={e => set('notizen', e.target.value)}
           rows={2} placeholder="z. B. Vertragsnummer, Kostenstelle…" className={inputCls} />
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+      <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" checked={form.aktiv} onChange={e => set('aktiv', e.target.checked)}
-          className="rounded border-slate-300 text-blue-600" />
+          className="rounded border-border text-blue-600" />
         Vorlage aktiv
       </label>
 
@@ -391,23 +391,23 @@ function VorlageKarte({ vorlage, onBuchen, onEingangsrechnung }: {
   const betragNum = parseFloat(vorlage.betrag)
 
   return (
-    <div className={`bg-white dark:bg-slate-800 rounded-xl border ${
-      vorlage.aktiv ? 'border-slate-200 dark:border-slate-700' : 'border-slate-100 dark:border-slate-800 opacity-60'
+    <div className={`bg-white dark:bg-card rounded-xl border ${
+      vorlage.aktiv ? 'border-border' : 'border-border opacity-60'
     } p-5 space-y-3`}>
 
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-lg">{INTERVALL_ICON[vorlage.intervall] ?? '📒'}</span>
           <div className="min-w-0">
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100 truncate">{vorlage.bezeichnung}</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <h3 className="font-semibold text-foreground truncate">{vorlage.bezeichnung}</h3>
+            <p className="text-xs text-muted-foreground">
               {INTERVALL_LABEL[vorlage.intervall]} · {vorlage.lieferant_name ?? vorlage.kategorie_name ?? 'Keine Kategorie'}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {!vorlage.aktiv && (
-            <span className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded-full">Pausiert</span>
+            <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">Pausiert</span>
           )}
           {faellig && (
             <span className="text-xs bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 px-2 py-0.5 rounded-full font-medium">Fällig</span>
@@ -417,22 +417,22 @@ function VorlageKarte({ vorlage, onBuchen, onEingangsrechnung }: {
 
       <div className="grid grid-cols-3 gap-3 text-sm">
         <div>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mb-0.5">Nächste Fälligkeit</p>
-          <p className={`font-medium ${faellig ? 'text-orange-600 dark:text-orange-400' : 'text-slate-700 dark:text-slate-200'}`}>
+          <p className="text-xs text-muted-foreground mb-0.5">Nächste Fälligkeit</p>
+          <p className={`font-medium ${faellig ? 'text-orange-600 dark:text-orange-400' : 'text-foreground'}`}>
             {fmt(vorlage.naechstes_datum)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mb-0.5" title={vorlage.ist_brutto ? 'mit MwSt' : 'ohne MwSt'}>Betrag ({vorlage.ist_brutto ? 'brutto' : 'netto'})</p>
-          <p className="font-medium text-slate-700 dark:text-slate-200">
+          <p className="text-xs text-muted-foreground mb-0.5" title={vorlage.ist_brutto ? 'mit MwSt' : 'ohne MwSt'}>Betrag ({vorlage.ist_brutto ? 'brutto' : 'netto'})</p>
+          <p className="font-medium text-foreground">
             {betragNum === 0
-              ? <span className="text-slate-400 dark:text-slate-500 font-normal italic">variabel</span>
+              ? <span className="text-muted-foreground font-normal italic">variabel</span>
               : `${betragNum.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`}
           </p>
         </div>
         <div>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mb-0.5">Erstellt</p>
-          <p className="font-medium text-slate-700 dark:text-slate-200">
+          <p className="text-xs text-muted-foreground mb-0.5">Erstellt</p>
+          <p className="font-medium text-foreground">
             {vorlage.erstellte_buchungen}×{vorlage.letzte_buchung ? ` · ${fmt(vorlage.letzte_buchung)}` : ''}
           </p>
         </div>
@@ -449,12 +449,12 @@ function VorlageKarte({ vorlage, onBuchen, onEingangsrechnung }: {
         <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${
           vorlage.modus === 'direkt'
             ? 'bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700'
-            : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600'
+            : 'bg-muted text-muted-foreground border-border'
         }`}>
           {vorlage.modus === 'direkt' ? '⚡ Dauerauftrag/SEPA' : '📄 Warte auf Beleg'}
         </span>
         {vorlage.beleg_name && (
-          <span className="inline-flex items-center gap-1 text-xs bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 rounded-full px-2 py-0.5">
+          <span className="inline-flex items-center gap-1 text-xs bg-muted text-muted-foreground border border-border rounded-full px-2 py-0.5">
             📎 Vertrag hinterlegt
           </span>
         )}
@@ -494,13 +494,13 @@ function BelegDropzone({ dateien, onChange, vertrag }: {
     <div className="mt-3 space-y-1.5">
       {/* Issue #568 Stufe 2: der Vertrag der Vorlage wird immer zusätzlich angehängt */}
       {vertrag && (
-        <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+        <p className="text-xs text-muted-foreground mb-2">
           📎 Der Vertrag „{vertrag}“ wird {dateien.length ? 'zusätzlich ' : ''}an die Buchung angehängt.
         </p>
       )}
       {dateien.map((d, i) => (
-        <div key={`${d.name}-${i}`} className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2.5 border border-slate-200 dark:border-slate-700">
-          <span className="text-sm text-slate-600 dark:text-slate-300 truncate">📎 {d.name}</span>
+        <div key={`${d.name}-${i}`} className="flex items-center justify-between gap-2 bg-muted/50 rounded-lg px-3 py-2.5 border border-border">
+          <span className="text-sm text-muted-foreground truncate">📎 {d.name}</span>
           <Button variant="ghost" size="icon-xs" type="button" onClick={() => onChange(dateien.filter((_, j) => j !== i))}
             className="shrink-0 text-destructive"
             title="Entfernen" aria-label={`${d.name} entfernen`}>
@@ -508,7 +508,7 @@ function BelegDropzone({ dateien, onChange, vertrag }: {
           </Button>
         </div>
       ))}
-      <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2.5 border border-dashed border-slate-300 dark:border-slate-600 hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
+      <label className="flex items-center gap-2 cursor-pointer text-sm text-muted-foreground bg-muted/50 rounded-lg px-3 py-2.5 border border-dashed border-border hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
         <span>📎</span>
         <span>{dateien.length ? 'Weiteren Beleg anhängen' : 'Beleg anhängen (optional, auch mehrere)'}</span>
         <input
@@ -573,7 +573,7 @@ function VorlageDetail({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-slate-800 dark:text-slate-100 text-base truncate">{vorlage.bezeichnung}</h2>
+        <h2 className="font-semibold text-foreground text-base truncate">{vorlage.bezeichnung}</h2>
         <div className="flex gap-2 shrink-0">
           <Button variant="outline" size="sm" onClick={onBearbeiten}>
             ✏️ Bearbeiten
@@ -604,25 +604,25 @@ function VorlageDetail({
           ...(vorlage.konto_name ? [['Konto', vorlage.konto_name]] : []),
         ].map(([label, value]) => (
           <div key={label}>
-            <p className="text-xs text-slate-400 dark:text-slate-500">{label}</p>
-            <p className="font-medium text-slate-700 dark:text-slate-200 text-sm">{value}</p>
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="font-medium text-foreground text-sm">{value}</p>
           </div>
         ))}
       </div>
 
       {vorlage.notizen && (
-        <div className="p-3 bg-slate-50 dark:bg-slate-700 rounded-lg text-sm text-slate-600 dark:text-slate-300">
+        <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
           {vorlage.notizen}
         </div>
       )}
 
       {/* Direkt buchen */}
       {vorlage.modus === 'direkt' && (
-        <div className={`p-4 rounded-xl border ${faellig ? 'bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800' : 'bg-slate-50 dark:bg-slate-700/50 border-slate-200 dark:border-slate-600'}`}>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+        <div className={`p-4 rounded-xl border ${faellig ? 'bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800' : 'bg-muted/50 border-border'}`}>
+          <p className="text-sm font-medium text-foreground mb-2">
             {faellig ? '⚠️ Fällig – jetzt buchen' : '📒 Journal-Eintrag erstellen'}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+          <p className="text-xs text-muted-foreground mb-3">
             {betragNum === 0
               ? 'Betrag ist variabel – bitte zuerst den Betrag in der Vorlage eintragen.'
               : `Erstellt einen Journal-Eintrag über ${betragNum.toLocaleString('de-DE', { minimumFractionDigits: 2 })} € und rückt das Datum um ein Intervall vor.`}
@@ -636,24 +636,24 @@ function VorlageDetail({
 
       {/* Warte auf Beleg – Upload + OCR */}
       {vorlage.modus === 'beleg' && (
-        <div className={`p-4 rounded-xl border ${faellig ? 'bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800' : 'bg-slate-50 dark:bg-slate-700/50 border-slate-200 dark:border-slate-600'}`}>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
+        <div className={`p-4 rounded-xl border ${faellig ? 'bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800' : 'bg-muted/50 border-border'}`}>
+          <p className="text-sm font-medium text-foreground mb-1">
             {faellig ? '⚠️ Fällig – Eingangsrechnung erfassen' : '📄 Eingangsrechnung erfassen'}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+          <p className="text-xs text-muted-foreground mb-3">
             PDF hochladen → OCR füllt Belegnummer und Betrag automatisch aus.
           </p>
           <label className={`flex flex-col items-center gap-1.5 cursor-pointer w-full px-3 py-4 border-2 border-dashed rounded-lg transition-colors mb-2 ${
             ocrLaed
               ? 'border-blue-300 bg-blue-50 dark:bg-blue-950/30 cursor-wait'
-              : 'border-slate-300 dark:border-slate-600 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/20'
+              : 'border-border hover:border-blue-400 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/20'
           }`}>
             {ocrLaed ? (
               <span className="text-sm text-blue-600 dark:text-blue-400">⏳ Analysiere Rechnung…</span>
             ) : (
               <>
-                <span className="text-sm text-slate-600 dark:text-slate-300">📎 Rechnung hochladen (PDF / Bild)</span>
-                <span className="text-xs text-slate-400 dark:text-slate-500">OCR extrahiert alle Felder automatisch</span>
+                <span className="text-sm text-muted-foreground">📎 Rechnung hochladen (PDF / Bild)</span>
+                <span className="text-xs text-muted-foreground">OCR extrahiert alle Felder automatisch</span>
               </>
             )}
             <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" disabled={ocrLaed}
@@ -671,17 +671,17 @@ function VorlageDetail({
       )}
 
       {/* Vertragsdokument */}
-      <div className="border-t border-slate-100 dark:border-slate-700 pt-4">
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">Vertragsdokument</p>
+      <div className="border-t border-border pt-4">
+        <p className="text-xs font-medium text-muted-foreground mb-2">Vertragsdokument</p>
         {vorlage.beleg_id ? (
-          <div className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-700 rounded-lg">
-            <span className="text-sm text-slate-700 dark:text-slate-200 truncate">📄 {vorlage.beleg_name}</span>
+          <div className="flex items-center justify-between p-2 bg-muted/50 rounded-lg">
+            <span className="text-sm text-foreground truncate">📄 {vorlage.beleg_name}</span>
             <Button variant="ghost" size="xs" onClick={onBelegLoeschen}
               className="text-destructive ml-2 shrink-0">Entfernen</Button>
           </div>
         ) : (
-          <label className="flex items-center gap-2 cursor-pointer p-2 border border-dashed border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-            <span className="text-sm text-slate-500 dark:text-slate-400">📎 Vertrag hochladen (PDF/JPG/PNG)</span>
+          <label className="flex items-center gap-2 cursor-pointer p-2 border border-dashed border-border rounded-lg hover:bg-muted/50 transition-colors">
+            <span className="text-sm text-muted-foreground">📎 Vertrag hochladen (PDF/JPG/PNG)</span>
             <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden"
               onChange={e => { if (e.target.files?.[0]) onBelegUpload(e.target.files[0]) }} />
           </label>
@@ -812,10 +812,10 @@ export default function BuchungsvorlagenPage() {
   }
 
   return (
-    <div className="flex h-full overflow-hidden">
+    <div className="flex min-h-full">
       {/* Linke Spalte – Liste */}
       <div
-        className={`${formModus ? (manuell ? 'shrink-0' : 'w-1/3 min-w-[260px] shrink-0') : 'flex-1'} flex flex-col border-e border-slate-200 dark:border-slate-700 min-w-0 overflow-hidden`}
+        className={`${formModus ? (manuell ? 'shrink-0' : 'w-1/3 min-w-[260px] shrink-0') : 'flex-1'} flex flex-col border-e border-border min-w-0 overflow-hidden`}
         style={formModus && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
       >
 
@@ -837,17 +837,17 @@ export default function BuchungsvorlagenPage() {
           </div>
 
           <input data-search-input value={suche} onChange={e => setSuche(e.target.value)}
-            placeholder="Suche…" className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 mb-2" />
+            placeholder="Suche…" className="w-full border border-border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground mb-2" />
 
           <div className="flex gap-2">
             <SelectFeld value={aktivFilter} onChange={e => setAktivFilter(e.target.value as 'alle' | 'aktiv' | 'inaktiv')}
-              className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-xs focus:outline-none dark:bg-slate-700 dark:text-slate-100">
+              className="flex-1 border border-border rounded-lg px-2 py-1.5 text-xs focus:outline-none dark:bg-input/30 dark:text-foreground">
               <option value="aktiv">Nur aktive</option>
               <option value="alle">Alle</option>
               <option value="inaktiv">Nur inaktive</option>
             </SelectFeld>
             <SelectFeld value={modusFilter} onChange={e => setModusFilter(e.target.value as '' | 'direkt' | 'beleg')}
-              className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1.5 text-xs focus:outline-none dark:bg-slate-700 dark:text-slate-100">
+              className="flex-1 border border-border rounded-lg px-2 py-1.5 text-xs focus:outline-none dark:bg-input/30 dark:text-foreground">
               <option value="">Alle Modi</option>
               <option value="direkt">⚡ Direkt</option>
               <option value="beleg">📄 Beleg</option>
@@ -856,9 +856,9 @@ export default function BuchungsvorlagenPage() {
         </div>
 
         {/* Liste */}
-        <div className={`flex-1 overflow-y-auto p-4 grid gap-4 content-start ${formModus ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+        <div className={`p-4 grid gap-4 content-start ${formModus ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
           {gefiltert.length === 0 && (
-            <div className="col-span-full text-center py-12 text-slate-400 dark:text-slate-500">
+            <div className="col-span-full text-center py-12 text-muted-foreground">
               <p className="text-3xl mb-2">📒</p>
               <p className="text-sm">{vorlagen.length === 0 ? 'Noch keine Buchungsvorlagen angelegt' : 'Keine Vorlagen gefunden'}</p>
             </div>
@@ -879,17 +879,17 @@ export default function BuchungsvorlagenPage() {
 
       {formModus && manuell && (
         <div
-          className="w-1 shrink-0 bg-slate-200 dark:bg-slate-700 hover:bg-indigo-400 dark:hover:bg-indigo-500 cursor-col-resize transition-colors select-none"
+          className="w-1 shrink-0 bg-muted hover:bg-indigo-400 dark:hover:bg-indigo-500 cursor-col-resize transition-colors select-none"
           onMouseDown={startSplitterDrag}
         />
       )}
 
       {/* Rechte Spalte – Formular */}
       {formModus && (
-        <div className="flex-1 border-l border-slate-200 dark:border-slate-700 overflow-y-auto p-6">
+        <div className="flex-1 border-l border-border overflow-y-auto p-6 sticky top-0 self-start max-h-[calc(100svh-3.5rem)]">
           {formModus === 'neu' && (
             <>
-              <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-5">Neue Vorlage</h2>
+              <h2 className="text-base font-semibold text-foreground mb-5">Neue Vorlage</h2>
               <VorlageFormular
                 kategorien={kategorien as { id: number; name: string; kontenart: string }[]}
                 lieferanten={lieferanten.map(l => ({ id: l.id!, name: l.firmenname }))}
@@ -902,7 +902,7 @@ export default function BuchungsvorlagenPage() {
           )}
           {formModus === 'bearbeiten' && selVorlage && (
             <>
-              <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-5">Vorlage bearbeiten</h2>
+              <h2 className="text-base font-semibold text-foreground mb-5">Vorlage bearbeiten</h2>
               <VorlageFormular
                 initial={selVorlage}
                 kategorien={kategorien as { id: number; name: string; kontenart: string }[]}
@@ -920,7 +920,7 @@ export default function BuchungsvorlagenPage() {
       {/* Rechte Spalte – Detail (schmal) */}
       {formModus === null && selVorlage && <DetailTrennlinie detail={detailBreite} />}
       {formModus === null && selVorlage && (
-        <div style={detailBreite.style} className={`${detailBreite.breiteKlasse} shrink-0 border-l border-slate-200 dark:border-slate-700 overflow-y-auto p-6`}>
+        <div style={detailBreite.style} className={`${detailBreite.breiteKlasse} shrink-0 border-l border-border overflow-y-auto p-6`}>
           <VorlageDetail
             vorlage={selVorlage}
             onBearbeiten={() => setFormModus('bearbeiten')}
@@ -956,11 +956,11 @@ export default function BuchungsvorlagenPage() {
                   <span className="text-2xl shrink-0">⚠️</span>
                   <div>
                     <DialogTitle className="mb-1">Vorlage noch nicht fällig</DialogTitle>
-                    <p className="text-sm text-slate-600 dark:text-slate-300">
+                    <p className="text-sm text-muted-foreground">
                       <span className="font-medium">„{buchungsBestaetigung.bezeichnung}"</span> wurde bereits gebucht und ist erst am{' '}
                       <span className="font-medium text-orange-600 dark:text-orange-400">{fmt(buchungsBestaetigung.datum)}</span> wieder fällig.
                     </p>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">Trotzdem jetzt buchen?</p>
+                    <p className="text-sm text-muted-foreground mt-2">Trotzdem jetzt buchen?</p>
                   </div>
                 </div>
                 <BelegDropzone dateien={buchenBelegDateien} onChange={setBuchenBelegDateien} vertrag={buchungsBestaetigung.vertrag} />
@@ -976,7 +976,7 @@ export default function BuchungsvorlagenPage() {
             ) : (
               <>
                 <DialogTitle className="mb-2">Jetzt buchen?</DialogTitle>
-                <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">
+                <p className="text-sm text-muted-foreground mb-4">
                   Erstellt einen Journal-Eintrag für <span className="font-medium">„{buchungsBestaetigung.bezeichnung}"</span> und rückt das Datum um ein Intervall vor.
                 </p>
                 <BelegDropzone dateien={buchenBelegDateien} onChange={setBuchenBelegDateien} vertrag={buchungsBestaetigung.vertrag} />

@@ -41,7 +41,7 @@ const LEER: EksEinstellungen = {
 function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {
   return (
     <div className="space-y-3">
-      <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 pb-1">
+      <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider border-b border-border pb-1">
         {titel}
       </h3>
       {children}
@@ -51,12 +51,12 @@ function Abschnitt({ titel, children }: { titel: string; children: React.ReactNo
 
 function Ja({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-start gap-2 cursor-pointer text-sm text-slate-700 dark:text-slate-300">
+    <label className="flex items-start gap-2 cursor-pointer text-sm text-foreground">
       <input
         type="checkbox"
         checked={checked}
         onChange={e => onChange(e.target.checked)}
-        className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 accent-blue-600"
+        className="mt-0.5 h-4 w-4 rounded border-border accent-blue-600"
       />
       {label}
     </label>
@@ -70,13 +70,13 @@ function Inp({
 }) {
   return (
     <div className={half ? 'w-1/2' : 'w-full'}>
-      <label className="block text-xs text-slate-500 dark:text-slate-400 mb-0.5">{label}</label>
+      <label className="block text-xs text-muted-foreground mb-0.5">{label}</label>
       <input
         type="text"
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
     </div>
   )
@@ -123,15 +123,15 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
         onInteractOutside={(e) => e.preventDefault()}
       >
         {/* Header */}
-        <DialogHeader className="px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700">
+        <DialogHeader className="px-6 py-4 pr-12 border-b border-border">
           <DialogTitle>EKS-Einstellungen</DialogTitle>
-          <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <DialogDescription className="text-xs text-muted-foreground mt-0.5">
             Felder für Abschnitt D, F und Seite 9 des Formulars
           </DialogDescription>
         </DialogHeader>
 
         {laedt ? (
-          <div className="p-8 text-center text-slate-400">Lade Einstellungen…</div>
+          <div className="p-8 text-center text-muted-foreground">Lade Einstellungen…</div>
         ) : (
           <div className="px-6 py-5 space-y-6 flex-1 min-h-0 overflow-y-auto">
 
@@ -165,7 +165,7 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
             <Abschnitt titel="F – Weitere Angaben">
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   23 Wohnung gewerblich genutzt?
                 </p>
                 <Ja label="Ja" checked={form.wohnung_gewerblich} onChange={v => set('wohnung_gewerblich', v)} />
@@ -178,12 +178,12 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">26 Produkte kostenfrei überlassen?</p>
+                <p className="text-xs text-muted-foreground">26 Produkte kostenfrei überlassen?</p>
                 <Ja label="Ja (Auflistung + Nachweise beifügen)" checked={form.produkte_kostenfrei} onChange={v => set('produkte_kostenfrei', v)} />
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">27 Personal beschäftigt?</p>
+                <p className="text-xs text-muted-foreground">27 Personal beschäftigt?</p>
                 <Ja label="Ja" checked={form.personal_beschaeftigt} onChange={v => set('personal_beschaeftigt', v)} />
                 {form.personal_beschaeftigt && (
                   <div className="ml-6">
@@ -193,7 +193,7 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">29 Weiteres Personal geplant?</p>
+                <p className="text-xs text-muted-foreground">29 Weiteres Personal geplant?</p>
                 <Ja label="Ja" checked={form.weiteres_personal} onChange={v => set('weiteres_personal', v)} />
                 {form.weiteres_personal && (
                   <div className="flex gap-3 mt-2 ml-6">
@@ -204,18 +204,18 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">32 Umsatzsteuerpflichtig?</p>
+                <p className="text-xs text-muted-foreground">32 Umsatzsteuerpflichtig?</p>
                 <Ja label="Ja" checked={form.umsatzsteuerpflichtig} onChange={v => set('umsatzsteuerpflichtig', v)} />
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">33/34 Zuschüsse / Beihilfen?</p>
+                <p className="text-xs text-muted-foreground">33/34 Zuschüsse / Beihilfen?</p>
                 <Ja label="33 Zuschüsse erhalten (Nachweise beifügen)" checked={form.zuschuss_erhalten} onChange={v => set('zuschuss_erhalten', v)} />
                 <Ja label="34 Zuschüsse beantragt oder geplant" checked={form.zuschuss_beantragt} onChange={v => set('zuschuss_beantragt', v)} />
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">35 Betriebliches Darlehen aufgenommen?</p>
+                <p className="text-xs text-muted-foreground">35 Betriebliches Darlehen aufgenommen?</p>
                 <Ja label="Ja (Nachweise beifügen)" checked={form.darlehen} onChange={v => set('darlehen', v)} />
                 {form.darlehen && (
                   <div className="space-y-3 mt-2 ml-6">
@@ -240,17 +240,17 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
             <Abschnitt titel="Seite 9 – Personenbezogene Ausgaben">
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">52 Kind unter 18 nicht im Haushalt?</p>
+                <p className="text-xs text-muted-foreground">52 Kind unter 18 nicht im Haushalt?</p>
                 <Ja label="Ja (Nachweis beifügen)" checked={form.kind_ausserhalb} onChange={v => set('kind_ausserhalb', v)} />
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">53 Unterhalt gezahlt?</p>
+                <p className="text-xs text-muted-foreground">53 Unterhalt gezahlt?</p>
                 <Ja label="Ja (Nachweise beifügen)" checked={form.unterhalt} onChange={v => set('unterhalt', v)} />
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">54 Fahrten zur Betriebsstätte mit privatem PKW?</p>
+                <p className="text-xs text-muted-foreground">54 Fahrten zur Betriebsstätte mit privatem PKW?</p>
                 <Ja label="Ja" checked={form.fahrten_betriebsstaette} onChange={v => set('fahrten_betriebsstaette', v)} />
                 {form.fahrten_betriebsstaette && (
                   <div className="flex gap-3 mt-2 ml-6">
@@ -261,7 +261,7 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">57 Mehraufwand für Verpflegung (≥12 h abwesend)?</p>
+                <p className="text-xs text-muted-foreground">57 Mehraufwand für Verpflegung (≥12 h abwesend)?</p>
                 <Ja label="Ja" checked={form.mehraufwand_verpflegung} onChange={v => set('mehraufwand_verpflegung', v)} />
                 {form.mehraufwand_verpflegung && (
                   <div className="ml-6 mt-2">
@@ -274,7 +274,7 @@ export function EksEinstellungenModal({ onClose }: { onClose: () => void }) {
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 dark:border-slate-700 gap-3">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-border gap-3">
           {fehler && (
             <p className="text-sm text-red-600 dark:text-red-400">{fehler}</p>
           )}

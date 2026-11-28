@@ -89,7 +89,7 @@ export function DataTableBodyRow<T>({
   const tableRow = (
     <TableRow
       className={cn(
-        "group hover:bg-muted data-[selected=true]:bg-primary/5 scroll-my-8 outline-none",
+        "group hover:bg-muted data-[selected=true]:bg-muted scroll-my-8 outline-none",
         TABLE_ROW_FOCUS_RING_CLASS,
         onRowClick && "cursor-pointer",
         className,

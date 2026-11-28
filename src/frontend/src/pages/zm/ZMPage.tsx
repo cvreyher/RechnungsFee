@@ -59,7 +59,7 @@ export function ZMPage() {
     return (
       <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
         <h1 className="text-5xl font-normal tracking-tight text-foreground mb-8">Zusammenfassende Meldung (ZM)</h1>
-        <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-6 text-sm text-slate-600 dark:text-slate-300">
+        <div className="bg-muted/50 border border-border rounded-xl p-6 text-sm text-muted-foreground">
           Als Kleinunternehmer nach §19 UStG bist du von der Zusammenfassenden Meldung befreit.
         </div>
       </div>
@@ -78,7 +78,7 @@ export function ZMPage() {
       <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6">
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Typ</label>
+            <label className="block text-xs font-medium text-muted-foreground mb-1">Typ</label>
             <SegmentTabs
               value={modus}
               onChange={setModus}
@@ -90,25 +90,25 @@ export function ZMPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Jahr</label>
+            <label className="block text-xs font-medium text-muted-foreground mb-1">Jahr</label>
             <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))}
-              className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+              className="border border-border rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-card text-foreground">
               {jahre.map(j => <option key={j} value={j}>{j}</option>)}
             </SelectFeld>
           </div>
           {modus === 'quartal' ? (
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Quartal</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Quartal</label>
               <SelectFeld value={quartal} onChange={e => setQuartal(Number(e.target.value))}
-                className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+                className="border border-border rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-card text-foreground">
                 {[1, 2, 3, 4].map(q => <option key={q} value={q}>Q{q}</option>)}
               </SelectFeld>
             </div>
           ) : (
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Monat</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Monat</label>
               <SelectFeld value={monat} onChange={e => setMonat(Number(e.target.value))}
-                className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+                className="border border-border rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-card text-foreground">
                 {MONATE.slice(1).map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
               </SelectFeld>
             </div>
@@ -129,8 +129,8 @@ export function ZMPage() {
         <>
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h2 className="font-semibold text-slate-700 dark:text-slate-200">{ergebnis.zeitraum_label}</h2>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+              <h2 className="font-semibold text-foreground">{ergebnis.zeitraum_label}</h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Frist: {datumFmt(ergebnis.deadline)}
                 {ergebnis.ueber_50k && (
                   <span className="ml-2 text-amber-600 dark:text-amber-400">
@@ -148,25 +148,25 @@ export function ZMPage() {
           </div>
 
           {ergebnis.positionen.length === 0 ? (
-            <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-6 text-sm text-slate-500 dark:text-slate-400 text-center">
+            <div className="bg-muted/50 border border-border rounded-xl p-6 text-sm text-muted-foreground text-center">
               Keine innergemeinschaftlichen Lieferungen oder Dienstleistungen im Zeitraum.
             </div>
           ) : (
             <div className="karte bg-card text-card-foreground rounded-xl border border-border overflow-hidden mb-4">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/50">
-                    <th className="text-left px-4 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">USt-IdNr.</th>
-                    <th className="text-left px-4 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Land</th>
-                    <th className="text-left px-4 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Kennz.</th>
-                    <th className="text-right px-4 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide" title="ohne MwSt">Betrag (Netto)</th>
+                  <tr className="border-b border-border bg-muted/50">
+                    <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">USt-IdNr.</th>
+                    <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Land</th>
+                    <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Kennz.</th>
+                    <th className="text-right px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide" title="ohne MwSt">Betrag (Netto)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50 dark:divide-slate-700">
+                <tbody className="divide-y divide-border">
                   {ergebnis.positionen.map((p, i) => (
                     <tr key={i}>
-                      <td className="px-4 py-3 font-mono text-slate-800 dark:text-slate-100">{p.ust_idnr || '—'}</td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{p.land || '—'}</td>
+                      <td className="px-4 py-3 font-mono text-foreground">{p.ust_idnr || '—'}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{p.land || '—'}</td>
                       <td className="px-4 py-3">
                         <span
                           title={p.kennzeichen === 'L' ? 'L = Lieferung (Ware)' : 'S = sonstige Leistung (Dienstleistung)'}
@@ -175,16 +175,16 @@ export function ZMPage() {
                           {p.kennzeichen}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right font-medium tabular-nums text-slate-800 dark:text-slate-100">
+                      <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">
                         {euroFmt(p.betrag)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50">
-                    <td colSpan={3} className="px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200">Gesamt</td>
-                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-slate-800 dark:text-slate-100">{euroFmt(ergebnis.gesamt)}</td>
+                  <tr className="border-t border-border bg-muted/50">
+                    <td colSpan={3} className="px-4 py-2.5 text-sm font-semibold text-foreground">Gesamt</td>
+                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-foreground">{euroFmt(ergebnis.gesamt)}</td>
                   </tr>
                 </tfoot>
               </table>

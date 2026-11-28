@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
-import { useAnsicht } from '../../hooks/useAnsicht'
-import { useSplitterBreite } from '../../hooks/useSplitterBreite'
+import type React from 'react'
 import { useDetailBreite } from '../../hooks/useDetailBreite'
-import { DetailTrennlinie } from '../../components/DetailTrennlinie'
+import { useMxAuto } from '../../hooks/useAnsicht'
 import { DateInput } from '../../components/DateInput'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams, useLocation } from 'react-router-dom'
@@ -14,11 +13,34 @@ import {
   getAuftraege, getUnternehmen, uploadVertragVorlage, deleteVertragVorlage,
   getVorlageRechnungen, pruefenWiederkehrend,
   type Rechnungsvorlage, type VorlageCreate, type EntwurfErgebnis,
-  type ArtikelSuche, type Rechnung,
+  type ArtikelSuche, type Rechnung, type VorlageRechnungKompakt,
 } from '../../api/client'
 import { ArtikelAutocomplete } from '../../components/ArtikelAutocomplete'
 import { SelectFeld } from '@/components/SelectFeld'
+import { SegmentTabs } from '@/components/SegmentTabs'
 import { Button } from '@/components/button/components/button'
+import { Button as ShadcnButton } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/table/components/table'
+import { DataTable, type TableColumn } from '@/components/table/components/data-table'
+import { TitleCard } from '@/components/card/components/title-card'
+import { InstrumentModule } from '@/components/card/components/instrument-module'
+import { StatusBadge } from '@/components/status-badge/components/status-badge'
+import type { StatusBadgeAppearance } from '@/components/status-badge/types/status-badge'
+import { Badge } from '@/components/status-badge/components/ui/badge'
+import { SeitenPanel } from '@/components/seiten-panel'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/dialog/components/dialog'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
+import {
+  Attachment01Icon, Calendar01Icon, Calendar03Icon, Calendar04Icon, Cancel01Icon, CheckmarkCircle02Icon,
+  Clock01Icon, Delete02Icon, File01Icon, GridViewIcon, Invoice01Icon, Loading03Icon, MinusSignIcon,
+  PauseIcon, PencilEdit02Icon, PlusSignIcon, RefreshIcon, Search01Icon, StopCircleIcon, Task01Icon, Tick02Icon,
+} from '@hugeicons/core-free-icons'
+import { XIcon } from 'lucide-react'
+import { cn } from 'cn'
 
 // ---------------------------------------------------------------------------
 // Konstanten & Hilfsfunktionen
@@ -30,16 +52,21 @@ const INTERVALL_LABEL: Record<string, string> = {
   jaehrlich: 'Jährlich',
 }
 
-const INTERVALL_ICON: Record<string, string> = {
-  monatlich: '📅',
-  quartalsweise: '📆',
-  jaehrlich: '🗓️',
+const INTERVALL_ICON: Record<string, IconSvgElement> = {
+  monatlich: Calendar03Icon,
+  quartalsweise: Calendar01Icon,
+  jaehrlich: Calendar04Icon,
 }
 
-const inputCls = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
-const selectCls = `${inputCls} bg-white dark:bg-slate-700`
+const FORM_EINGABE =
+  'h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+
+/** Eingabe in einer Tabellenzelle: randlos, erst beim Fokus sichtbar umrandet. */
+const FORM_ZELLE =
+  'w-full min-w-0 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-xs text-foreground outline-none placeholder:text-muted-foreground/70 hover:border-input focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40'
 
 type EingabeModus = 'netto' | 'brutto'
+type AktivFilter = '' | 'aktiv' | 'pausiert' | 'beendet'
 
 function fmt(iso: string) {
   const [y, m, d] = iso.split('-')
@@ -48,6 +75,57 @@ function fmt(iso: string) {
 
 function heuteIso() {
   return new Date().toISOString().slice(0, 10)
+}
+
+function formatEuro(n: number) {
+  return `${n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+}
+
+function vorlageBrutto(vorlage: Rechnungsvorlage) {
+  return vorlage.positionen.reduce((s, p) => {
+    const n = parseFloat(p.netto || '0')
+    const u = parseFloat(p.ust_satz || '0')
+    return s + parseFloat(p.menge || '1') * n * (1 + u / 100)
+  }, 0)
+}
+
+function VorlageStatusBadge({ vorlage }: { vorlage: Rechnungsvorlage }) {
+  if (vorlage.beendet)
+    return <StatusBadge label="Beendet" appearance={{ variant: 'secondary', icon: StopCircleIcon }} />
+  if (!vorlage.aktiv)
+    return <StatusBadge label="Pausiert" appearance={{ variant: 'warning', icon: PauseIcon }} />
+  return <StatusBadge label="Aktiv" appearance={{ variant: 'success', icon: Tick02Icon, square: true }} />
+}
+
+function IntervallBadge({ intervall, size = 'default' }: { intervall: string; size?: 'sm' | 'default' }) {
+  return (
+    <Badge size={size} shape="rounded" variant="outline">
+      <HugeiconsIcon icon={INTERVALL_ICON[intervall] ?? Calendar03Icon} strokeWidth={1.75} />
+      {INTERVALL_LABEL[intervall] ?? intervall}
+    </Badge>
+  )
+}
+
+/** Abschnitt im Formular/Detail - wie im Artikel-/Rechnungsformular */
+function Abschnitt({ titel, beschreibung, aktion, children, className }: {
+  titel: string
+  beschreibung?: string
+  aktion?: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <section className={cn('flex flex-col gap-3', className)}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h4 className="text-sm font-medium text-foreground">{titel}</h4>
+          {beschreibung && <p className="text-xs text-muted-foreground">{beschreibung}</p>}
+        </div>
+        {aktion}
+      </div>
+      {children}
+    </section>
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -130,105 +208,108 @@ function PositionenTabelle({
   const [editingPreisIdx, setEditingPreisIdx] = useState<number | null>(null)
 
   const gesamt = berechneGesamt(positionen, eingabeModus)
-  const cellInput = "w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 text-xs"
 
   return (
-    <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-      <table className="w-full text-xs">
-        <thead className="bg-slate-50 dark:bg-slate-900">
-          <tr>
-            <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">Beschreibung</th>
-            <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-16">Menge</th>
-            <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium w-20">Einheit</th>
-            <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-24" title={eingabeModus === 'netto' ? 'ohne MwSt' : 'mit MwSt'}>
+    <div className="flex flex-col gap-3">
+      <Table className="text-xs">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="px-3">Beschreibung</TableHead>
+            <TableHead className="w-24 px-3 text-right">Menge</TableHead>
+            <TableHead className="w-20 px-3">Einheit</TableHead>
+            <TableHead className="w-24 px-3 text-right" title={eingabeModus === 'netto' ? 'ohne MwSt' : 'mit MwSt'}>
               {eingabeModus === 'netto' ? 'Netto (€)' : 'Brutto (€)'}
-            </th>
-            <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium w-16">USt %</th>
-            <th className="px-3 py-2 w-8" />
-          </tr>
-        </thead>
-        <tbody>
+            </TableHead>
+            <TableHead className="w-24 px-3 text-right">USt</TableHead>
+            <TableHead className="w-10 px-2"><span className="sr-only">Aktionen</span></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {positionen.map((pos, i) => (
-            <tr key={i} className="border-t border-slate-100 dark:border-slate-700">
-              <td className="px-2 py-1.5">
+            <TableRow key={i}>
+              <TableCell className="h-auto px-2 py-1.5">
                 <ArtikelAutocomplete
                   value={pos.beschreibung}
                   onChange={v => update(i, 'beschreibung', v)}
                   onArtikelWahl={a => onArtikelWahl(i, a)}
                   placeholder="Beschreibung oder Artikel suchen"
-                  inputClassName="w-full border-0 outline-none bg-transparent text-slate-700 dark:text-slate-200 text-xs placeholder-slate-400 dark:placeholder-slate-500"
+                  inputClassName={cn(FORM_ZELLE, 'py-1.5')}
                 />
-              </td>
-              <td className="px-2 py-1.5">
-                <div className="flex items-center gap-0.5 justify-end">
-                  <button type="button" tabIndex={-1}
+              </TableCell>
+              <TableCell className="h-auto px-1 py-1.5">
+                <div className="flex items-center justify-end gap-0.5">
+                  <Button type="button" tabIndex={-1}
                     onClick={() => update(i, 'menge', adjustMenge(pos.menge, -stepFuerEinheit(pos.einheit)))}
-                    className="text-slate-300 hover:text-blue-500 dark:text-slate-600 dark:hover:text-blue-400 leading-none shrink-0 text-base">−</button>
+                    aria-label="Menge verringern"
+                    variant="ghost-muted" size="icon-xs" className="shrink-0">
+                    <HugeiconsIcon icon={MinusSignIcon} size={12} />
+                  </Button>
                   <input value={pos.menge} onChange={e => update(i, 'menge', e.target.value)}
-                    type="text" className="w-8 border-0 outline-none bg-transparent text-center text-slate-700 dark:text-slate-200 text-xs" />
-                  <button type="button" tabIndex={-1}
+                    type="text" aria-label="Menge" className={cn(FORM_ZELLE, 'w-10 px-1 text-center')} />
+                  <Button type="button" tabIndex={-1}
                     onClick={() => update(i, 'menge', adjustMenge(pos.menge, +stepFuerEinheit(pos.einheit)))}
-                    className="text-slate-300 hover:text-blue-500 dark:text-slate-600 dark:hover:text-blue-400 leading-none shrink-0 text-base">+</button>
+                    aria-label="Menge erhöhen"
+                    variant="ghost-muted" size="icon-xs" className="shrink-0">
+                    <HugeiconsIcon icon={PlusSignIcon} size={12} />
+                  </Button>
                 </div>
-              </td>
-              <td className="px-2 py-1.5">
+              </TableCell>
+              <TableCell className="h-auto px-2 py-1.5">
                 <input value={pos.einheit} onChange={e => update(i, 'einheit', e.target.value)}
-                  placeholder="Stk." className={cellInput} />
-              </td>
-              <td className="px-2 py-1.5">
+                  placeholder="Stk." aria-label="Einheit" className={FORM_ZELLE} />
+              </TableCell>
+              <TableCell className="h-auto px-2 py-1.5">
                 <input
                   value={editingPreisIdx === i ? pos.einzelpreis : formatPreis(pos.einzelpreis)}
                   onChange={e => onChange(positionen.map((p, idx) =>
                     idx === i ? { ...p, einzelpreis: e.target.value, artikel_id: null } : p))}
                   onFocus={() => setEditingPreisIdx(i)}
                   onBlur={() => setEditingPreisIdx(null)}
-                  type="text" placeholder="0,00" className={`${cellInput} text-right`} />
-              </td>
-              <td className="px-2 py-1.5">
-                <SelectFeld value={pos.ust_satz} onChange={e => update(i, 'ust_satz', e.target.value)}
-                  disabled={sperreUstAufNull}
-                  className={`${cellInput} text-right disabled:text-slate-400 dark:disabled:text-slate-500 disabled:cursor-not-allowed`}>
-                  {sperreUstAufNull ? (
-                    <option value="0">0 % (§19)</option>
-                  ) : (
-                    ustSaetze.map(u => (
+                  aria-label={eingabeModus === 'netto' ? 'Nettopreis' : 'Bruttopreis'}
+                  type="text" placeholder="0,00" className={cn(FORM_ZELLE, 'text-right tabular-nums')} />
+              </TableCell>
+              <TableCell className="h-auto px-2 py-1.5">
+                {sperreUstAufNull ? (
+                  <div className="px-1 text-right text-xs text-muted-foreground" title="0 % (§19)">§19</div>
+                ) : (
+                  <SelectFeld value={pos.ust_satz} onChange={e => update(i, 'ust_satz', e.target.value)}
+                    aria-label="USt-Satz"
+                    className="h-7 w-full text-xs">
+                    {ustSaetze.map(u => (
                       <option key={u.satz} value={u.satz}>{u.satz} %</option>
-                    ))
-                  )}
-                </SelectFeld>
-              </td>
-              <td className="px-2 py-1.5 text-center">
-                {positionen.length > 1 && (
-                  <Button type="button" variant="ghost-muted" size="icon-xs" aria-label="Position entfernen" onClick={() => onChange(positionen.filter((_, idx) => idx !== i))}
-                    className="hover:text-destructive">×</Button>
+                    ))}
+                  </SelectFeld>
                 )}
-              </td>
-            </tr>
+              </TableCell>
+              <TableCell className="h-auto px-2 py-1.5 text-center">
+                {positionen.length > 1 && (
+                  <Button type="button" variant="ghost-muted" size="icon-xs" aria-label="Position entfernen"
+                    onClick={() => onChange(positionen.filter((_, idx) => idx !== i))}
+                    className="hover:text-destructive">
+                    <HugeiconsIcon icon={Delete02Icon} size={14} />
+                  </Button>
+                )}
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-        <tfoot className="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
-          <tr>
-            <td colSpan={3} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400" title="ohne MwSt">
-              Netto{eingabeModus === 'brutto' && <span className="text-slate-400 dark:text-slate-500"> (berechnet)</span>}
-            </td>
-            <td colSpan={3} className="px-3 py-2 text-right font-medium text-slate-700 dark:text-slate-200">
-              {gesamt.netto.toFixed(2).replace('.', ',')} €
-            </td>
-          </tr>
-          <tr className="border-t border-slate-100 dark:border-slate-700">
-            <td colSpan={3} className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs">USt</td>
-            <td colSpan={3} className="px-3 py-2 text-right text-slate-600 dark:text-slate-300">
-              {gesamt.ust.toFixed(2).replace('.', ',')} €
-            </td>
-          </tr>
-          <tr className="border-t border-slate-100 dark:border-slate-700">
-            <td colSpan={3} className="px-3 py-2 text-right font-semibold text-slate-700 dark:text-slate-200" title="mit MwSt">Brutto</td>
-            <td colSpan={3} className="px-3 py-2 text-right font-semibold text-slate-800 dark:text-slate-100">
-              {gesamt.brutto.toFixed(2).replace('.', ',')} €
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+        </TableBody>
+      </Table>
+
+      {/* Summen */}
+      <div className="ml-auto w-full max-w-xs space-y-1.5 rounded-2xl border border-table-card-border bg-table-card p-4 text-sm shadow-table-card">
+        <div className="flex items-baseline justify-between gap-4 text-muted-foreground">
+          <span title="ohne MwSt">Netto{eingabeModus === 'brutto' && <span> (berechnet)</span>}</span>
+          <span className="text-foreground tabular-nums">{gesamt.netto.toFixed(2).replace('.', ',')} €</span>
+        </div>
+        <div className="flex items-baseline justify-between gap-4 text-muted-foreground">
+          <span>USt</span>
+          <span className="text-foreground tabular-nums">{gesamt.ust.toFixed(2).replace('.', ',')} €</span>
+        </div>
+        <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2">
+          <span className="font-medium text-foreground" title="mit MwSt">Brutto</span>
+          <span className="text-lg font-semibold tracking-tight text-foreground tabular-nums">{gesamt.brutto.toFixed(2).replace('.', ',')} €</span>
+        </div>
+      </div>
     </div>
   )
 }
@@ -385,113 +466,120 @@ function VorlageFormular({
   }
 
   return (
-    <form onSubmit={e => e.preventDefault()} className="space-y-5">
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Bezeichnung *</label>
-        <input
-          value={bezeichnung}
-          onChange={e => setBezeichnung(e.target.value)}
-          placeholder="z. B. Webhosting Muster GmbH"
-          className={inputCls}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Intervall *</label>
-          <SelectFeld value={intervall} onChange={e => setIntervall(e.target.value as 'monatlich' | 'quartalsweise' | 'jaehrlich')} className={selectCls}>
-            <option value="monatlich">Monatlich</option>
-            <option value="quartalsweise">Quartalsweise</option>
-            <option value="jaehrlich">Jährlich</option>
-          </SelectFeld>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Erster / nächster Entwurf *</label>
-          <DateInput
-            value={naechstesDatum}
-            onChange={setNaechstesDatum}
-            className={inputCls}
+    <form onSubmit={e => e.preventDefault()} className="flex flex-col gap-7">
+      <Abschnitt titel="Allgemein">
+        <Field>
+          <FieldLabel htmlFor="vorlage-bezeichnung">Bezeichnung *</FieldLabel>
+          <Input
+            id="vorlage-bezeichnung"
+            value={bezeichnung}
+            onChange={e => setBezeichnung(e.target.value)}
+            placeholder="z. B. Webhosting Muster GmbH"
+            className="h-9"
           />
-        </div>
-      </div>
+        </Field>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Kunde</label>
-          <SelectFeld value={kundeId} onChange={e => setKundeId(e.target.value)} className={selectCls}>
-            <option value="">— Kein Kunde —</option>
-            {kunden?.map(k => (
-              <option key={k.id} value={k.id}>
-                {k.firmenname || [k.vorname, k.nachname].filter(Boolean).join(' ')}
-              </option>
-            ))}
-          </SelectFeld>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field>
+            <FieldLabel>Intervall *</FieldLabel>
+            <SelectFeld value={intervall} onChange={e => setIntervall(e.target.value as 'monatlich' | 'quartalsweise' | 'jaehrlich')} className="w-full">
+              <option value="monatlich">Monatlich</option>
+              <option value="quartalsweise">Quartalsweise</option>
+              <option value="jaehrlich">Jährlich</option>
+            </SelectFeld>
+          </Field>
+          <Field>
+            <FieldLabel>Erster / nächster Entwurf *</FieldLabel>
+            <DateInput
+              value={naechstesDatum}
+              onChange={setNaechstesDatum}
+              className={FORM_EINGABE}
+            />
+          </Field>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Zahlungsziel (Tage)</label>
-          <input
-            type="number"
-            value={zahlungsziel}
-            onChange={e => setZahlungsziel(e.target.value)}
-            placeholder="Unternehmens-Standard"
-            className={inputCls}
+      </Abschnitt>
+
+      <Abschnitt titel="Rechnung">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field>
+            <FieldLabel>Kunde</FieldLabel>
+            <SelectFeld value={kundeId} onChange={e => setKundeId(e.target.value)} className="w-full">
+              <option value="">— Kein Kunde —</option>
+              {kunden?.map(k => (
+                <option key={k.id} value={k.id}>
+                  {k.firmenname || [k.vorname, k.nachname].filter(Boolean).join(' ')}
+                </option>
+              ))}
+            </SelectFeld>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="vorlage-zahlungsziel">Zahlungsziel (Tage)</FieldLabel>
+            <Input
+              id="vorlage-zahlungsziel"
+              type="number"
+              value={zahlungsziel}
+              onChange={e => setZahlungsziel(e.target.value)}
+              placeholder="Unternehmens-Standard"
+              className="h-9 tabular-nums"
+            />
+          </Field>
+        </div>
+
+        <Field>
+          <FieldLabel htmlFor="vorlage-notizen">Notizen</FieldLabel>
+          <Textarea
+            id="vorlage-notizen"
+            value={notizen}
+            onChange={e => setNotizen(e.target.value)}
+            rows={2}
+            className="min-h-16 resize-none"
+            placeholder="Erscheint als Fußtext auf der Rechnung"
           />
-        </div>
-      </div>
+        </Field>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Notizen</label>
-        <textarea
-          value={notizen}
-          onChange={e => setNotizen(e.target.value)}
-          rows={2}
-          className={`${inputCls} resize-none`}
-          placeholder="Erscheint als Fußtext auf der Rechnung"
-        />
-      </div>
-
-      {auftraegeAktiv && (
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Auftrag verknüpfen</label>
-          <SelectFeld value={auftragId} onChange={e => setAuftragId(e.target.value)} className={selectCls}>
-            <option value="">— Kein Auftrag —</option>
-            {auftraege.map(a => (
-              <option key={a.id} value={a.id}>
-                {a.rechnungsnummer} · {a.kunde_name ?? ''}
-              </option>
-            ))}
-          </SelectFeld>
-          {auftragId && (
-            <p className="text-xs text-teal-600 dark:text-teal-400 mt-1">
-              Der Auftrag wird auf „Laufend" gesetzt, solange diese Vorlage aktiv ist.
-            </p>
-          )}
-        </div>
-      )}
+        {auftraegeAktiv && (
+          <Field>
+            <FieldLabel>Auftrag verknüpfen</FieldLabel>
+            <SelectFeld value={auftragId} onChange={e => setAuftragId(e.target.value)} className="w-full">
+              <option value="">— Kein Auftrag —</option>
+              {auftraege.map(a => (
+                <option key={a.id} value={a.id}>
+                  {a.rechnungsnummer} · {a.kunde_name ?? ''}
+                </option>
+              ))}
+            </SelectFeld>
+            {auftragId && (
+              <FieldDescription>
+                Der Auftrag wird auf „Laufend" gesetzt, solange diese Vorlage aktiv ist.
+              </FieldDescription>
+            )}
+          </Field>
+        )}
+      </Abschnitt>
 
       {initial && (
-        <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
-            Vertragsdokument (PDF)
-          </label>
+        <Abschnitt titel="Vertragsdokument (PDF)">
           {initial.beleg_name ? (
-            <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 rounded-lg px-3 py-2">
-              <span className="text-slate-400 dark:text-slate-500 text-lg">📄</span>
-              <span className="text-sm text-slate-700 dark:text-slate-200 flex-1 truncate">{initial.beleg_name}</span>
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2">
+              <HugeiconsIcon icon={File01Icon} size={16} className="shrink-0 text-muted-foreground" />
+              <span className="flex-1 truncate text-sm text-foreground">{initial.beleg_name}</span>
               <Button type="button" variant="ghost" size="xs" onClick={onVertragDelete}
                 disabled={isVertragUploading}
-                className="text-destructive shrink-0">
+                className="shrink-0 text-destructive">
                 Entfernen
               </Button>
             </div>
           ) : (
-            <label className={`flex items-center gap-3 cursor-pointer rounded-lg border border-dashed border-slate-300 dark:border-slate-600 px-4 py-3 hover:border-blue-400 dark:hover:border-blue-600 transition-colors${isVertragUploading ? ' opacity-50 pointer-events-none' : ''}`}>
-              <span className="text-2xl">📎</span>
+            <label className={cn(
+              'flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 transition-colors hover:border-ring hover:bg-muted/40',
+              isVertragUploading && 'pointer-events-none opacity-50',
+            )}>
+              <HugeiconsIcon icon={Attachment01Icon} size={20} className="shrink-0 text-muted-foreground" />
               <div>
-                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                <p className="text-sm font-medium text-foreground">
                   {isVertragUploading ? 'Wird hochgeladen…' : 'Vertragsdokument hochladen'}
                 </p>
-                <p className="text-xs text-slate-400 dark:text-slate-500">PDF, JPG, PNG – max. 20 MB</p>
+                <p className="text-xs text-muted-foreground">PDF, JPG, PNG – max. 20 MB</p>
               </div>
               <input
                 type="file"
@@ -501,13 +589,13 @@ function VorlageFormular({
               />
             </label>
           )}
-        </div>
+        </Abschnitt>
       )}
 
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Positionen</label>
-          <div className="flex items-center gap-3">
+      <Abschnitt
+        titel="Positionen"
+        aktion={
+          <div className="flex items-center gap-2">
             {!istKleinunternehmer && (
               <Button type="button" variant="link" size="xs"
                 onClick={() => setEingabeModus(eingabeModus === 'netto' ? 'brutto' : 'netto')}
@@ -515,12 +603,14 @@ function VorlageFormular({
                 {eingabeModus === 'netto' ? 'Brutto eingeben' : 'Netto eingeben'}
               </Button>
             )}
-            <Button type="button" variant="ghost" size="xs"
+            <Button type="button" variant="outline" size="xs"
               onClick={() => setPositionen(prev => [...prev, leerPosition(defaultSatz)])}>
-              + Position hinzufügen
+              <HugeiconsIcon icon={PlusSignIcon} size={14} />
+              Position hinzufügen
             </Button>
           </div>
-        </div>
+        }
+      >
         <PositionenTabelle
           positionen={positionen}
           onChange={setPositionen}
@@ -529,30 +619,30 @@ function VorlageFormular({
           eingabeModus={eingabeModus}
           sperreUstAufNull={istKleinunternehmer}
         />
-      </div>
+      </Abschnitt>
 
-      <div className="flex items-center gap-2">
-        <input
-          type="checkbox"
+      <label htmlFor="vorlage-aktiv" className="flex cursor-pointer items-start gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-muted/40 has-data-[state=checked]:border-primary/50 has-data-[state=checked]:bg-primary/5">
+        <Checkbox
           id="vorlage-aktiv"
+          className="mt-0.5"
           checked={aktiv}
-          onChange={e => setAktiv(e.target.checked)}
-          className="h-4 w-4 rounded border-slate-300 text-blue-600"
+          onCheckedChange={c => setAktiv(c === true)}
         />
-        <label htmlFor="vorlage-aktiv" className="text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
-          Vorlage aktiv (automatisch Entwürfe erstellen)
-        </label>
-      </div>
+        <span>
+          <span className="block text-sm font-medium text-foreground">Vorlage aktiv</span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">Automatisch Entwürfe erstellen</span>
+        </span>
+      </label>
 
-      {fehler && <p className="text-sm text-red-600">{fehler}</p>}
+      {fehler && <p className="text-sm text-destructive">{fehler}</p>}
 
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" size="lg" onClick={onAbbrechen}>
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-5">
+        <Button type="button" variant="ghost" size="lg" onClick={onAbbrechen}>
           Abbrechen
         </Button>
         <Button type="button" size="lg" onClick={handleSpeichern} loading={isSaving}
           className="flex-1">
-          {initial ? '✓ Speichern' : '✓ Vorlage erstellen'}
+          {initial ? 'Speichern' : 'Vorlage erstellen'}
         </Button>
       </div>
     </form>
@@ -560,116 +650,45 @@ function VorlageFormular({
 }
 
 // ---------------------------------------------------------------------------
-// Vorlage-Karte
-// ---------------------------------------------------------------------------
-
-function VorlageKarte({
-  vorlage, onEntwurfJetzt, onPreisSync,
-}: {
-  vorlage: Rechnungsvorlage
-  onEntwurfJetzt: () => void
-  onPreisSync: () => void
-}) {
-  const brutto = vorlage.positionen.reduce((s, p) => {
-    const n = parseFloat(p.netto || '0')
-    const u = parseFloat(p.ust_satz || '0')
-    return s + parseFloat(p.menge || '1') * n * (1 + u / 100)
-  }, 0)
-
-  return (
-    <div className={`bg-white dark:bg-slate-800 rounded-xl border ${vorlage.aktiv ? 'border-slate-200 dark:border-slate-700' : 'border-slate-100 dark:border-slate-800 opacity-60'} p-5 space-y-3`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-lg">{INTERVALL_ICON[vorlage.intervall] ?? '📄'}</span>
-          <div className="min-w-0">
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100 truncate">{vorlage.bezeichnung}</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {INTERVALL_LABEL[vorlage.intervall]} · {vorlage.kunde_name ?? 'Kein Kunde'}
-            </p>
-          </div>
-        </div>
-        {vorlage.beendet && (
-          <span className="shrink-0 text-xs bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 px-2 py-0.5 rounded-full">Beendet</span>
-        )}
-        {!vorlage.aktiv && !vorlage.beendet && (
-          <span className="shrink-0 text-xs bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded-full">Pausiert</span>
-        )}
-      </div>
-
-      <div className="grid grid-cols-3 gap-3 text-sm">
-        <div>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mb-0.5">Nächster Entwurf</p>
-          <p className="font-medium text-slate-700 dark:text-slate-200">{fmt(vorlage.naechstes_datum)}</p>
-        </div>
-        <div>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mb-0.5" title="mit MwSt">Betrag (ca. brutto)</p>
-          <p className="font-medium text-slate-700 dark:text-slate-200">
-            {brutto.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mb-0.5">Erstellt</p>
-          <p className="font-medium text-slate-700 dark:text-slate-200">
-            {vorlage.erstellte_rechnungen}× {vorlage.letzte_erstellung ? `· ${fmt(vorlage.letzte_erstellung)}` : ''}
-          </p>
-        </div>
-      </div>
-
-      {(vorlage.auftrag_nr || vorlage.beleg_name) && (
-        <div className="flex flex-wrap gap-2">
-          {vorlage.auftrag_nr && (
-            <span className="inline-flex items-center gap-1 text-xs bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-700 rounded-full px-2 py-0.5">
-              📋 {vorlage.auftrag_nr}
-            </span>
-          )}
-          {vorlage.beleg_name && (
-            <span className="inline-flex items-center gap-1 text-xs bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-full px-2 py-0.5">
-              📄 Vertrag hinterlegt
-            </span>
-          )}
-        </div>
-      )}
-
-      {vorlage.positionen.length > 0 && (
-        <div className="border-t border-slate-100 dark:border-slate-700 pt-2">
-          {vorlage.positionen.slice(0, 3).map((p, i) => (
-            <div key={i} className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 py-0.5">
-              <span className="truncate">{p.beschreibung}</span>
-              <span className="shrink-0 ml-2">
-                {parseFloat(p.netto || '0').toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-              </span>
-            </div>
-          ))}
-          {vorlage.positionen.length > 3 && (
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">+{vorlage.positionen.length - 3} weitere…</p>
-          )}
-        </div>
-      )}
-
-      <div className="flex gap-2 pt-1">
-        <Button variant="outline" size="sm" onClick={e => { e.stopPropagation(); onEntwurfJetzt() }}
-          disabled={vorlage.beendet}
-          className="flex-1">
-          RE-Entwurf jetzt erstellen
-        </Button>
-        <Button variant="outline" size="sm" onClick={e => { e.stopPropagation(); onPreisSync() }} title="Artikel-Preise auf aktuellen Stand bringen">
-          Preise sync
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
 // Detail-Panel – generierte Rechnungen
 // ---------------------------------------------------------------------------
 
-const ZS_LABEL: Record<string, { label: string; cls: string }> = {
-  offen:      { label: 'Offen',      cls: 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-700' },
-  bezahlt:    { label: 'Bezahlt',    cls: 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300 border-green-200 dark:border-green-700' },
-  teilbezahlt:{ label: 'Teilbezahlt',cls: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-700' },
-  ueberfaellig:{ label: 'Überfällig',cls: 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300 border-red-200 dark:border-red-700' },
+const ZS_BADGE: Record<string, { label: string; appearance: StatusBadgeAppearance }> = {
+  offen:          { label: 'Offen',          appearance: { variant: 'info', icon: Clock01Icon } },
+  bezahlt:        { label: 'Bezahlt',        appearance: { variant: 'success', icon: Tick02Icon, square: true } },
+  teilbezahlt:    { label: 'Teilbezahlt',    appearance: { variant: 'warning', icon: Loading03Icon } },
+  teilweise:      { label: 'Teilbezahlt',    appearance: { variant: 'warning', icon: Loading03Icon } },
+  ueberfaellig:   { label: 'Überfällig',     appearance: { variant: 'destructive', icon: Clock01Icon } },
+  uneinbringlich: { label: 'Uneinbringlich', appearance: { variant: 'secondary', icon: MinusSignIcon } },
 }
+
+type VorlagePosition = Rechnungsvorlage['positionen'][number]
+
+const positionsSpalten: TableColumn<VorlagePosition>[] = [
+  {
+    key: 'beschreibung',
+    header: 'Beschreibung',
+    verticalAlign: 'middle',
+    cell: (p) => <span className="whitespace-pre-wrap text-foreground">{p.beschreibung}</span>,
+  },
+  {
+    key: 'menge',
+    header: 'Menge',
+    width: '6rem',
+    align: 'right',
+    verticalAlign: 'middle',
+    cell: (p) => <span className="text-muted-foreground tabular-nums">{parseFloat(p.menge || '0').toLocaleString('de-DE', { maximumFractionDigits: 3 })} {p.einheit}</span>,
+  },
+  {
+    key: 'netto',
+    header: 'Netto',
+    hint: 'Einzelpreis ohne MwSt',
+    width: '7rem',
+    align: 'right',
+    verticalAlign: 'middle',
+    cell: (p) => <span className="font-medium text-foreground tabular-nums">{formatEuro(parseFloat(p.netto || '0'))}</span>,
+  },
+]
 
 function VorlageDetail({
   vorlage,
@@ -677,12 +696,20 @@ function VorlageDetail({
   onBearbeiten,
   onBeenden,
   onLoeschen,
+  onEntwurfJetzt,
+  onPreisSync,
+  entwurfLaeuft,
+  syncLaeuft,
 }: {
   vorlage: Rechnungsvorlage
   onClose: () => void
   onBearbeiten: () => void
   onBeenden: () => void
   onLoeschen: () => void
+  onEntwurfJetzt: () => void
+  onPreisSync: () => void
+  entwurfLaeuft: boolean
+  syncLaeuft: boolean
 }) {
   const navigate = useNavigate()
   const { data: rechnungen = [], isLoading } = useQuery({
@@ -693,97 +720,167 @@ function VorlageDetail({
   const gesamt = rechnungen.reduce((s, r) => s + parseFloat(r.brutto_gesamt || '0'), 0)
   const kannLoeschen = (vorlage.erstellte_rechnungen === 0) && !vorlage.auftrag_id && !vorlage.beleg_id
 
+  const rechnungsSpalten: TableColumn<VorlageRechnungKompakt>[] = [
+    {
+      key: 'datum',
+      header: 'Datum',
+      width: '6.5rem',
+      verticalAlign: 'middle',
+      cell: (r) => <span className="text-muted-foreground tabular-nums">{fmt(r.datum)}</span>,
+    },
+    {
+      key: 'nummer',
+      header: 'Nummer',
+      verticalAlign: 'middle',
+      cell: (r) => <span className="font-mono text-xs text-muted-foreground">{r.rechnungsnummer ?? '—'}</span>,
+    },
+    {
+      key: 'brutto',
+      header: 'Brutto',
+      hint: 'mit MwSt',
+      width: '7rem',
+      align: 'right',
+      verticalAlign: 'middle',
+      cell: (r) => <span className="font-medium text-foreground tabular-nums">{formatEuro(parseFloat(r.brutto_gesamt || '0'))}</span>,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '8.5rem',
+      verticalAlign: 'middle',
+      cell: (r) => {
+        if (r.ist_entwurf) return <StatusBadge label="Entwurf" appearance={{ variant: 'warning', icon: PencilEdit02Icon }} />
+        const zs = ZS_BADGE[r.zahlungsstatus ?? 'offen'] ?? ZS_BADGE.offen
+        return <StatusBadge label={zs.label} appearance={zs.appearance} />
+      },
+    },
+  ]
+
   return (
-    <div className="flex flex-col h-full">
-      <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between shrink-0">
-        <div>
-          <p className="font-semibold text-slate-800 dark:text-slate-100 truncate max-w-[200px]">{vorlage.bezeichnung}</p>
-          <p className="text-xs text-slate-400 dark:text-slate-500">{INTERVALL_LABEL[vorlage.intervall]} · {vorlage.kunde_name ?? 'Kein Kunde'}</p>
+    <div className="flex h-full flex-col">
+      {/* Kopf */}
+      <div className="flex shrink-0 flex-col px-5 pt-3 pb-4">
+        <div className="flex justify-end">
+          <ShadcnButton onClick={onClose} variant="ghost" size="icon" aria-label="Schließen" className="-mr-2">
+            <XIcon />
+          </ShadcnButton>
         </div>
-        <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Schließen" className="text-xl shrink-0">×</Button>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="min-w-0 truncate text-2xl font-normal tracking-tight text-foreground" title={vorlage.bezeichnung}>{vorlage.bezeichnung}</h3>
+          {!vorlage.beendet && (
+            <Button variant="outline" size="sm" onClick={onBearbeiten} className="shrink-0">Bearbeiten</Button>
+          )}
+        </div>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {INTERVALL_LABEL[vorlage.intervall]} · {vorlage.kunde_name ?? 'Kein Kunde'}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <VorlageStatusBadge vorlage={vorlage} />
+          <IntervallBadge intervall={vorlage.intervall} />
+          {vorlage.auftrag_nr && (
+            <Badge shape="rounded" variant="info">
+              <HugeiconsIcon icon={Task01Icon} strokeWidth={1.75} />
+              {vorlage.auftrag_nr}
+            </Badge>
+          )}
+          {vorlage.beleg_name && (
+            <Badge shape="rounded" variant="secondary">
+              <HugeiconsIcon icon={File01Icon} strokeWidth={1.75} />
+              Vertrag hinterlegt
+            </Badge>
+          )}
+        </div>
       </div>
 
-      <div className="p-5 space-y-4 flex-1 overflow-y-auto">
-        {/* Schnellaktionen */}
-        <div className="flex gap-2 flex-wrap">
-          {!vorlage.beendet && (
-            <Button variant="outline" size="sm" onClick={onBearbeiten}>
-              ✏️ Bearbeiten
-            </Button>
+      {/* Inhalt */}
+      <div className="flex-1 space-y-6 overflow-y-auto px-5 pb-5">
+        {/* Statistik */}
+        <div className="grid grid-cols-2 gap-3">
+          <TitleCard heading="Erstellt" headingAs="h2" contentClassName="px-4 py-3">
+            <p className="text-2xl leading-none font-semibold tracking-tight text-foreground tabular-nums">{vorlage.erstellte_rechnungen}×</p>
+          </TitleCard>
+          <TitleCard heading="Gesamtumsatz" headingAs="h2" contentClassName="px-4 py-3">
+            <p className="text-2xl leading-none font-semibold tracking-tight text-foreground tabular-nums">{formatEuro(gesamt)}</p>
+          </TitleCard>
+        </div>
+
+        <InstrumentModule variant="table-compact" eyebrow="Details" bodyClassName="space-y-2 text-sm">
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">Nächster Entwurf</span>
+            <span className="text-foreground tabular-nums">{fmt(vorlage.naechstes_datum)}</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground" title="mit MwSt">Betrag (ca. brutto)</span>
+            <span className="font-medium text-foreground tabular-nums">{formatEuro(vorlageBrutto(vorlage))}</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">Letzte Erstellung</span>
+            <span className="text-foreground tabular-nums">{vorlage.letzte_erstellung ? fmt(vorlage.letzte_erstellung) : '—'}</span>
+          </div>
+          {vorlage.zahlungsziel_tage != null && (
+            <div className="flex justify-between gap-4">
+              <span className="text-muted-foreground">Zahlungsziel</span>
+              <span className="text-foreground">{vorlage.zahlungsziel_tage} Tage</span>
+            </div>
           )}
+          {vorlage.notizen && (
+            <div className="flex justify-between gap-4">
+              <span className="shrink-0 text-muted-foreground">Notizen</span>
+              <span className="text-right whitespace-pre-wrap text-foreground">{vorlage.notizen}</span>
+            </div>
+          )}
+        </InstrumentModule>
+
+        {vorlage.positionen.length > 0 && (
+          <Abschnitt titel={`Positionen (${vorlage.positionen.length})`}>
+            <DataTable<VorlagePosition>
+              data={vorlage.positionen}
+              columns={positionsSpalten}
+              getRowId={(_, i) => String(i)}
+              rowSizing="content"
+              autoHeight
+              height={120}
+            />
+          </Abschnitt>
+        )}
+
+        <Abschnitt titel="Generierte Rechnungen">
+          <DataTable<VorlageRechnungKompakt>
+            data={rechnungen}
+            columns={rechnungsSpalten}
+            getRowId={(r) => String(r.id)}
+            rowSizing="content"
+            autoHeight
+            height={160}
+            loading={isLoading}
+            onRowClick={(r) => navigate(`/rechnungen?id=${r.id}`)}
+            emptyState={<p className="p-5 text-center text-sm text-muted-foreground">Noch keine Rechnungen erstellt.</p>}
+          />
+        </Abschnitt>
+      </div>
+
+      {/* Fuß – Aktionen */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border px-5 py-3">
+        <Button variant="outline" size="sm" onClick={onEntwurfJetzt} disabled={vorlage.beendet} loading={entwurfLaeuft}>
+          <HugeiconsIcon icon={Invoice01Icon} size={16} />
+          RE-Entwurf jetzt erstellen
+        </Button>
+        <Button variant="outline" size="sm" onClick={onPreisSync} loading={syncLaeuft} title="Artikel-Preise auf aktuellen Stand bringen">
+          <HugeiconsIcon icon={RefreshIcon} size={16} />
+          Preise sync
+        </Button>
+        <div className="ms-auto flex items-center gap-2">
           {!vorlage.beendet && (
-            <Button variant="outline" size="sm" onClick={onBeenden}
-              className="text-amber-700 dark:text-amber-400">
-              ⏹ Beenden
+            <Button variant="ghost-muted" size="sm" onClick={onBeenden}>
+              <HugeiconsIcon icon={StopCircleIcon} size={16} />
+              Beenden
             </Button>
           )}
           {kannLoeschen && (
-            <Button variant="destructive" size="sm" onClick={onLoeschen}>
+            <Button variant="ghost" size="sm" onClick={onLoeschen} className="text-destructive">
+              <HugeiconsIcon icon={Delete02Icon} size={16} />
               Löschen
             </Button>
-          )}
-        </div>
-
-        {/* Statistik */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-3">
-            <p className="text-xs text-slate-400 dark:text-slate-500 mb-0.5">Erstellt</p>
-            <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{vorlage.erstellte_rechnungen}×</p>
-          </div>
-          <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-3">
-            <p className="text-xs text-slate-400 dark:text-slate-500 mb-0.5">Gesamtumsatz</p>
-            <p className="text-lg font-bold text-slate-800 dark:text-slate-100">
-              {gesamt.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-            </p>
-          </div>
-        </div>
-
-        {/* Rechnungsliste */}
-        <div>
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">
-            Generierte Rechnungen
-          </p>
-          {isLoading && <p className="text-sm text-slate-400 dark:text-slate-500 py-4 text-center">Lade…</p>}
-          {!isLoading && rechnungen.length === 0 && (
-            <p className="text-sm text-slate-400 dark:text-slate-500 py-4 text-center">
-              Noch keine Rechnungen erstellt.
-            </p>
-          )}
-          {rechnungen.length > 0 && (
-            <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-              <table className="w-full text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-900">
-                  <tr>
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">Datum</th>
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">Nummer</th>
-                    <th className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 font-medium" title="mit MwSt">Brutto</th>
-                    <th className="px-3 py-2 text-center text-slate-500 dark:text-slate-400 font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rechnungen.map(r => {
-                    const zs = ZS_LABEL[r.zahlungsstatus ?? 'offen'] ?? ZS_LABEL.offen
-                    return (
-                      <tr key={r.id}
-                        onClick={() => navigate(`/rechnungen?id=${r.id}`)}
-                        className="border-t border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors">
-                        <td className="px-3 py-2 text-slate-500 dark:text-slate-400">{fmt(r.datum)}</td>
-                        <td className="px-3 py-2 font-mono text-slate-600 dark:text-slate-300">{r.rechnungsnummer ?? '—'}</td>
-                        <td className="px-3 py-2 text-right font-medium text-slate-700 dark:text-slate-200">
-                          {parseFloat(r.brutto_gesamt || '0').toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-                        </td>
-                        <td className="px-3 py-2 text-center">
-                          {r.ist_entwurf
-                            ? <span className="inline-block text-xs font-medium px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">Entwurf</span>
-                            : <span className={`inline-block text-xs font-medium px-1.5 py-0.5 rounded border ${zs.cls}`}>{zs.label}</span>
-                          }
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
           )}
         </div>
       </div>
@@ -797,10 +894,9 @@ function VorlageDetail({
 
 export function WiederkehrendePage() {
   const qc = useQueryClient()
-  const { einstellungen } = useAnsicht()
-  const manuell = einstellungen.splitter === 'manuell'
-  const [splitterBreite, startSplitterDrag] = useSplitterBreite('wiederkehrend', 33)
-  const detailBreite = useDetailBreite('wiederkehrend')
+  const mxAuto = useMxAuto()
+  const detailBreite = useDetailBreite('wiederkehrend', 512, 'w-[32rem]')
+  const formularBreite = useDetailBreite('wiederkehrend-formular', 720, 'flex-[2]')
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const [formModus, setFormModus] = useState<'neu' | number | null>(null)
@@ -810,7 +906,8 @@ export function WiederkehrendePage() {
   const [letzterEntwurf, setLetzterEntwurf] = useState<EntwurfErgebnis | null>(null)
   const [suche, setSuche] = useState('')
   const [intervallFilter, setIntervallFilter] = useState('')
-  const [aktivFilter, setAktivFilter] = useState('')
+  const [aktivFilter, setAktivFilter] = useState<AktivFilter>('')
+  const [bestaetigung, setBestaetigung] = useState<{ art: 'loeschen' | 'beenden'; id: number; bezeichnung: string } | null>(null)
 
   // Navigation von AuftraegePage: Auftrag-Daten vorausfüllen
   useEffect(() => {
@@ -956,164 +1053,342 @@ export function WiederkehrendePage() {
   }
 
   function handleLoeschen(id: number, bezeichnung: string) {
-    if (confirm(`Vorlage „${bezeichnung}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.`))
-      deleteMut.mutate(id)
+    setBestaetigung({ art: 'loeschen', id, bezeichnung })
   }
 
   function handleBeenden(id: number, bezeichnung: string) {
-    if (confirm(`Vorlage „${bezeichnung}" dauerhaft beenden? Sie wird nicht mehr automatisch ausgeführt. Alle bisherigen Rechnungen bleiben erhalten.`))
-      beendenMut.mutate(id)
+    setBestaetigung({ art: 'beenden', id, bezeichnung })
+  }
+
+  function bestaetigen() {
+    if (!bestaetigung) return
+    if (bestaetigung.art === 'loeschen') deleteMut.mutate(bestaetigung.id)
+    else beendenMut.mutate(bestaetigung.id)
+    setBestaetigung(null)
   }
 
   const editVorlage = typeof formModus === 'number' ? vorlagen.find(v => v.id === formModus) : undefined
 
   const selVorlage = selId != null ? vorlagen.find(v => v.id === selId) ?? null : null
 
+  const anzahlAktiv = vorlagenGefiltert.filter(v => v.aktiv && !v.beendet).length
+  const naechsterTermin = vorlagenGefiltert
+    .filter(v => v.aktiv && !v.beendet)
+    .map(v => v.naechstes_datum)
+    .sort()[0]
+
+  const spalten: TableColumn<Rechnungsvorlage>[] = [
+    {
+      key: 'bezeichnung',
+      header: 'Bezeichnung',
+      width: '1.6fr',
+      sortable: true,
+      verticalAlign: 'middle',
+      sortValue: (v) => v.bezeichnung.toLowerCase(),
+      cell: (v) => (
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-medium text-foreground">{v.bezeichnung}</span>
+            {v.auftrag_nr && <Badge size="sm" shape="rounded" variant="info">{v.auftrag_nr}</Badge>}
+            {v.beleg_name && <Badge size="sm" shape="rounded" variant="secondary">Vertrag</Badge>}
+          </div>
+          {v.positionen.length > 0 && (
+            <span className="block truncate text-[11px] text-muted-foreground">
+              {v.positionen.length} Position{v.positionen.length !== 1 ? 'en' : ''} · {v.positionen[0].beschreibung.split('\n')[0]}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'kunde',
+      header: 'Kunde',
+      width: '1.1fr',
+      sortable: true,
+      verticalAlign: 'middle',
+      collapsePriority: 2,
+      sortValue: (v) => (v.kunde_name ?? '').toLowerCase(),
+      cell: (v) => v.kunde_name
+        ? <span className="text-foreground">{v.kunde_name}</span>
+        : <span className="text-muted-foreground/60">Kein Kunde</span>,
+    },
+    {
+      key: 'intervall',
+      header: 'Intervall',
+      width: '8.5rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      collapsePriority: 3,
+      sortValue: (v) => INTERVALL_LABEL[v.intervall] ?? v.intervall,
+      cell: (v) => <IntervallBadge intervall={v.intervall} />,
+    },
+    {
+      key: 'naechstes_datum',
+      header: 'Nächster',
+      hint: 'Datum des nächsten Rechnungsentwurfs',
+      width: '7rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      sortValue: (v) => v.naechstes_datum,
+      cell: (v) => <span className="text-muted-foreground tabular-nums">{fmt(v.naechstes_datum)}</span>,
+    },
+    {
+      key: 'betrag',
+      header: 'Betrag',
+      hint: 'ca. brutto, mit MwSt',
+      width: '7.5rem',
+      align: 'right',
+      sortable: true,
+      verticalAlign: 'middle',
+      sortValue: (v) => vorlageBrutto(v),
+      cell: (v) => <span className="font-medium text-foreground tabular-nums">{formatEuro(vorlageBrutto(v))}</span>,
+    },
+    {
+      key: 'erstellt',
+      header: 'Erstellt',
+      width: '7.5rem',
+      sortable: true,
+      verticalAlign: 'middle',
+      collapsePriority: 1,
+      sortValue: (v) => v.erstellte_rechnungen,
+      cell: (v) => (
+        <span className="text-muted-foreground tabular-nums">
+          {v.erstellte_rechnungen}×{v.letzte_erstellung ? ` · ${fmt(v.letzte_erstellung)}` : ''}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '7.5rem',
+      verticalAlign: 'middle',
+      cell: (v) => <VorlageStatusBadge vorlage={v} />,
+    },
+    {
+      key: 'aktionen',
+      header: <span className="sr-only">Aktionen</span>,
+      width: '5rem',
+      align: 'right',
+      verticalAlign: 'middle',
+      cell: (v) => (
+        <div className="flex items-center justify-end gap-0.5">
+          <Button variant="ghost-muted" size="icon-xs"
+            onClick={e => { e.stopPropagation(); entwurfMut.mutate(v.id) }}
+            disabled={v.beendet}
+            title="RE-Entwurf jetzt erstellen" aria-label="RE-Entwurf jetzt erstellen">
+            <HugeiconsIcon icon={Invoice01Icon} size={14} />
+          </Button>
+          <Button variant="ghost-muted" size="icon-xs"
+            onClick={e => { e.stopPropagation(); syncMut.mutate(v.id) }}
+            title="Preise sync – Artikel-Preise auf aktuellen Stand bringen" aria-label="Preise synchronisieren">
+            <HugeiconsIcon icon={RefreshIcon} size={14} />
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
   return (
     <div className="flex h-full">
-
-      {/* Linke Seite – Liste (schrumpft wenn rechts etwas geöffnet ist) */}
-      <div
-        className={`${formModus !== null ? (manuell ? 'shrink-0' : 'w-1/3 min-w-[280px] shrink-0') : selVorlage ? 'flex-1' : 'flex-1'} flex flex-col border-e border-slate-200 dark:border-slate-700 min-w-0 overflow-hidden`}
-        style={formModus !== null && manuell ? { width: splitterBreite, minWidth: '220px' } : undefined}
-      >
-        {/* Header */}
-        <div className="px-6 pt-8 pb-6 shrink-0">
-          <div className="flex items-center justify-between gap-3 mb-8">
-            <h1 className="text-5xl font-normal tracking-tight text-foreground">Wiederkehrende Rechnungen</h1>
-            <Button
-              size="lg"
-              onClick={() => { setFormModus('neu'); setSelId(null) }}
-              className="shrink-0">
-              + Neue Vorlage
-            </Button>
+      {/* Liste – Inhalt wie auf dem Dashboard begrenzt und ausgerichtet */}
+      <div className={cn('flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col', mxAuto)}>
+        <div className="shrink-0 px-6 pt-8 pb-6">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-5xl font-normal tracking-tight text-foreground">Wiederkehrende Rechnungen</h2>
+            <div className="flex gap-2">
+              <Button size="lg" onClick={() => { setFormModus('neu'); setSelId(null) }}>
+                + Neue Vorlage
+              </Button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <input type="search" data-search-input placeholder="Bezeichnung oder Kunde suchen…"
-              value={suche} onChange={e => setSuche(e.target.value)}
-              className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 flex-1 min-w-[140px]"
+
+          {/* Zeile 1: Status links, Intervall rechts */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SegmentTabs<AktivFilter>
+              value={aktivFilter}
+              onChange={setAktivFilter}
+              aria-label="Status"
+              tabs={[
+                { value: '', label: 'Aktiv & Pausiert', icon: GridViewIcon },
+                { value: 'aktiv', label: 'Aktiv', icon: CheckmarkCircle02Icon },
+                { value: 'pausiert', label: 'Pausiert', icon: PauseIcon },
+                { value: 'beendet', label: 'Beendet', icon: StopCircleIcon },
+              ]}
             />
             <SelectFeld value={intervallFilter} onChange={e => setIntervallFilter(e.target.value)}
-              className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 bg-white dark:bg-slate-700">
+              aria-label="Intervall" className="min-w-44">
               <option value="">Alle Intervalle</option>
               <option value="monatlich">Monatlich</option>
               <option value="quartalsweise">Quartalsweise</option>
               <option value="jaehrlich">Jährlich</option>
             </SelectFeld>
-            <SelectFeld value={aktivFilter} onChange={e => setAktivFilter(e.target.value)}
-              className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 bg-white dark:bg-slate-700">
-              <option value="">Aktiv &amp; Pausiert</option>
-              <option value="aktiv">Nur aktive</option>
-              <option value="pausiert">Nur pausierte</option>
-              <option value="beendet">Beendete</option>
-            </SelectFeld>
           </div>
-        </div>
 
-        {/* Liste – scrollbar */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+          {/* Zeile 2: Suche */}
+          <div className="relative mt-4">
+            <HugeiconsIcon icon={Search01Icon} size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              data-search-input
+              placeholder="Bezeichnung oder Kunde suchen…"
+              value={suche}
+              onChange={e => setSuche(e.target.value)}
+              aria-label="Vorlagen durchsuchen"
+              className="h-9 pl-9"
+            />
+          </div>
+
           {/* Entwurf-Banner */}
           {letzterEntwurf && (
-            <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-xl p-4 flex items-start gap-3">
-              <span className="text-green-600 dark:text-green-400 text-xl">✓</span>
+            <div className="mt-4 flex items-start gap-3 rounded-xl border border-success/30 bg-success/5 px-4 py-3">
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} className="mt-0.5 shrink-0 text-badge-success" />
               <div className="flex-1 space-y-1">
-                <p className="text-sm font-medium text-green-800 dark:text-green-300">
-                  Rechnungsentwurf{letzterEntwurf.rechnungsnummer && <> <span className="font-bold">{letzterEntwurf.rechnungsnummer}</span></>} erstellt aus „{letzterEntwurf.vorlage_bezeichnung}"
+                <p className="text-sm font-medium text-foreground">
+                  Rechnungsentwurf{letzterEntwurf.rechnungsnummer && <> <span className="font-semibold">{letzterEntwurf.rechnungsnummer}</span></>} erstellt aus „{letzterEntwurf.vorlage_bezeichnung}"
                 </p>
                 {letzterEntwurf.preisaenderungen.length > 0 && (
                   <div>
-                    <p className="text-xs text-amber-700 dark:text-amber-400 font-medium mt-1">⚠ Preisänderungen im Entwurf übernommen:</p>
+                    <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">Preisänderungen im Entwurf übernommen:</p>
                     {letzterEntwurf.preisaenderungen.map((pa, i) => (
-                      <p key={i} className="text-xs text-amber-700 dark:text-amber-400 ml-3">
+                      <p key={i} className="ml-3 text-xs text-amber-700 dark:text-amber-400">
                         · {pa.beschreibung}: {parseFloat(pa.preis_vorlage).toFixed(2)} € → {parseFloat(pa.preis_aktuell).toFixed(2)} €
                       </p>
                     ))}
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Klicke „Preise sync" um die Vorlage auf die neuen Preise zu aktualisieren.
                     </p>
                   </div>
                 )}
               </div>
-              <Button variant="ghost-muted" size="icon-xs" onClick={() => setLetzterEntwurf(null)} aria-label="Schließen" className="text-lg">×</Button>
+              <Button variant="ghost-muted" size="icon-xs" onClick={() => setLetzterEntwurf(null)} aria-label="Schließen">
+                <HugeiconsIcon icon={Cancel01Icon} size={14} />
+              </Button>
             </div>
           )}
+        </div>
 
-          {isLoading ? (
-            <p className="text-sm text-slate-400 dark:text-slate-500">Lade Vorlagen…</p>
-          ) : vorlagen.length === 0 ? (
-            <div className="text-center py-16 text-slate-400 dark:text-slate-500 space-y-2">
-              <p className="text-4xl">🔁</p>
-              <p className="text-sm">Noch keine Vorlagen angelegt.</p>
-              <p className="text-xs">Erstelle eine Vorlage für regelmäßige Leistungen wie Hosting, Wartung oder Miete.</p>
-            </div>
-          ) : vorlagenGefiltert.length === 0 ? (
-            <p className="text-sm text-slate-400 dark:text-slate-500 text-center py-8">Keine Vorlagen entsprechen dem Filter.</p>
-          ) : (
-            <div className={`grid gap-4 ${formModus !== null ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
-              {vorlagenGefiltert.map(v => (
-                <div key={v.id} onClick={() => { setSelId(v.id); setFormModus(null) }}
-                  className={`cursor-pointer rounded-xl transition-all ${selId === v.id ? 'ring-2 ring-blue-500' : ''}`}>
-                  <VorlageKarte
-                    vorlage={v}
-                    onEntwurfJetzt={() => entwurfMut.mutate(v.id)}
-                    onPreisSync={() => syncMut.mutate(v.id)}
-                  />
-                </div>
+        {/* Kennzahlen */}
+        {vorlagen.length > 0 && (
+          <div className="shrink-0 px-6 pb-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                { label: 'Vorlagen', wert: String(vorlagenGefiltert.length) },
+                { label: 'Aktiv', wert: String(anzahlAktiv), farbe: 'text-emerald-600 dark:text-emerald-400' },
+                { label: 'Nächster Entwurf', wert: naechsterTermin ? fmt(naechsterTermin) : '—' },
+              ].map(k => (
+                <TitleCard key={k.label} heading={k.label} headingAs="h2" contentClassName="px-4 py-3">
+                  <p className={cn('text-2xl leading-none font-semibold tracking-tight tabular-nums', k.farbe ?? 'text-foreground')}>{k.wert}</p>
+                </TitleCard>
               ))}
             </div>
-          )}
+          </div>
+        )}
+
+        {/* Tabelle */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+          <DataTable<Rechnungsvorlage>
+            data={vorlagenGefiltert}
+            columns={spalten}
+            getRowId={(v) => String(v.id)}
+            rowSizing="content"
+            autoHeight
+            height={320}
+            loading={isLoading}
+            defaultSort={{ key: 'naechstes_datum', direction: 'asc' }}
+            onRowClick={(v) => { setSelId(v.id); setFormModus(null) }}
+            getRowClassName={(v) => cn(
+              selId === v.id && 'bg-muted hover:bg-muted',
+              (!v.aktiv || v.beendet) && 'opacity-60',
+            )}
+            emptyState={vorlagen.length === 0 ? (
+              <div className="space-y-2 p-10 text-center text-muted-foreground">
+                <p className="text-sm text-foreground">Noch keine Vorlagen angelegt.</p>
+                <p className="text-xs">Erstelle eine Vorlage für regelmäßige Leistungen wie Hosting, Wartung oder Miete.</p>
+              </div>
+            ) : (
+              <p className="p-8 text-center text-sm text-muted-foreground">Keine Vorlagen entsprechen dem Filter.</p>
+            )}
+          />
         </div>
       </div>
 
-      {formModus !== null && manuell && (
-        <div
-          className="w-1 shrink-0 bg-slate-200 dark:bg-slate-700 hover:bg-indigo-400 dark:hover:bg-indigo-500 cursor-col-resize transition-colors select-none"
-          onMouseDown={startSplitterDrag}
-        />
+      {/* Formular als eigene Karte rechts neben dem Seitenbereich */}
+      {formModus !== null && (
+        <SeitenPanel breite={formularBreite}>
+          <div className="min-h-0 flex-1 overflow-auto">
+            <div className="px-6 pt-6 pb-2">
+              <div className="mx-auto flex w-full max-w-4xl items-center justify-between">
+                <h3 className="text-2xl font-normal tracking-tight text-foreground">
+                  {formModus === 'neu' ? 'Neue Vorlage' : 'Vorlage bearbeiten'}
+                </h3>
+                <ShadcnButton onClick={() => setFormModus(null)} variant="ghost" size="icon" aria-label="Schließen">
+                  <XIcon />
+                </ShadcnButton>
+              </div>
+            </div>
+            <div className="p-6">
+              <div className="mx-auto w-full max-w-4xl">
+                <VorlageFormular
+                  key={typeof formModus === 'number' ? formModus : 'neu'}
+                  initial={editVorlage}
+                  isSaving={createMut.isPending || updateMut.isPending}
+                  onSpeichern={handleSave}
+                  onAbbrechen={() => setFormModus(null)}
+                  auftraegeAktiv={!!unternehmen?.auftraege_aktiv}
+                  auftraege={auftraege}
+                  defaultAuftragId={formModus === 'neu' ? defaultAuftragId : undefined}
+                  defaultAuftrag={formModus === 'neu' ? defaultAuftrag : undefined}
+                  onVertragUpload={typeof formModus === 'number' ? (datei) => vertragUploadMut.mutate({ id: formModus, datei }) : undefined}
+                  onVertragDelete={typeof formModus === 'number' ? () => vertragDeleteMut.mutate(formModus) : undefined}
+                  isVertragUploading={vertragUploadMut.isPending || vertragDeleteMut.isPending}
+                />
+              </div>
+            </div>
+          </div>
+        </SeitenPanel>
       )}
 
-      {/* Rechts: Formular */}
-      {formModus !== null && (
-        <div className="flex-1 border-l border-slate-200 dark:border-slate-700 overflow-auto">
-          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100">
-              {formModus === 'neu' ? 'Neue Vorlage' : 'Vorlage bearbeiten'}
-            </h3>
-            <Button variant="ghost-muted" size="icon-sm" onClick={() => setFormModus(null)} aria-label="Schließen"
-              className="text-xl">×</Button>
-          </div>
-          <div className="p-6">
-            <VorlageFormular
-              key={typeof formModus === 'number' ? formModus : 'neu'}
-              initial={editVorlage}
-              isSaving={createMut.isPending || updateMut.isPending}
-              onSpeichern={handleSave}
-              onAbbrechen={() => setFormModus(null)}
-              auftraegeAktiv={!!unternehmen?.auftraege_aktiv}
-              auftraege={auftraege}
-              defaultAuftragId={formModus === 'neu' ? defaultAuftragId : undefined}
-              defaultAuftrag={formModus === 'neu' ? defaultAuftrag : undefined}
-              onVertragUpload={typeof formModus === 'number' ? (datei) => vertragUploadMut.mutate({ id: formModus, datei }) : undefined}
-              onVertragDelete={typeof formModus === 'number' ? () => vertragDeleteMut.mutate(formModus) : undefined}
-              isVertragUploading={vertragUploadMut.isPending || vertragDeleteMut.isPending}
+      {/* Detail-Panel nur bei Auswahl, als eigene Karte rechts neben dem Seitenbereich */}
+      {selVorlage && formModus === null && (
+        <SeitenPanel breite={detailBreite} className="shrink-0">
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <VorlageDetail
+              key={selVorlage.id}
+              vorlage={selVorlage}
+              onClose={() => setSelId(null)}
+              onBearbeiten={() => { setFormModus(selVorlage.id); setSelId(null) }}
+              onBeenden={() => handleBeenden(selVorlage.id, selVorlage.bezeichnung)}
+              onLoeschen={() => handleLoeschen(selVorlage.id, selVorlage.bezeichnung)}
+              onEntwurfJetzt={() => entwurfMut.mutate(selVorlage.id)}
+              onPreisSync={() => syncMut.mutate(selVorlage.id)}
+              entwurfLaeuft={entwurfMut.isPending && entwurfMut.variables === selVorlage.id}
+              syncLaeuft={syncMut.isPending && syncMut.variables === selVorlage.id}
             />
           </div>
-        </div>
+        </SeitenPanel>
       )}
 
-      {/* Rechts: Detail-Panel */}
-      {selVorlage && formModus === null && <DetailTrennlinie detail={detailBreite} />}
-      {selVorlage && formModus === null && (
-        <div style={detailBreite.style} className={`${detailBreite.breiteKlasse} shrink-0 border-l border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col`}>
-          <VorlageDetail
-            vorlage={selVorlage}
-            onClose={() => setSelId(null)}
-            onBearbeiten={() => { setFormModus(selVorlage.id); setSelId(null) }}
-            onBeenden={() => handleBeenden(selVorlage.id, selVorlage.bezeichnung)}
-            onLoeschen={() => handleLoeschen(selVorlage.id, selVorlage.bezeichnung)}
-          />
-        </div>
-      )}
+      {/* Bestätigung: Löschen / Beenden */}
+      <Dialog open={bestaetigung !== null} onOpenChange={(offen) => { if (!offen) setBestaetigung(null) }}>
+        <DialogContent variant="shell" className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {bestaetigung?.art === 'loeschen' ? 'Vorlage löschen?' : 'Vorlage beenden?'}
+            </DialogTitle>
+            <DialogDescription>
+              {bestaetigung?.art === 'loeschen'
+                ? `Vorlage „${bestaetigung?.bezeichnung}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.`
+                : `Vorlage „${bestaetigung?.bezeichnung}" dauerhaft beenden? Sie wird nicht mehr automatisch ausgeführt. Alle bisherigen Rechnungen bleiben erhalten.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBestaetigung(null)}>Abbrechen</Button>
+            <Button variant="destructive" onClick={bestaetigen}>
+              {bestaetigung?.art === 'loeschen' ? 'Löschen' : 'Beenden'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

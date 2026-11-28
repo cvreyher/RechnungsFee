@@ -140,7 +140,7 @@ export function AnsichtPage() {
   }
 
   return (
-    <div className={`px-6 pt-8 pb-6 max-w-2xl ${mxAuto} space-y-8`}>
+    <div className={`w-full max-w-5xl ${mxAuto} px-6 pt-8 pb-6 space-y-8`}>
       <div className="mb-8">
         <h1 className="text-5xl font-normal tracking-tight text-foreground">Ansicht</h1>
         <p className="mt-1 text-sm text-muted-foreground">Einstellungen werden sofort übernommen und pro Gerät gespeichert.</p>

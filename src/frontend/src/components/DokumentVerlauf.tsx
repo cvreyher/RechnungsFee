@@ -65,7 +65,7 @@ export function PartnerVerlauf({ art, id }: { art: 'kunde' | 'lieferant'; id: nu
     queryKey: ['partner-verlauf', art, id],
     queryFn: () => getPartnerVerlauf(art, id),
   })
-  if (isLoading) return <p className="text-xs text-slate-400 dark:text-slate-500 p-1">Lade…</p>
+  if (isLoading) return <p className="text-xs text-muted-foreground p-1">Lade…</p>
   if (error) return <p className="text-xs text-red-600 dark:text-red-400 p-1">{(error as Error).message}</p>
   return (
     <div className="p-1">
@@ -85,7 +85,7 @@ export function VerlaufListe({ eintraege, mitDokument = false, leerText }: {
   leerText?: string
 }) {
   if (!eintraege.length) {
-    return <p className="text-xs text-slate-400 dark:text-slate-500">{leerText ?? 'Noch nicht gedruckt oder versendet.'}</p>
+    return <p className="text-xs text-muted-foreground">{leerText ?? 'Noch nicht gedruckt oder versendet.'}</p>
   }
   return (
     <ol className="space-y-1.5">
@@ -93,13 +93,13 @@ export function VerlaufListe({ eintraege, mitDokument = false, leerText }: {
         <li key={e.id} className="flex gap-2 text-xs">
           <HugeiconsIcon icon={symbol(e)} size={14} aria-hidden="true" className="mt-px shrink-0 text-muted-foreground" />
           <div className="min-w-0">
-            <p className="text-slate-700 dark:text-slate-200">
+            <p className="text-foreground">
               {mitDokument && e.rechnungsnummer && (
                 <span className="font-medium">{DOKUMENT_KURZ[e.dokument_typ ?? ''] ?? 'Dokument'} {e.rechnungsnummer}: </span>
               )}
               {verlaufText(e)}
             </p>
-            <p className="text-slate-400 dark:text-slate-500">
+            <p className="text-muted-foreground">
               {zeit(e.zeitpunkt)}
               {e.betreff ? ` · „${e.betreff}"` : ''}
             </p>

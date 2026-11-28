@@ -103,7 +103,7 @@ export function DsgvoMailButton({ art, id, name, email }: Props) {
         ✉️ Auskunft per Mail
       </Button>
       {(fehler || hinweis) && (
-        <p className={`basis-full text-xs ${fehler ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}`}>
+        <p className={`basis-full text-xs ${fehler ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'}`}>
           {fehler ?? hinweis}
         </p>
       )}
@@ -151,7 +151,7 @@ function DsgvoMailDialog({ art, id, name, email, unternehmen, onClose }: Props &
     }
   }
 
-  const inputCls = 'w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-slate-700 dark:text-slate-100'
+  const inputCls = 'w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-input/30 dark:text-foreground'
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
@@ -174,24 +174,24 @@ function DsgvoMailDialog({ art, id, name, email, unternehmen, onClose }: Props &
             </p>
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">An *</label>
+                <label className="text-xs font-medium text-muted-foreground">An *</label>
                 <input type="email" value={an} onChange={e => setAn(e.target.value)} className={inputCls} placeholder="empfaenger@beispiel.de" />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">CC</label>
+                <label className="text-xs font-medium text-muted-foreground">CC</label>
                 <input type="email" value={cc} onChange={e => setCc(e.target.value)} className={inputCls} placeholder="optional" />
               </div>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Betreff</label>
+              <label className="text-xs font-medium text-muted-foreground">Betreff</label>
               <input type="text" value={betreff} onChange={e => setBetreff(e.target.value)} className={inputCls} />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Text</label>
+              <label className="text-xs font-medium text-muted-foreground">Text</label>
               <textarea value={text} onChange={e => setText(e.target.value)} rows={10} className={inputCls + ' resize-y'} />
             </div>
-            <div className="text-xs text-slate-400 dark:text-slate-500">
-              Anhang: <span className="font-medium text-slate-600 dark:text-slate-300">{dateiname(name)}</span>
+            <div className="text-xs text-muted-foreground">
+              Anhang: <span className="font-medium text-muted-foreground">{dateiname(name)}</span>
             </div>
             {fehler && (
               <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{fehler}</div>

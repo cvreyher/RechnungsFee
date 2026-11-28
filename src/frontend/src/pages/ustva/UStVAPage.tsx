@@ -11,9 +11,17 @@ import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
 import { SegmentTabs } from '@/components/SegmentTabs'
-import { Calendar03Icon, CalendarRangeIcon } from '@hugeicons/core-free-icons'
+import { Alert02Icon, ArrowDown01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Calendar03Icon, CalendarRangeIcon, CreditCardIcon, Invoice01Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { cn } from 'cn'
 import { SelectFeld } from '@/components/SelectFeld'
 import { Button } from '@/components/button/components/button'
+import { InstrumentModule } from '@/components/card/components/instrument-module'
+import { Badge } from '@/components/status-badge/components/ui/badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 // ---------------------------------------------------------------------------
 // KZ-Metadaten – Reihenfolge wie im amtlichen Formular USt 1 A 2026
@@ -127,44 +135,48 @@ function KZZeile({ kz, label, wert, istSteuer = false, bold = false, zeitraum, g
   const postenZeile = (p: UStVAPosten, istGegenbuchung: boolean) => (
     <div
       key={`${p.quelle}-${p.quelle_id}`}
-      className={`flex items-center justify-between gap-2 text-xs bg-slate-50 dark:bg-slate-900 rounded-lg px-2.5 py-1.5 ${istGegenbuchung ? 'ml-5' : ''}`}
+      className={cn('flex items-center justify-between gap-2 rounded-lg bg-muted/50 px-2.5 py-1.5 text-xs', istGegenbuchung && 'ml-5')}
     >
-      <div className="min-w-0 truncate">
-        <span className="text-slate-400 dark:text-slate-500 mr-2 tabular-nums">{formatDatumKurz(p.datum)}</span>
-        <span className={p.storniert ? 'text-slate-400 dark:text-slate-500 line-through' : 'text-slate-600 dark:text-slate-300'}>{p.beschreibung}</span>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className="shrink-0 tabular-nums text-muted-foreground">{formatDatumKurz(p.datum)}</span>
+        <span className={cn('truncate', p.storniert ? 'text-muted-foreground line-through' : 'text-foreground')}>{p.beschreibung}</span>
         {p.storniert && p.storno_belegnr && (
-          <span className="ml-1.5 inline-block align-baseline rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 text-[9px] px-1 py-px">
-            storniert ↯ {p.storno_belegnr}
-          </span>
+          <Badge variant="warning" size="sm" shape="rounded">storniert ↯ {p.storno_belegnr}</Badge>
         )}
         {istGegenbuchung && p.storno_von_belegnr && (
-          <span className="ml-1.5 inline-block align-baseline rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 text-[9px] px-1 py-px">
-            ↳ Storno zu {p.storno_von_belegnr}
-          </span>
+          <Badge variant="warning" size="sm" shape="rounded">↳ Storno zu {p.storno_von_belegnr}</Badge>
         )}
-        {!istGegenbuchung && p.referenz && <span className="text-slate-400 dark:text-slate-500 ml-1">({p.referenz})</span>}
+        {!istGegenbuchung && p.referenz && <span className="shrink-0 text-muted-foreground">({p.referenz})</span>}
       </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <span className={`tabular-nums font-medium ${parseFloat(p.betrag) < 0 ? 'text-red-500 dark:text-red-400' : 'text-slate-700 dark:text-slate-200'}`}>{euroFmt(p.betrag)}</span>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <span className={cn('font-medium tabular-nums', parseFloat(p.betrag) < 0 ? 'text-destructive' : 'text-foreground')}>{euroFmt(p.betrag)}</span>
         {p.rechnung_id != null && p.rechnungsnummer && (
-          <button
-            type="button"
+          <Badge
+            variant="info"
+            shape="rounded"
+            render={<button type="button" />}
             title={`Zur Rechnung ${p.rechnungsnummer} springen`}
             onClick={(e) => { e.stopPropagation(); navigate(`/rechnungen?open=${p.rechnung_id}`) }}
-            className="text-[10px] bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 rounded px-1.5 py-0.5 hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors"
+            className="cursor-pointer"
           >
-            🧾 {p.rechnungsnummer} ↗
-          </button>
+            <HugeiconsIcon icon={Invoice01Icon} />
+            {p.rechnungsnummer}
+            <HugeiconsIcon icon={ArrowUpRight01Icon} />
+          </Badge>
         )}
         {p.quelle === 'journal' && (
-          <button
-            type="button"
+          <Badge
+            variant="secondary"
+            shape="rounded"
+            render={<button type="button" />}
             title="Zahlungsbeleg öffnen"
             onClick={(e) => { e.stopPropagation(); oeffneZahlungsbeleg(p.quelle_id) }}
-            className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded px-1.5 py-0.5 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors font-mono"
+            className="cursor-pointer font-mono"
           >
-            💳 {p.referenz} ↗
-          </button>
+            <HugeiconsIcon icon={CreditCardIcon} />
+            {p.referenz}
+            <HugeiconsIcon icon={ArrowUpRight01Icon} />
+          </Badge>
         )}
       </div>
     </div>
@@ -174,31 +186,36 @@ function KZZeile({ kz, label, wert, istSteuer = false, bold = false, zeitraum, g
     <div>
       <div
         onClick={() => aufklappbar && setOffen(o => !o)}
-        className={`flex items-center gap-3 py-2 ${bold ? 'border-t border-slate-200 dark:border-slate-600 mt-1 pt-3' : ''} ${aufklappbar ? 'cursor-pointer select-none' : ''}`}
+        className={cn('flex items-center gap-3 px-4 py-2.5', bold && 'py-3', aufklappbar && 'cursor-pointer select-none hover:bg-muted/50')}
       >
-        <span className={`shrink-0 inline-flex items-center justify-center w-9 h-6 rounded text-xs font-bold text-white ${bold ? 'bg-slate-700 dark:bg-slate-500' : 'bg-blue-600 dark:bg-blue-700'}`}>
+        <Badge variant={bold || kz === '—' ? 'secondary' : 'default'} shape="rounded" className="w-9 shrink-0 font-semibold tabular-nums">
           {kz}
-        </span>
-        <span className={`flex-1 text-sm flex items-center gap-1.5 ${istSteuer ? 'text-slate-500 dark:text-slate-400 text-xs' : bold ? 'font-semibold text-slate-800 dark:text-slate-100' : 'text-slate-700 dark:text-slate-200'}`}>
+        </Badge>
+        <span className={cn(
+          'flex flex-1 items-center gap-1.5 text-sm',
+          istSteuer ? 'text-xs text-muted-foreground' : bold ? 'font-medium text-foreground' : 'text-foreground',
+        )}>
           {label}
-          {aufklappbar && <span className="text-slate-300 dark:text-slate-600 text-xs">{offen ? '▾' : '▸'}</span>}
+          {aufklappbar && (
+            <HugeiconsIcon icon={offen ? ArrowDown01Icon : ArrowRight01Icon} size={14} className="text-muted-foreground" />
+          )}
         </span>
-        <span className={`tabular-nums text-sm font-medium ${negativ ? 'text-green-600 dark:text-green-400' : bold ? 'text-slate-800 dark:text-slate-100' : 'text-slate-700 dark:text-slate-200'}`}>
-          {n === 0 ? <span className="text-slate-300 dark:text-slate-600">—</span> : euroFmt(wert)}
+        <span className={cn('text-sm font-medium tabular-nums', negativ ? 'text-green-600 dark:text-green-400' : 'text-foreground')}>
+          {n === 0 ? <span className="text-muted-foreground">—</span> : euroFmt(wert)}
         </span>
       </div>
       {gerundetWert !== undefined && gerundetWert !== wert && (
-        <p className="pl-12 pr-1 -mt-1.5 pb-1.5 text-xs text-slate-400 dark:text-slate-500">
+        <p className="-mt-1.5 pb-2 pl-16 pr-4 text-xs text-muted-foreground">
           ELSTER-Eingabewert (volle Euro, §123 AO): <span className="tabular-nums">{euroFmt(gerundetWert)}</span>
         </p>
       )}
       {offen && aufklappbar && (
-        <div className="pb-2 pl-12 pr-1 space-y-1">
-          {fehler && <p className="text-xs text-red-600 dark:text-red-400 py-1">{fehler}</p>}
+        <div className="space-y-1 pb-3 pl-16 pr-4">
+          {fehler && <p className="py-1 text-xs text-destructive">{fehler}</p>}
           {isLoading ? (
-            <p className="text-xs text-slate-400 dark:text-slate-500 py-1">Lade Posten...</p>
+            <p className="py-1 text-xs text-muted-foreground">Lade Posten…</p>
           ) : !posten?.length ? (
-            <p className="text-xs text-slate-400 dark:text-slate-500 py-1">Keine Einzelposten gefunden.</p>
+            <p className="py-1 text-xs text-muted-foreground">Keine Einzelposten gefunden.</p>
           ) : (
             // Index im Key: eine Rechnung ab dem Stichtag (Issue #497) kann im selben Monat mehrere
             // Posten mit gleicher quelle_id haben (Rechnung, Storno, Skonto)
@@ -217,14 +234,9 @@ function KZZeile({ kz, label, wert, istSteuer = false, bold = false, zeitraum, g
 
 function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {
   return (
-    <div className="mb-4">
-      <div className="bg-slate-100 dark:bg-slate-700 px-3 py-1.5 rounded-t text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
-        {titel}
-      </div>
-      <div className="bg-white dark:bg-slate-800 rounded-b border border-t-0 border-slate-200 dark:border-slate-700 px-4 divide-y divide-slate-100 dark:divide-slate-700">
-        {children}
-      </div>
-    </div>
+    <InstrumentModule variant="table" eyebrow={titel} className="mb-4" bodyClassName="divide-y divide-border overflow-hidden p-0">
+      {children}
+    </InstrumentModule>
   )
 }
 
@@ -242,6 +254,7 @@ export function UStVAPage() {
   const [stornierteAusblenden, setStornierteAusblenden] = useState(false)
   // Manuelle Korrekturen für nicht-auto-berechnete KZs
   const [manuell, setManuell] = useState<Partial<Record<string, string>>>({})
+  const [manuellOffen, setManuellOffen] = useState(false)
 
   const zeitraum = modus === 'quartal'
     ? `${jahr}-Q${quartal}`
@@ -356,7 +369,7 @@ export function UStVAPage() {
   // wäre der Vergleich irreführend, da zahllast_elster_voraussichtlich die Ergänzung nicht kennt.
   const hatManuelleUeberschreibung = Object.values(manuell).some(v => v !== undefined && v !== '')
   return (
-    <div className={`max-w-2xl ${mxAuto} px-6 py-8`}>
+    <div className={`w-full max-w-5xl px-6 pt-8 pb-6 ${mxAuto}`}>
       <h1 className="text-5xl font-normal tracking-tight text-foreground">UStVA – Anzeigehilfe</h1>
       <p className="mt-1 mb-8 text-sm text-muted-foreground">
         Berechnet Kennziffern aus deinen Journalbuchungen (Ist-Versteuerung).
@@ -367,10 +380,24 @@ export function UStVAPage() {
       </p>
 
       {/* Zeitraum-Auswahl */}
-      <div className="karte bg-card text-card-foreground rounded-xl border border-border p-4 mb-6">
+      <InstrumentModule
+        variant="table-compact"
+        eyebrow="Zeitraum"
+        className="mb-6"
+        readout={isLoading ? 'Berechne…' : undefined}
+        action={ergebnis && (
+          <div className="flex items-center gap-2">
+            <ExportButtons formats={hatManuelleUeberschreibung ? ['pdf'] : ['pdf', 'xml']} onExport={handleExport} />
+            <Button size="lg" type="button" onClick={() => speichernMut.mutate(speicherDaten())}
+              loading={speichernMut.isPending} disabled={ergebnis.befreit}>
+              Speichern
+            </Button>
+          </div>
+        )}
+      >
         <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Typ</label>
+          <div className="space-y-1.5">
+            <Label>Typ</Label>
             <SegmentTabs
               value={modus}
               onChange={setModus}
@@ -381,83 +408,71 @@ export function UStVAPage() {
               ]}
             />
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Jahr</label>
-            <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))}
-              className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+          <div className="space-y-1.5">
+            <Label>Jahr</Label>
+            <SelectFeld value={jahr} onChange={e => setJahr(Number(e.target.value))} aria-label="Jahr">
               {jahre.map(j => <option key={j} value={j}>{j}</option>)}
             </SelectFeld>
           </div>
           {modus === 'quartal' ? (
-            <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Quartal</label>
-              <SelectFeld value={quartal} onChange={e => setQuartal(Number(e.target.value))}
-                className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+            <div className="space-y-1.5">
+              <Label>Quartal</Label>
+              <SelectFeld value={quartal} onChange={e => setQuartal(Number(e.target.value))} aria-label="Quartal">
                 {[1,2,3,4].map(q => <option key={q} value={q}>Q{q}</option>)}
               </SelectFeld>
             </div>
           ) : (
-            <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Monat</label>
-              <SelectFeld value={monat} onChange={e => setMonat(Number(e.target.value))}
-                className="border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+            <div className="space-y-1.5">
+              <Label>Monat</Label>
+              <SelectFeld value={monat} onChange={e => setMonat(Number(e.target.value))} aria-label="Monat">
                 {MONATE.slice(1).map((m, i) => <option key={i+1} value={i+1}>{m}</option>)}
               </SelectFeld>
             </div>
           )}
-          {isLoading && (
-            <span className="px-4 py-1.5 text-sm text-slate-500 dark:text-slate-400">Berechne…</span>
-          )}
           {ergebnis && (
-            <div className="flex items-center gap-2 ml-auto">
-              <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={stornierteAusblenden}
-                  onChange={e => setStornierteAusblenden(e.target.checked)}
-                  className="accent-blue-600"
-                />
-                Stornierte ausblenden
-              </label>
-              <ExportButtons formats={hatManuelleUeberschreibung ? ['pdf'] : ['pdf', 'xml']} onExport={handleExport} />
-              {hatManuelleUeberschreibung && <span className="text-xs text-amber-600 dark:text-amber-400">ELSTER-XML nur ohne manuelle Felder – trag sie direkt in Mein ELSTER ein.</span>}
-              {pdfGeoeffnet && <span className="text-xs text-emerald-600 dark:text-emerald-400">✓ geöffnet</span>}
-              {exportFehler && <span className="text-xs text-red-600 dark:text-red-400">{exportFehler}</span>}
-              <Button variant="secondary" size="sm" type="button" onClick={() => speichernMut.mutate(speicherDaten())}
-                disabled={speichernMut.isPending || ergebnis.befreit}>
-                Speichern
-              </Button>
-            </div>
+            <Label className="ml-auto h-8 cursor-pointer font-normal">
+              <Checkbox checked={stornierteAusblenden} onCheckedChange={(v) => setStornierteAusblenden(v === true)} />
+              Stornierte ausblenden
+            </Label>
           )}
         </div>
-        {rhythmus !== modus && (
-          <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
-            Hinweis: Einstellung ist <strong>{rhythmus === 'quartal' ? 'Vierteljährlich' : 'Monatlich'}</strong>.
-          </p>
+        {(rhythmus !== modus || hatManuelleUeberschreibung || pdfGeoeffnet || exportFehler) && (
+          <div className="mt-3 space-y-1 text-xs">
+            {rhythmus !== modus && (
+              <p className="text-amber-600 dark:text-amber-400">
+                Hinweis: Einstellung ist <strong>{rhythmus === 'quartal' ? 'Vierteljährlich' : 'Monatlich'}</strong>.
+              </p>
+            )}
+            {hatManuelleUeberschreibung && <p className="text-amber-600 dark:text-amber-400">ELSTER-XML nur ohne manuelle Felder – trag sie direkt in Mein ELSTER ein.</p>}
+            {pdfGeoeffnet && <p className="text-emerald-600 dark:text-emerald-400">✓ PDF geöffnet</p>}
+            {exportFehler && <p className="text-destructive">{exportFehler}</p>}
+          </div>
         )}
-      </div>
+      </InstrumentModule>
 
       {error && (
-        <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-xl p-4 mb-6 text-sm text-red-700 dark:text-red-300">
-          {(error as Error).message}
-        </div>
+        <Alert variant="destructive" className="mb-6">
+          <HugeiconsIcon icon={Alert02Icon} />
+          <AlertDescription>{(error as Error).message}</AlertDescription>
+        </Alert>
       )}
 
       {ergebnis && (
         <>
-          <h2 className="font-semibold text-slate-700 dark:text-slate-200 mb-3">{zeitraumLabel(zeitraum)}</h2>
+          <h2 className="mb-3 text-lg font-medium tracking-tight text-foreground">{zeitraumLabel(zeitraum)}</h2>
 
           {ergebnis.hinweis && (
-            <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-xl p-4 mb-4 text-sm text-amber-800 dark:text-amber-200">
-              {ergebnis.hinweis}
-            </div>
+            <Alert className="mb-4">
+              <HugeiconsIcon icon={Alert02Icon} />
+              <AlertDescription>{ergebnis.hinweis}</AlertDescription>
+            </Alert>
           )}
 
           {!ergebnis.befreit && (
             <>
               {/* Auto-berechnete Felder – nur mit Wert */}
               {gruppen.length === 0 ? (
-                <p className="text-sm text-slate-400 dark:text-slate-500 mb-4">Keine Buchungen im Zeitraum.</p>
+                <p className="mb-4 text-sm text-muted-foreground">Keine Buchungen im Zeitraum.</p>
               ) : gruppen.map(({ abschnitt, zeilen }) => (
                 <Abschnitt key={abschnitt} titel={abschnitt}>
                   {zeilen.map(([, nr, bezeichnung, istSteuer]) => (
@@ -470,28 +485,35 @@ export function UStVAPage() {
               ))}
 
               {/* Manuelle Felder – nicht für Kleinunternehmer (melden nur §13b/ig. Erwerb, Issue #459) */}
-              {!ergebnis.ist_kleinunternehmer && <details className="mb-4">
-                <summary className="cursor-pointer text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 mb-2 select-none">
-                  Manuelle Felder (Umsätze 0 %) ▸
-                </summary>
-                <div className="mt-2 karte bg-card text-card-foreground rounded-xl border border-border divide-y divide-slate-100 dark:divide-slate-700">
-                  {KZ_META.filter(([,,, , auto]) => !auto).map(([, nr, bezeichnung]) => (
+              {!ergebnis.ist_kleinunternehmer && (
+                <InstrumentModule
+                  variant="table"
+                  eyebrow="Manuelle Felder (Umsätze 0 %)"
+                  className="mb-4"
+                  bareBody={!manuellOffen}
+                  action={
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setManuellOffen(o => !o)} aria-expanded={manuellOffen}>
+                      {manuellOffen ? 'Ausblenden' : 'Einblenden'}
+                    </Button>
+                  }
+                  bodyClassName="divide-y divide-border overflow-hidden p-0"
+                >
+                  {manuellOffen ? KZ_META.filter(([,,, , auto]) => !auto).map(([, nr, bezeichnung]) => (
                     <div key={nr} className="flex items-center gap-3 px-4 py-2">
-                      <span className="shrink-0 inline-flex items-center justify-center w-9 h-6 rounded text-xs font-bold text-white bg-slate-500 dark:bg-slate-600">
-                        {nr}
-                      </span>
-                      <span className="flex-1 text-sm text-slate-600 dark:text-slate-300 text-xs">{bezeichnung}</span>
-                      <input
+                      <Badge variant="secondary" shape="rounded" className="w-9 shrink-0 font-semibold tabular-nums">{nr}</Badge>
+                      <span className="flex-1 text-xs text-muted-foreground">{bezeichnung}</span>
+                      <Input
                         type="number" step="0.01" min="0"
                         value={manuell[nr] ?? ''}
                         onChange={e => setManuell(m => ({ ...m, [nr]: e.target.value }))}
                         placeholder="0,00"
-                        className="w-28 text-right text-sm border border-slate-200 dark:border-slate-600 rounded px-2 py-1 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                        aria-label={`KZ ${nr}`}
+                        className="w-28 text-right"
                       />
                     </div>
-                  ))}
-                </div>
-              </details>}
+                  )) : null}
+                </InstrumentModule>
+              )}
 
               {/* Zahllast */}
               {zahllast !== null && (
@@ -510,7 +532,7 @@ export function UStVAPage() {
 
               {!hatManuelleUeberschreibung && ergebnis.zahllast_rundungsdifferenz !== undefined
                 && parseFloat(ergebnis.zahllast_rundungsdifferenz) !== 0 && (
-                <p className="text-xs text-amber-600 dark:text-amber-400 -mt-2 mb-4">
+                <p className="mb-4 text-xs text-amber-600 dark:text-amber-400">
                   ELSTER erwartet Bemessungsgrundlagen in vollen Euro (§123 AO) und berechnet die
                   Steuer bei festen Sätzen daraus selbst – die tatsächliche ELSTER-Zahllast weicht
                   dadurch um {euroFmt(ergebnis.zahllast_rundungsdifferenz)} von der hier centgenau
@@ -518,7 +540,7 @@ export function UStVAPage() {
                 </p>
               )}
 
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
+              <p className="mt-2 text-xs text-muted-foreground">
                 Grundlage: Journalbuchungen {ergebnis.von} bis {ergebnis.bis} (Ist-Versteuerung).
                 Felder mit grauem KZ-Chip sind manuell einzutragen.
               </p>
@@ -529,24 +551,19 @@ export function UStVAPage() {
 
       {/* Historie */}
       {historie && historie.length > 0 && (
-        <div className="mt-8">
-          <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide mb-3">
-            Gespeicherte Voranmeldungen
-          </h2>
-          <div className="karte bg-card text-card-foreground rounded-xl border border-border divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden">
-            {historie.map(e => (
-              <div key={e.zeitraum} className="flex items-center justify-between px-4 py-3">
-                <div>
-                  <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{zeitraumLabel(e.zeitraum)}</span>
-                  <span className="text-xs text-slate-400 dark:text-slate-500 ml-2">{e.zeitraum_typ}</span>
-                </div>
-                <span className={`text-sm font-medium tabular-nums ${e.zahllast < 0 ? 'text-green-600 dark:text-green-400' : 'text-slate-700 dark:text-slate-200'}`}>
-                  {euroFmt(e.zahllast)}
-                </span>
+        <InstrumentModule variant="table" eyebrow="Gespeicherte Voranmeldungen" className="mt-8" bodyClassName="divide-y divide-border overflow-hidden p-0">
+          {historie.map(e => (
+            <div key={e.zeitraum} className="flex items-center justify-between px-4 py-3">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-foreground">{zeitraumLabel(e.zeitraum)}</span>
+                <Badge variant="secondary" size="sm" shape="rounded">{e.zeitraum_typ}</Badge>
               </div>
-            ))}
-          </div>
-        </div>
+              <span className={cn('text-sm font-medium tabular-nums', e.zahllast < 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground')}>
+                {euroFmt(e.zahllast)}
+              </span>
+            </div>
+          ))}
+        </InstrumentModule>
       )}
     </div>
   )

@@ -86,12 +86,12 @@ function AppRoutes() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-muted/50">
         <div className="text-center space-y-3">
           <div className="text-4xl">🧾</div>
-          <p className="text-slate-500 text-sm">RechnungsFee wird geladen…</p>
+          <p className="text-muted-foreground text-sm">RechnungsFee wird geladen…</p>
           {longWait && (
-            <p className="text-slate-400 text-xs">
+            <p className="text-muted-foreground text-xs">
               Erster Start nach einem Update? Das kann einen Moment dauern…
             </p>
           )}
@@ -114,7 +114,7 @@ function AppRoutes() {
       <div className="min-h-screen flex items-center justify-center bg-red-50">
         <div className="text-center space-y-2">
           <p className="text-red-600 font-medium">Backend nicht erreichbar</p>
-          <p className="text-slate-500 text-sm">Ist der RechnungsFee-Dienst gestartet?</p>
+          <p className="text-muted-foreground text-sm">Ist der RechnungsFee-Dienst gestartet?</p>
         </div>
       </div>
     )
@@ -296,7 +296,7 @@ export default function App() {
             {phase === 'backup-laeuft' && (
               <>
                 <DialogTitle>Backup wird erstellt…</DialogTitle>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Bitte warten – Daten werden gesichert.</p>
+                <p className="text-sm text-muted-foreground">Bitte warten – Daten werden gesichert.</p>
               </>
             )}
 
@@ -306,7 +306,7 @@ export default function App() {
                   {externKonfiguriert ? 'Lokales & externes Backup erstellt' : 'Lokales Backup erstellt'}
                 </DialogTitle>
                 {externKonfiguriert ? (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                  <p className="text-sm text-muted-foreground">
                     Daten wurden lokal und verschlüsselt auf dem externen Ziel gesichert.
                   </p>
                 ) : (
@@ -340,13 +340,13 @@ export default function App() {
             {phase === 'extern-fehler' && (
               <>
                 <DialogTitle>Externes Backup fehlgeschlagen</DialogTitle>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-muted-foreground">
                   Das lokale Backup wurde erstellt. Das externe Backup konnte nicht gespeichert werden:
                 </p>
-                <ul className="text-xs font-mono bg-slate-50 dark:bg-slate-900 rounded-lg p-3 space-y-1 text-red-600 dark:text-red-400">
+                <ul className="text-xs font-mono bg-muted/50 rounded-lg p-3 space-y-1 text-red-600 dark:text-red-400">
                   {externFehler.map((f, i) => <li key={i}>{f}</li>)}
                 </ul>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-muted-foreground">
                   Laufwerk anstecken oder NAS starten und dann erneut versuchen.
                 </p>
                 <div className="flex gap-2 justify-between">

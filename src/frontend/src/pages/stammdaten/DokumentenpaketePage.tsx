@@ -11,7 +11,7 @@ import { openUrl } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { Button } from '@/components/button/components/button'
 
-const inputCls = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
+const inputCls = "w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground dark:placeholder:text-muted-foreground"
 
 // ---------------------------------------------------------------------------
 // Datei-Zeile innerhalb einer Gruppe
@@ -63,8 +63,8 @@ function DateiZeile({ paket, datei, index }: { paket: DokumentenPaket; datei: Pa
     : null
 
   return (
-    <div className="flex items-center gap-3 py-2.5 border-b border-slate-100 dark:border-slate-700 last:border-0">
-      <span className="text-slate-400 text-base flex-shrink-0">
+    <div className="flex items-center gap-3 py-2.5 border-b border-border last:border-0">
+      <span className="text-muted-foreground text-base flex-shrink-0">
         {datei.mime_type === 'application/pdf' ? '📄' : '🖼️'}
       </span>
 
@@ -75,7 +75,7 @@ function DateiZeile({ paket, datei, index }: { paket: DokumentenPaket; datei: Pa
               type="text"
               value={bez}
               onChange={e => setBez(e.target.value)}
-              className="flex-1 rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-xs dark:bg-slate-700 dark:text-slate-100"
+              className="flex-1 rounded border border-border px-2 py-1 text-xs dark:bg-input/30 dark:text-foreground"
               autoFocus
               onKeyDown={e => { if (e.key === 'Enter') updateMut.mutate(); if (e.key === 'Escape') setEditBez(false) }}
             />
@@ -84,15 +84,15 @@ function DateiZeile({ paket, datei, index }: { paket: DokumentenPaket; datei: Pa
           </div>
         ) : (
           <div className="flex items-baseline gap-2">
-            <span className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
+            <span className="text-sm font-medium text-foreground truncate">
               {datei.bezeichnung || datei.original_name}
             </span>
             {datei.bezeichnung && (
-              <span className="text-xs text-slate-400 dark:text-slate-500 truncate hidden sm:inline">
+              <span className="text-xs text-muted-foreground truncate hidden sm:inline">
                 {datei.original_name}
               </span>
             )}
-            {groesse && <span className="text-xs text-slate-400 flex-shrink-0">{groesse}</span>}
+            {groesse && <span className="text-xs text-muted-foreground flex-shrink-0">{groesse}</span>}
           </div>
         )}
       </div>
@@ -176,10 +176,10 @@ function DokumentHinzufuegen({ paket }: { paket: DokumentenPaket }) {
   }
 
   return (
-    <div className="mt-3 p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3">
+    <div className="mt-3 p-3 bg-muted/50 rounded-lg border border-border space-y-3">
       <div className="flex gap-2 items-end flex-wrap">
         <div className="flex-1 min-w-36">
-          <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Bezeichnung <span className="text-slate-400">(optional, z.B. AGB)</span></label>
+          <label className="block text-xs text-muted-foreground mb-1">Bezeichnung <span className="text-muted-foreground">(optional, z.B. AGB)</span></label>
           <input
             type="text"
             value={bezeichnung}
@@ -241,20 +241,20 @@ function GruppenKarte({ paket }: { paket: DokumentenPaket }) {
   })
 
   return (
-    <div className={`bg-white dark:bg-slate-800 rounded-2xl border shadow-sm transition-opacity ${
-      paket.aktiv ? 'border-slate-200 dark:border-slate-700' : 'border-slate-100 dark:border-slate-800 opacity-60'
+    <div className={`bg-white dark:bg-card rounded-2xl border shadow-sm transition-opacity ${
+      paket.aktiv ? 'border-border' : 'border-border opacity-60'
     }`}>
       {/* Gruppen-Header */}
-      <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700">
+      <div className="px-5 py-4 border-b border-border">
         {editModus ? (
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Gruppenname</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Gruppenname</label>
               <input type="text" value={name} onChange={e => setName(e.target.value)}
                 className={inputCls} autoFocus />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Beschreibung</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Beschreibung</label>
               <input type="text" value={beschreibung} onChange={e => setBeschreibung(e.target.value)}
                 placeholder="z.B. Für alle B2B-Geschäftskunden"
                 className={inputCls} />
@@ -272,16 +272,16 @@ function GruppenKarte({ paket }: { paket: DokumentenPaket }) {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-base">{paket.name}</h3>
+                <h3 className="font-semibold text-foreground text-base">{paket.name}</h3>
                 {!paket.aktiv && (
-                  <span className="text-[11px] bg-slate-100 dark:bg-slate-700 text-slate-500 rounded px-1.5 py-0.5">Inaktiv</span>
+                  <span className="text-[11px] bg-muted text-muted-foreground rounded px-1.5 py-0.5">Inaktiv</span>
                 )}
-                <span className="text-xs text-slate-400 dark:text-slate-500">
+                <span className="text-xs text-muted-foreground">
                   {paket.dateien.length === 0 ? 'Noch keine Dokumente' : `${paket.dateien.length} Dokument${paket.dateien.length !== 1 ? 'e' : ''}`}
                 </span>
               </div>
               {paket.beschreibung && (
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{paket.beschreibung}</p>
+                <p className="text-sm text-muted-foreground mt-0.5">{paket.beschreibung}</p>
               )}
             </div>
             <div className="flex gap-1 flex-shrink-0">
@@ -318,7 +318,7 @@ function GruppenKarte({ paket }: { paket: DokumentenPaket }) {
       {/* Dokumente innerhalb der Gruppe */}
       <div className="px-5 py-3">
         {paket.dateien.length === 0 ? (
-          <p className="text-sm text-slate-400 dark:text-slate-500 italic py-1">Noch keine Dokumente in dieser Gruppe.</p>
+          <p className="text-sm text-muted-foreground italic py-1">Noch keine Dokumente in dieser Gruppe.</p>
         ) : (
           <div>
             {paket.dateien.map((d, i) => <DateiZeile key={d.id} paket={paket} datei={d} index={i} />)}
@@ -361,7 +361,7 @@ export function DokumentenpaketePage() {
   })
 
   return (
-    <div className={`px-6 pt-8 pb-6 max-w-3xl ${mxAuto} space-y-6`}>
+    <div className={`w-full max-w-5xl ${mxAuto} px-6 pt-8 pb-6 space-y-6`}>
       <div className="mb-8">
         <h1 className="text-5xl font-normal tracking-tight text-foreground">Dokumentenpakete</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -372,9 +372,9 @@ export function DokumentenpaketePage() {
       {/* Neue Gruppe anlegen */}
       {zeigeNeuForm ? (
         <div className="karte bg-card text-card-foreground rounded-2xl border border-blue-200 dark:border-blue-800 shadow-sm p-5 space-y-4">
-          <h2 className="font-semibold text-slate-800 dark:text-slate-100">Neue Gruppe anlegen</h2>
+          <h2 className="font-semibold text-foreground">Neue Gruppe anlegen</h2>
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Gruppenname *</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Gruppenname *</label>
             <input
               type="text"
               value={neuName}
@@ -386,7 +386,7 @@ export function DokumentenpaketePage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Beschreibung</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Beschreibung</label>
             <input
               type="text"
               value={neuBeschreibung}
@@ -422,12 +422,12 @@ export function DokumentenpaketePage() {
       {/* Gruppen-Liste */}
       {isLoading ? (
         <div className="animate-pulse space-y-3">
-          {[1, 2].map(i => <div key={i} className="h-32 bg-slate-100 dark:bg-slate-800 rounded-2xl" />)}
+          {[1, 2].map(i => <div key={i} className="h-32 bg-muted rounded-2xl" />)}
         </div>
       ) : pakete?.length === 0 ? (
         <div className="karte bg-card text-card-foreground rounded-2xl border border-border p-10 text-center space-y-2">
-          <p className="text-slate-600 dark:text-slate-300 font-medium">Noch keine Gruppen angelegt</p>
-          <p className="text-slate-400 dark:text-slate-500 text-sm">
+          <p className="text-muted-foreground font-medium">Noch keine Gruppen angelegt</p>
+          <p className="text-muted-foreground text-sm">
             Lege z.B. eine Gruppe „B2B" an und füge AGB, Datenschutzerklärung und Leistungsverzeichnis hinzu.
             Diese Gruppe kannst du später bei Angeboten, Aufträgen, Rechnungen und Proforma-Rechnungen auswählen.
           </p>

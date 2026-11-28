@@ -241,7 +241,7 @@ function GruppenModal({ onClose }: { onClose: () => void }) {
         aria-describedby={undefined}
       >
         {/* Header */}
-        <DialogHeader className="px-6 py-4 pr-12 border-b border-slate-200 dark:border-slate-700 shrink-0">
+        <DialogHeader className="px-6 py-4 pr-12 border-b border-border shrink-0">
           <DialogTitle>Gruppen verwalten</DialogTitle>
         </DialogHeader>
 
@@ -259,13 +259,13 @@ function GruppenModal({ onClose }: { onClose: () => void }) {
         {/* Liste */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-1 min-h-0">
           {gefiltert.length === 0 && (
-            <p className="text-sm text-slate-400 dark:text-slate-500 text-center py-4">Noch keine Gruppen angelegt.</p>
+            <p className="text-sm text-muted-foreground text-center py-4">Noch keine Gruppen angelegt.</p>
           )}
           {gefiltert.map(g => (
             <div
               key={g.id}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg ${
-                g.aktiv ? 'bg-slate-50 dark:bg-slate-700/50' : 'bg-slate-100/50 dark:bg-slate-800/50 opacity-60'
+                g.aktiv ? 'bg-muted/50' : 'bg-muted opacity-60'
               }`}
             >
               {editId === g.id ? (
@@ -274,7 +274,7 @@ function GruppenModal({ onClose }: { onClose: () => void }) {
                     value={editName}
                     onChange={e => setEditName(e.target.value)}
                     autoFocus
-                    className="flex-1 border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-sm dark:bg-slate-700 dark:text-slate-100"
+                    className="flex-1 border border-border rounded px-2 py-1 text-sm dark:bg-input/30 dark:text-foreground"
                   />
                   <Button type="submit" size="sm" disabled={updateMut.isPending}>
                     OK
@@ -285,8 +285,8 @@ function GruppenModal({ onClose }: { onClose: () => void }) {
                 </form>
               ) : (
                 <>
-                  <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">{g.name}</span>
-                  <span className="text-xs text-slate-400 dark:text-slate-500">{g.artikel_anzahl} Artikel</span>
+                  <span className="flex-1 text-sm text-foreground">{g.name}</span>
+                  <span className="text-xs text-muted-foreground">{g.artikel_anzahl} Artikel</span>
                   <Button
                     variant="ghost-muted"
                     size="icon-xs"
@@ -317,14 +317,14 @@ function GruppenModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Neue Gruppe */}
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 shrink-0">
+        <div className="px-6 py-4 border-t border-border shrink-0">
           {fehler && <p className="text-red-600 dark:text-red-400 text-xs mb-2">{fehler}</p>}
           <form onSubmit={handleCreate} className="flex gap-2">
             <input
               value={neuerName}
               onChange={e => setNeuerName(e.target.value)}
               placeholder={`Neue ${GRUPPE_LABELS[aktiverTyp]} …`}
-              className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
+              className="flex-1 border border-border rounded-lg px-3 py-2 text-sm dark:bg-input/30 dark:text-foreground dark:placeholder:text-muted-foreground"
             />
             <Button
               type="submit"
@@ -1258,7 +1258,7 @@ export function ArtikelPage() {
   ]
 
   return (
-    <div className="flex h-full">
+    <div className="flex min-h-full">
       {/* Liste – Inhalt wie auf dem Dashboard begrenzt und ausgerichtet */}
       <div className={cn('flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col', mxAuto)}>
         <div className="shrink-0 px-6 pt-8 pb-4">
@@ -1349,7 +1349,7 @@ export function ArtikelPage() {
         </div>
 
         {/* Tabelle */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+        <div className="px-6 pb-6">
           <DataTable<Artikel>
             data={gefiltert}
             columns={spalten}

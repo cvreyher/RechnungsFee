@@ -18,7 +18,7 @@ const KONTENART_META: Record<string, { label: string; cls: string; beschreibung:
   Erlös:   { label: 'Erlöse',   cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300', beschreibung: 'Betriebseinnahmen' },
   Aufwand: { label: 'Aufwand',  cls: 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300',                 beschreibung: 'Betriebsausgaben' },
   Anlage:  { label: 'Anlage',   cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300',             beschreibung: 'Anlagevermögen' },
-  Privat:  { label: 'Privat',   cls: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',         beschreibung: 'Private Entnahmen/Einlagen' },
+  Privat:  { label: 'Privat',   cls: 'bg-muted text-muted-foreground ',         beschreibung: 'Private Entnahmen/Einlagen' },
   // Issue #564: bei Einnahme und Ausgabe wählbar, weder EÜR noch UStVA
   Neutral: { label: 'Neutral',  cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',         beschreibung: 'Durchlaufende Posten (nicht in EÜR/UStVA)' },
 }
@@ -26,10 +26,10 @@ const KONTENART_META: Record<string, { label: string; cls: string; beschreibung:
 const REIHENFOLGE = ['Erlös', 'Aufwand', 'Anlage', 'Privat', 'Neutral']
 
 function UstBadge({ satz }: { satz: number }) {
-  if (satz === 0)  return <span className="text-xs text-slate-400 dark:text-slate-500">§19 / 0 %</span>
+  if (satz === 0)  return <span className="text-xs text-muted-foreground">§19 / 0 %</span>
   if (satz === 7)  return <span className="text-xs text-amber-600 dark:text-amber-400">7 %</span>
   if (satz === 19) return <span className="text-xs text-blue-600 dark:text-blue-400">19 %</span>
-  return <span className="text-xs text-slate-400">{satz} %</span>
+  return <span className="text-xs text-muted-foreground">{satz} %</span>
 }
 
 // ---------------------------------------------------------------------------
@@ -68,7 +68,7 @@ function BeschreibungEditor({
             onChange={e => setText(e.target.value)}
             onFocus={e => { const l = e.currentTarget.value.length; e.currentTarget.setSelectionRange(l, l) }}
             placeholder="z. B. Büromaterial – Stifte, Papier, Druckerpatronen, Ordner …"
-            className="w-full text-sm border border-sky-300 dark:border-sky-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-400 resize-y"
+            className="w-full text-sm border border-sky-300 dark:border-sky-700 rounded-lg px-3 py-2 bg-white dark:bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-sky-400 resize-y"
           />
           <div className="flex gap-2">
             <Button
@@ -154,9 +154,9 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
 
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
-            <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Bezeichnung *</label>
+            <label className="text-xs font-medium text-muted-foreground">Bezeichnung *</label>
             <input
-              className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm"
+              className="mt-1 w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm"
               value={form.name}
               onChange={e => set('name', e.target.value)}
               placeholder="z.B. Fachzeitschriften"
@@ -164,9 +164,9 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Kontenart *</label>
+            <label className="text-xs font-medium text-muted-foreground">Kontenart *</label>
             <SelectFeld
-              className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm"
+              className="mt-1 w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm"
               value={form.kontenart}
               onChange={e => set('kontenart', e.target.value)}
             >
@@ -179,9 +179,9 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-500 dark:text-slate-400">USt-Satz Standard</label>
+            <label className="text-xs font-medium text-muted-foreground">USt-Satz Standard</label>
             <SelectFeld
-              className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm"
+              className="mt-1 w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm"
               value={form.ust_satz_standard}
               onChange={e => set('ust_satz_standard', Number(e.target.value))}
             >
@@ -192,9 +192,9 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-500 dark:text-slate-400">SKR03-Konto</label>
+            <label className="text-xs font-medium text-muted-foreground">SKR03-Konto</label>
             <input
-              className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm font-mono"
+              className="mt-1 w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm font-mono"
               value={form.konto_skr03 ?? ''}
               onChange={e => set('konto_skr03', e.target.value)}
               placeholder="z.B. 4945"
@@ -203,9 +203,9 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-500 dark:text-slate-400">SKR04-Konto</label>
+            <label className="text-xs font-medium text-muted-foreground">SKR04-Konto</label>
             <input
-              className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm font-mono"
+              className="mt-1 w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm font-mono"
               value={form.konto_skr04 ?? ''}
               onChange={e => set('konto_skr04', e.target.value)}
               placeholder="z.B. 6821"
@@ -214,26 +214,26 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-500 dark:text-slate-400">EÜR-Zeile</label>
+            <label className="text-xs font-medium text-muted-foreground">EÜR-Zeile</label>
             <EuerZeileSelect
-              className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm"
+              className="mt-1 w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm"
               value={form.euer_zeile}
               onChange={v => set('euer_zeile', v ?? undefined)}
             />
             {/* Issue #470: Basis ist der Vordruck 2025, die EÜR rechnet für spätere Jahre selbst um */}
-            <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               Zeile laut Anlage EÜR 2025 – für spätere Jahre rechnet die EÜR-Auswertung automatisch auf den jeweiligen Vordruck um.
             </p>
           </div>
 
           {form.kontenart === 'Erlös' && (
             <div className="col-span-2">
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400" htmlFor="kat-steuerfrei">
+              <label className="text-xs font-medium text-muted-foreground" htmlFor="kat-steuerfrei">
                 Steuerfrei nach § 3 EStG
               </label>
               <SelectFeld
                 id="kat-steuerfrei"
-                className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm"
+                className="mt-1 w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm"
                 value={form.steuerfrei_paragraf ?? ''}
                 onChange={e => setForm(f => ({ ...f, steuerfrei_paragraf: (e.target.value || null) as SteuerfreiParagraf | null }))}
               >
@@ -242,7 +242,7 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
                 <option value="3_26a">§ 3 Nr. 26a – andere ehrenamtliche Tätigkeit (Ehrenamtspauschale)</option>
               </SelectFeld>
               {/* Issue #567: Einnahmen bleiben Betriebseinnahmen, der steuerfreie Teil mindert den Gewinn */}
-              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+              <p className="mt-1 text-[11px] text-muted-foreground">
                 Die Einnahmen zählen weiter zu den Betriebseinnahmen. Bis zum Freibetrag (2025: 3.000 € bzw. 840 €, ab 2026: 3.300 € bzw. 960 €) zieht die EÜR sie in der Gewinnermittlung wieder ab, und die Anlage S zeigt sie in Zeile 57.
               </p>
             </div>
@@ -250,9 +250,9 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
 
           {hatEks && (
             <div>
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">EKS-Feld</label>
+              <label className="text-xs font-medium text-muted-foreground">EKS-Feld</label>
               <input
-                className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm font-mono"
+                className="mt-1 w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm font-mono"
                 value={form.eks_kategorie ?? ''}
                 onChange={e => set('eks_kategorie', e.target.value)}
                 placeholder="z.B. B13 (optional)"
@@ -261,21 +261,21 @@ function NeuDialog({ onClose, bearbeiten, hatEks }: { onClose: () => void; bearb
           )}
 
           <div>
-            <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Vorsteuer %</label>
+            <label className="text-xs font-medium text-muted-foreground">Vorsteuer %</label>
             <input
               type="number"
               min={0} max={100}
-              className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm"
+              className="mt-1 w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm"
               value={form.vorsteuer_prozent ?? 100}
               onChange={e => set('vorsteuer_prozent', Number(e.target.value))}
             />
           </div>
 
           <div className="col-span-2">
-            <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Verwendungsbeispiele (optional)</label>
+            <label className="text-xs font-medium text-muted-foreground">Verwendungsbeispiele (optional)</label>
             <textarea
               rows={2}
-              className="mt-1 w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm resize-none"
+              className="mt-1 w-full border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm resize-none"
               value={form.beschreibung ?? ''}
               onChange={e => set('beschreibung', e.target.value)}
               placeholder="z. B. was gehört in diese Kategorie, was nicht …"
@@ -330,10 +330,10 @@ function KontoCellEdit({
   return (
     <div className="flex items-center gap-1">
       <input
-        className={`w-16 font-mono text-xs border rounded px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 ${
+        className={`w-16 font-mono text-xs border rounded px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground ${
           isModified
             ? 'border-amber-400 dark:border-amber-500'
-            : 'border-slate-300 dark:border-slate-600'
+            : 'border-border'
         }`}
         value={local}
         maxLength={10}
@@ -371,7 +371,7 @@ function EuerZeileEdit({
   return (
     <EuerZeileSelect
       kompakt
-      className="w-28 text-xs border border-slate-300 dark:border-slate-600 rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100"
+      className="w-28 text-xs border border-border rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-input/30 dark:text-foreground"
       value={value}
       onChange={v => { if (v !== (value ?? null)) onSave(v) }}
     />
@@ -461,7 +461,7 @@ export function KategorienPage() {
     .filter(g => g.liste.length > 0)
 
   return (
-    <div className={`px-6 pt-8 pb-6 max-w-4xl ${mxAuto}`}>
+    <div className={`w-full max-w-5xl ${mxAuto} px-6 pt-8 pb-6`}>
       {neuDialog && <NeuDialog onClose={() => setNeuDialog(false)} hatEks={hatEks} />}
       {bearbeitenKat && <NeuDialog onClose={() => setBearbeitenKat(null)} bearbeiten={bearbeitenKat} hatEks={hatEks} />}
 
@@ -481,7 +481,7 @@ export function KategorienPage() {
           value={filter}
           onChange={e => setFilter(e.target.value)}
           placeholder={`Name, SKR-Konto${hatEks ? ', EKS' : ''} oder Beschreibung suchen …`}
-          className="w-full max-w-sm border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full max-w-sm border border-border dark:bg-input/30 dark:text-foreground rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         <Button
           variant={nurAktive ? 'default' : 'outline'}
@@ -527,27 +527,27 @@ export function KategorienPage() {
         </div>
       )}
 
-      {isLoading && <p className="text-slate-400 text-sm">Lade…</p>}
+      {isLoading && <p className="text-muted-foreground text-sm">Lade…</p>}
 
       {/* Gruppen */}
       <div className="space-y-8">
         {gruppen.map(({ art, liste }) => {
-          const meta = KONTENART_META[art] ?? { label: art, cls: 'bg-slate-100 text-slate-600', beschreibung: '' }
+          const meta = KONTENART_META[art] ?? { label: art, cls: 'bg-muted text-muted-foreground', beschreibung: '' }
           return (
             <div key={art}>
               <div className="flex items-center gap-2 mb-3">
                 <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${meta.cls}`}>
                   {meta.label}
                 </span>
-                <span className="text-xs text-slate-400 dark:text-slate-500">{meta.beschreibung}</span>
-                <span className="text-xs text-slate-300 dark:text-slate-600 ml-auto">{liste.length} Kategorien</span>
+                <span className="text-xs text-muted-foreground">{meta.beschreibung}</span>
+                <span className="text-xs text-muted-foreground/50 ml-auto">{liste.length} Kategorien</span>
               </div>
 
               <div className="karte bg-card text-card-foreground border border-border rounded-xl overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-slate-50 dark:bg-slate-900 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
-                      <th className="text-left px-4 py-2.5 font-medium sticky left-0 bg-slate-50 dark:bg-slate-900 z-10">Bezeichnung</th>
+                    <tr className="bg-muted/50 text-xs text-muted-foreground border-b border-border">
+                      <th className="text-left px-4 py-2.5 font-medium sticky left-0 bg-muted/50 z-10">Bezeichnung</th>
                       <th className="text-left px-3 py-2.5 font-medium w-28">SKR03</th>
                       <th className="text-left px-3 py-2.5 font-medium w-28">SKR04</th>
                       <th className="text-left px-3 py-2.5 font-medium w-24">EÜR-Zeile</th>
@@ -562,11 +562,11 @@ export function KategorienPage() {
                       <>
                         <tr
                           key={k.id}
-                          className={`border-b border-slate-100 dark:border-slate-700 last:border-0 transition-opacity ${
+                          className={`border-b border-border last:border-0 transition-opacity ${
                             !k.aktiv ? 'opacity-40' : ''
-                          } ${i % 2 === 0 ? '' : 'bg-slate-50/50 dark:bg-slate-900/30'}`}
+                          } ${i % 2 === 0 ? '' : 'bg-muted/50'}`}
                         >
-                          <td className="px-4 py-2 sticky left-0 bg-white dark:bg-slate-800 z-10">
+                          <td className="px-4 py-2 sticky left-0 bg-white dark:bg-card z-10">
                             <div className="flex items-center gap-2">
                               {editModus && (
                                 <Button
@@ -580,7 +580,7 @@ export function KategorienPage() {
                                   💬
                                 </Button>
                               )}
-                              <span className="text-slate-800 dark:text-slate-100">{k.name}</span>
+                              <span className="text-foreground">{k.name}</span>
                               {k.beschreibung && expandedId !== k.id && (
                                 <InfoTooltip text={k.beschreibung} side="top" align="left" />
                               )}
@@ -590,7 +590,7 @@ export function KategorienPage() {
                                 </span>
                               )}
                               {!k.aktiv && (
-                                <span className="text-xs bg-slate-100 text-slate-400 dark:bg-slate-700 dark:text-slate-500 px-1.5 py-0.5 rounded font-medium">
+                                <span className="text-xs bg-muted text-muted-foreground px-1.5 py-0.5 rounded font-medium">
                                   Inaktiv
                                 </span>
                               )}
@@ -609,8 +609,8 @@ export function KategorienPage() {
                                 onReset={() => resetMutation.mutate(k.id)}
                               />
                             ) : (
-                              <span className={`font-mono text-xs ${k.user_modified_skr03 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300'}`}>
-                                {k.konto_skr03 ?? <span className="text-slate-300 dark:text-slate-600">—</span>}
+                              <span className={`font-mono text-xs ${k.user_modified_skr03 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>
+                                {k.konto_skr03 ?? <span className="text-muted-foreground/50">—</span>}
                               </span>
                             )}
                           </td>
@@ -627,13 +627,13 @@ export function KategorienPage() {
                                 onReset={() => resetMutation.mutate(k.id)}
                               />
                             ) : (
-                              <span className={`font-mono text-xs ${k.user_modified_skr04 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300'}`}>
-                                {k.konto_skr04 ?? <span className="text-slate-300 dark:text-slate-600">—</span>}
+                              <span className={`font-mono text-xs ${k.user_modified_skr04 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>
+                                {k.konto_skr04 ?? <span className="text-muted-foreground/50">—</span>}
                               </span>
                             )}
                           </td>
 
-                          <td className="px-3 py-2 text-slate-500 dark:text-slate-400 text-xs">
+                          <td className="px-3 py-2 text-muted-foreground text-xs">
                             {editModus ? (
                               <EuerZeileEdit
                                 key={`${k.id}-euer-${k.euer_zeile ?? 'null'}`}
@@ -646,21 +646,21 @@ export function KategorienPage() {
                             ) : (
                               k.euer_zeile
                                 ? <span>Zeile {k.euer_zeile}</span>
-                                : <span className="text-slate-300 dark:text-slate-600">—</span>
+                                : <span className="text-muted-foreground/50">—</span>
                             )}
                           </td>
                           {hatEks && (
                             <td className="px-3 py-2 font-mono text-xs">
                               {k.eks_kategorie
-                                ? <span className="text-slate-700 dark:text-slate-300">{k.eks_kategorie}</span>
-                                : <span className="text-slate-300 dark:text-slate-600">—</span>
+                                ? <span className="text-foreground">{k.eks_kategorie}</span>
+                                : <span className="text-muted-foreground/50">—</span>
                               }
                             </td>
                           )}
                           <td className="px-3 py-2">
                             <UstBadge satz={k.ust_satz_standard} />
                           </td>
-                          <td className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
+                          <td className="px-3 py-2 text-xs text-muted-foreground">
                             {Number(k.vorsteuer_prozent) === 100
                               ? '100 %'
                               : <span className="text-amber-600 dark:text-amber-400">{k.vorsteuer_prozent} %</span>
@@ -769,8 +769,8 @@ export function KategorienPage() {
 
       {/* Legende */}
       {!isLoading && kategorien.length > 0 && (
-        <div className="mt-8 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-4 text-xs text-slate-500 dark:text-slate-400 space-y-1">
-          <p className="font-semibold text-slate-600 dark:text-slate-300 mb-2">Legende</p>
+        <div className="mt-8 bg-muted/50 border border-border rounded-xl px-5 py-4 text-xs text-muted-foreground space-y-1">
+          <p className="font-semibold text-muted-foreground mb-2">Legende</p>
           <p><span className="font-mono">ℹ</span> – Mouseover auf das Info-Icon zeigt Verwendungsbeispiele. Im Bearbeitungsmodus: 💬-Button zum Anpassen.</p>
           <p><span className="font-mono">📄 PDF</span> – Alle Kategorien mit Beschreibungen als Nachschlageblatt exportieren (ohne Kontonummern).</p>
           <p><span className="font-mono">SKR03/04</span> – DATEV-Kontonummern (Standardkontenrahmen). Geänderte Werte erscheinen orange.</p>
