@@ -54,6 +54,11 @@ else
 fi
 export RECHNUNGSFEE_TOKEN
 
+# Eigener Datenordner für die Entwicklung – sonst nutzt das Backend die Datenbank der
+# installierten App (database/connection.py). Von außen überschreibbar.
+export RECHNUNGSFEE_DATA_DIR="${RECHNUNGSFEE_DATA_DIR:-$REPO_ROOT/.dev-data}"
+echo "[dev-start] Datenordner: $RECHNUNGSFEE_DATA_DIR"
+
 BACKEND_PID=""
 aufraeumen() {
     if [ -n "$BACKEND_PID" ] && kill -0 "$BACKEND_PID" 2>/dev/null; then

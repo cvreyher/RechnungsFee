@@ -30,6 +30,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# Ausnahme: Frontend-Quellcode (shadcn/ui: @/lib/utils, Navigation) - kein Python-Build-Ordner
+!src/frontend/src/lib/
 lib64/
 parts/
 sdist/
@@ -160,6 +162,9 @@ docs/.vitepress/dist/
 uploads/
 documents/
 invoices/
+
+# Datenordner des Dev-Servers (scripts/dev-start.sh, RECHNUNGSFEE_DATA_DIR)
+.dev-data/
 
 # OCR Temp-Dateien
 ocr_temp/

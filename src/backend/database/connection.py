@@ -4,6 +4,7 @@ import platform
 import re
 import shutil
 import sqlite3
+import sys
 from pathlib import Path
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
@@ -11,7 +12,15 @@ from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 def _resolve_app_data_dir(system: str, home: Path) -> Path:
     """Plattformübergreifender Datenpfad. Reine Funktion (kein I/O außer der macOS-
-    Einmalmigration) - so lässt sie sich unabhängig vom Modul-Importzeitpunkt testen."""
+    Einmalmigration) - so lässt sie sich unabhängig vom Modul-Importzeitpunkt testen.
+
+    RECHNUNGSFEE_DATA_DIR überschreibt den Pfad (scripts/dev-start.sh setzt ihn auf .dev-data/
+    im Repo) - sonst teilen sich Dev-Server und installierte App dieselbe Datenbank, und
+    Dev-Migrationen und Testbuchungen landen in den echten Daten. Keine macOS-Migration, wenn
+    der Pfad gesetzt ist."""
+    eigener = os.environ.get("RECHNUNGSFEE_DATA_DIR", "").strip()
+    if eigener:
+        return Path(eigener).expanduser().resolve()
     if system == "Windows":
         return Path(os.environ.get("APPDATA", str(home))) / "RechnungsFee"
     if system == "Darwin":
@@ -149,6 +158,12 @@ if os.name == "posix":
 # Plattformübergreifender Basis-Datenpfad (unverändert wie bisher)
 _BASE_DIR_ROH = _resolve_app_data_dir(platform.system(), Path.home())
 _BASE_DIR_ROH.mkdir(parents=True, exist_ok=True)
+if not getattr(sys, "frozen", False) and not os.environ.get("RECHNUNGSFEE_DATA_DIR", "").strip():
+    # Aus dem Quellcode gestartet, aber ohne eigenen Datenordner: das sind die echten Daten
+    # der installierten App. Kein Abbruch (Tests/Skripte), aber deutlich sichtbar.
+    print(f"[WARNUNG] Backend läuft aus dem Quellcode mit den Daten der installierten App: "
+          f"{_BASE_DIR_ROH} – für die Entwicklung scripts/dev-start.sh nutzen oder "
+          f"RECHNUNGSFEE_DATA_DIR setzen.")
 if os.name == "posix":
     try:
         _BASE_DIR_ROH.chmod(0o700)
