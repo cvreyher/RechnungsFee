@@ -43,6 +43,7 @@ import {
   MetricPanelToggleGroup,
   MetricPanelValue,
 } from '@/components/metric-panel/components/metric-panel'
+import { OffeneAnschaffungenHinweis } from '../../components/OffeneAnschaffungenHinweis'
 
 // ── Hilfsfunktionen ────────────────────────────────────────────────────────────
 
@@ -201,7 +202,7 @@ function kennzahlen(data: CockpitDaten) {
       label: 'Ausgaben',
       wert: eur(kpis.ausgaben),
       farbe: TEXT_NEGATIV,
-      tooltip: 'Summe aller Betriebsausgaben ohne abzugsfähige Vorsteuer im gewählten Zeitraum.',
+      tooltip: 'Summe aller Betriebsausgaben ohne abzugsfähige Vorsteuer im gewählten Zeitraum. Anschaffungen wie Software, Computer oder Fahrzeuge zählen über die Abschreibung (AfA) aus dem Anlagenverzeichnis, nicht mit dem Kaufpreis.',
       delta: deltas.ausgaben,
     },
     {
@@ -349,6 +350,13 @@ export function CockpitPage() {
               <KpiVerlauf kennzahl={aktiv.key} balken={data.monatsbalken} label={aktiv.label} />
             </MetricPanelChart>
           </MetricPanel>
+
+          <OffeneAnschaffungenHinweis
+            liste={data.offene_anschaffungen?.filter((o) => {
+              const m = Number(o.datum.slice(5, 7))
+              return zr.art === 'jahr' || (zr.art === 'monat' ? m === zr.monat : Math.ceil(m / 3) === zr.quartal)
+            })}
+          />
 
           {/* Einnahmen/Ausgaben im Vergleich + Donut */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

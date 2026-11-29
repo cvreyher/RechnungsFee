@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type React from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -11,8 +12,8 @@ import { XIcon } from 'lucide-react'
 import { cn } from 'cn'
 import {
   getAnlagegueter, createAnlagegut, updateAnlagegut, deleteAnlagegut,
-  getAfaPlan, getAveurPdfUrl, getAveurZusammenfassung, openUrl,
-  type Anlagegut, type AnlagegutCreate, type AnlagegutTyp,
+  getAfaPlan, getAveurPdfUrl, getAveurZusammenfassung, getAnlagegutVorschlag, openUrl,
+  type Anlagegut, type AnlagegutCreate, type AnlagegutTyp, type AnlagegutVorschlag,
 } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { useDetailBreite } from '../../hooks/useDetailBreite'
@@ -168,9 +169,10 @@ const LEER: AnlagegutCreate = {
 type AnlagegutFormState = Omit<AnlagegutCreate, 'nutzungsdauer_jahre'> & { nutzungsdauer_jahre: number | '' }
 
 function AnlagegutFormular({
-  initial, onSave, onAbbrechen,
+  initial, vorschlag, onSave, onAbbrechen,
 }: {
   initial?: Anlagegut
+  vorschlag?: AnlagegutVorschlag
   onSave: (d: AnlagegutCreate) => Promise<unknown>
   onAbbrechen: () => void
 }) {
@@ -190,7 +192,7 @@ function AnlagegutFormular({
           notizen: initial.notizen,
           aktiv: initial.aktiv,
         }
-      : LEER
+      : { ...LEER, ...vorschlag }
   )
 
   function set(key: keyof AnlagegutCreate, val: unknown) {
@@ -226,6 +228,11 @@ function AnlagegutFormular({
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation() }} className="flex flex-col gap-7">
+      {vorschlag?.journal_id && (
+        <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-200">
+          Die Angaben stammen aus der Buchung. Prüfe sie kurz und lege das Wirtschaftsgut dann an.
+        </p>
+      )}
       <Abschnitt titel="Art des Wirtschaftsguts">
         <SegmentTabs<AnlagegutTyp>
           breit
@@ -587,6 +594,24 @@ export function AnlageverzeichnisPage() {
   const [typFilter, setTypFilter] = useState<AnlagegutTyp | 'alle'>('alle')
   const [suche, setSuche] = useState('')
 
+  // Issue #607: „Jetzt eintragen“ aus Cockpit/EÜR öffnet das Formular vorausgefüllt
+  const [searchParams, setSearchParams] = useSearchParams()
+  const ausJournal = Number(searchParams.get('aus_journal')) || null
+  const { data: vorschlag } = useQuery({
+    queryKey: ['anlagegut-vorschlag', ausJournal],
+    queryFn: () => getAnlagegutVorschlag(ausJournal!),
+    enabled: ausJournal !== null,
+  })
+  const [vorschlagOffen, setVorschlagOffen] = useState<number | null>(null)
+  if (vorschlag && vorschlagOffen !== vorschlag.journal_id) {
+    setVorschlagOffen(vorschlag.journal_id)
+    setFormModus('neu')
+    setSelId(null)
+  }
+  function vorschlagSchliessen() {
+    if (ausJournal !== null) setSearchParams({}, { replace: true })
+  }
+
   const { data: gueter = [], isLoading } = useQuery({ queryKey: ['anlagegueter'], queryFn: getAnlagegueter })
   const selGut = gueter.find(g => g.id === selId)
 
@@ -610,11 +635,12 @@ export function AnlageverzeichnisPage() {
     // bis dort zufällig ein Requery ausgelöst wird (Issue #294)
     qc.invalidateQueries({ queryKey: ['euer-berechnen'] })
     qc.invalidateQueries({ queryKey: ['euer-kategorien'] })
+    qc.invalidateQueries({ queryKey: ['cockpit'] })  // Issue #607: AfA im Cockpit
   }
 
   const createMut = useMutation({
     mutationFn: createAnlagegut,
-    onSuccess: (gut) => { invalidateAfa(); setFormModus(null); setSelId(gut.id); toast.success(`Anlagegut „${gut.bezeichnung}“ angelegt`) },
+    onSuccess: (gut) => { invalidateAfa(); setFormModus(null); setSelId(gut.id); vorschlagSchliessen(); toast.success(`Anlagegut „${gut.bezeichnung}“ angelegt`) },
     onError: (e: Error) => toast.error('Anlagegut konnte nicht angelegt werden', { description: e?.message }),
   })
   const updateMut = useMutation({
@@ -845,18 +871,19 @@ export function AnlageverzeichnisPage() {
               <h3 className="text-2xl font-normal tracking-tight text-foreground">
                 {formModus === 'neu' ? 'Wirtschaftsgut anlegen' : 'Wirtschaftsgut bearbeiten'}
               </h3>
-              <ShadcnButton onClick={() => setFormModus(null)} variant="ghost" size="icon" aria-label="Schließen">
+              <ShadcnButton onClick={() => { setFormModus(null); vorschlagSchliessen() }} variant="ghost" size="icon" aria-label="Schließen">
                 <XIcon />
               </ShadcnButton>
             </div>
             <div className="p-6 pt-4">
               <AnlagegutFormular
-                key={formModus === 'bearbeiten' ? selGut?.id : 'neu'}
+                key={formModus === 'neu' ? `neu-${ausJournal ?? ''}` : `bearbeiten-${selGut?.id}`}
                 initial={formModus === 'bearbeiten' ? selGut : undefined}
+                vorschlag={formModus === 'neu' && ausJournal !== null && vorschlag ? vorschlag : undefined}
                 onSave={d => formModus === 'bearbeiten' && selGut
                   ? updateMut.mutateAsync({ id: selGut.id, data: d })
                   : createMut.mutateAsync(d)}
-                onAbbrechen={() => setFormModus(null)}
+                onAbbrechen={() => { setFormModus(null); vorschlagSchliessen() }}
               />
             </div>
           </div>
