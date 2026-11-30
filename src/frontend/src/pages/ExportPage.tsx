@@ -414,8 +414,7 @@ export function ExportPage() {
                       <input type="text" value={kontoPaypal} onChange={(e) => setKontoPaypal(e.target.value)} placeholder={skr === 'SKR03' ? '1361' : '1460'} className={inputCls} /></div>
                   </div>
                   <div className="flex items-center gap-3 pt-1">
-                    <Button size="lg" onClick={() => speicherMut.mutate()} disabled={speicherMut.isPending}
-                      className="flex">
+                    <Button size="lg" onClick={() => speicherMut.mutate()} disabled={speicherMut.isPending}>
                       {speicherMut.isPending ? 'Speichert…' : 'Speichern'}
                     </Button>
                     {konfigGespeichert && <span className="text-sm text-emerald-600 dark:text-emerald-400">✓ Gespeichert</span>}

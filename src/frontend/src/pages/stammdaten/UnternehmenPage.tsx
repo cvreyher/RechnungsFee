@@ -539,7 +539,7 @@ function FirmendatenSektion({ data, activeTab }: { data: Unternehmen; activeTab:
           <Button variant="outline" size="lg"
             type="button"
             onClick={handleBankLookup}
-            className="w-full inline-flex"
+            className="w-full"
           >
             <span>↗</span>
             <span>Bankname und BIC aus IBAN per Web</span>

@@ -1295,7 +1295,6 @@ export function ProformaPage() {
               {filterId && (
                 <Button variant="outline" size="xs"
                   onClick={() => setFilterId(null)}
-                  className="flex"
                 >
                   Gefiltert × alle anzeigen
                 </Button>

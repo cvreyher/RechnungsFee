@@ -285,7 +285,7 @@ function KontoModal({ konto, initialIban, onClose }: { konto: Konto | null; init
               <Button variant="outline" size="lg"
                 type="button"
                 onClick={handleOpenIbanLookup}
-                className="w-full inline-flex"
+                className="w-full"
               >
                 <span>↗</span>
                 <span>Bankname und BIC aus IBAN per Web</span>
@@ -442,7 +442,6 @@ export function KontenPage() {
         </div>
         <Button size="lg"
           onClick={() => setModal('neu')}
-          className="flex"
         >
           + Neues Konto
         </Button>

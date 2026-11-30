@@ -11,6 +11,7 @@ import { DateInput } from '../../components/DateInput'
 import { journalFilter } from '../../store/filterStore'
 import { betragPasst, jahresAuswahl } from '../../utils/betragssuche'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 
 function formatEuro(val: string | number): string {
   const n = typeof val === 'string' ? parseFloat(val) : val
@@ -284,41 +285,39 @@ export function JournalPage() {
         <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Journal</h2>
         <div className="flex flex-wrap items-center gap-2">
           {/* Journal-Export immer sichtbar */}
-          <div className="flex rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600">
-            <Button variant="ghost" size="lg"
+          <ButtonGroup>
+            <Button variant="outline" size="lg"
               onClick={() => handleJournalExport('pdf')}
               disabled={exportLaedt}
               title="Journal als PDF exportieren"
             >
               {exportLaedt ? '⏳' : '📄'} PDF
             </Button>
-            <div className="w-px bg-slate-300 dark:bg-slate-600" />
-            <Button variant="ghost" size="lg"
+            <Button variant="outline" size="lg"
               onClick={() => handleJournalExport('csv')}
               disabled={exportLaedt}
               title="Journal als CSV exportieren"
             >
               CSV
             </Button>
-          </div>
+          </ButtonGroup>
           {zahlungsartTyp === 'bar' && (
-            <div className="flex rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600">
-              <Button variant="ghost" size="lg"
+            <ButtonGroup>
+              <Button variant="outline" size="lg"
                 onClick={() => handleKassenbuchExport('pdf')}
                 disabled={kassenbuchLaedt}
                 title="Kassenbuch als PDF exportieren"
               >
                 {kassenbuchLaedt ? '⏳' : '📒'} Kassenbuch PDF
               </Button>
-              <div className="w-px bg-slate-300 dark:bg-slate-600" />
-              <Button variant="ghost" size="lg"
+              <Button variant="outline" size="lg"
                 onClick={() => handleKassenbuchExport('csv')}
                 disabled={kassenbuchLaedt}
                 title="Kassenbuch als CSV exportieren"
               >
                 CSV
               </Button>
-            </div>
+            </ButtonGroup>
           )}
           <Button variant="outline" size="lg"
             onClick={() => setShowAbschluss(true)}

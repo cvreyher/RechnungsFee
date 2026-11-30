@@ -1703,7 +1703,6 @@ export function BankImportPage() {
         <Button size="lg"
           onClick={() => setDialogOffen(true)}
           disabled={geschaeftskonten.length === 0}
-          className="flex"
         >
           <span>+</span> CSV importieren
         </Button>

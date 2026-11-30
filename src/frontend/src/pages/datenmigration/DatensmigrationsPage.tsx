@@ -239,7 +239,7 @@ function ImportFlow({ typ }: { typ: ImportTyp }) {
       {schritt === 1 && (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={musterDownload} className="inline-flex">
+            <Button variant="outline" size="sm" onClick={musterDownload}>
               <span className="material-symbols-outlined text-base">download</span>Muster-CSV herunterladen
             </Button>
           </div>

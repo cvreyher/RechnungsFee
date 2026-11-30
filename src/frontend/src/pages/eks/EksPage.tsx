@@ -408,7 +408,6 @@ export function EksPage() {
           <Button size="lg"
             onClick={handleBerechnen}
             disabled={laedt}
-            className="flex"
           >
             {laedt ? <span className="animate-spin inline-block">⏳</span> : <span>🔄</span>}
             Berechnen
@@ -524,7 +523,6 @@ export function EksPage() {
           <div className="flex flex-wrap gap-3 items-center">
             <Button variant="outline" size="lg"
               onClick={() => setShowEinstellungen(true)}
-              className="flex"
             >
               ⚙️ Einstellungen
             </Button>

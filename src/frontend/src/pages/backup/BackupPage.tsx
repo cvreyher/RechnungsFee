@@ -336,7 +336,7 @@ function BackupTab() {
 
           <div className="flex items-start gap-4">
             <Button size="lg" onClick={handleBackup} disabled={laedt}
-              className="flex shrink-0">
+              className="shrink-0">
               {laedt ? <><span className="animate-spin">⏳</span>Wird erstellt…</> : <>💾 Backup herunterladen</>}
             </Button>
             <p className="text-sm text-slate-500 dark:text-slate-400 pt-1.5">

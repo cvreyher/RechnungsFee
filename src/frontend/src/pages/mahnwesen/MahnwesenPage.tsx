@@ -357,7 +357,7 @@ function KundeDetail({
           <Button variant="outline" size="lg"
             type="button"
             onClick={() => setZeigSperreForm(true)}
-            className="w-full flex"
+            className="w-full"
           >
             ⏸ Mahnsperre setzen
           </Button>

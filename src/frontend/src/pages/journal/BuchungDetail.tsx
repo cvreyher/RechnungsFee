@@ -22,7 +22,7 @@ function BelegnrKopieren({ belegnr }: { belegnr: string }) {
       type="button"
       onClick={kopieren}
       title="Belegnummer in Zwischenablage kopieren"
-      className="h-auto p-0 inline-flex font-mono"
+      className="h-auto p-0 font-mono"
     >
       {kopiert ? (
         <span className="text-green-500 dark:text-green-400 not-italic">✓ Kopiert</span>
@@ -152,7 +152,6 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
             {onBearbeiten && !istStorno && !bereitsStorniert && (
               <Button variant="outline" size="sm"
                 onClick={() => { onClose(); onBearbeiten(e) }}
-                className="flex"
                 title={istImKorrekturfenster(e.erstellt_am) ? 'Direktkorrektur – kein neuer Eintrag' : 'Erzeugt Storno + neue Buchung (GoBD)'}
               >
                 ✏️ Bearbeiten{!istImKorrekturfenster(e.erstellt_am) && <span className="text-xs opacity-60 ml-0.5">(Storno)</span>}
@@ -160,20 +159,17 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
             )}
             <Button variant="outline" size="sm"
               onClick={() => oeffneBelegFenster(e.id, true)}
-              className="flex"
             >
               🖨️ Drucken
             </Button>
             <Button variant="outline" size="sm"
               onClick={() => oeffneBelegFenster(e.id, false)}
-              className="flex"
             >
               📄 PDF öffnen
             </Button>
             {!istStorno && (
               <Button variant="outline" size="sm"
                 onClick={handleMail}
-                className="flex"
               >
                 ✉️ Mail senden{!e.kunde_email ? ' …' : ''}
               </Button>
@@ -182,7 +178,6 @@ export function BuchungDetail({ eintrag: e, bereitsStorniert, onClose, onBearbei
               <div className="flex items-center gap-1">
                 <Button variant="outline" size="sm"
                   onClick={() => setZeigStornoEingabe(true)}
-                  className="flex"
                 >
                   ✕ Stornieren
                 </Button>

@@ -48,7 +48,7 @@ export function SchnellbuchungenLeiste({ onAuswahl }: Props) {
         <Button variant="ghost" size="icon-sm"
           onClick={() => setShowVerwalten(true)}
           title="Schnellbuchungen verwalten"
-          className="w-6 h-6 flex"
+          className="w-6 h-6"
         >
           <span className="material-symbols-outlined text-base">settings</span>
         </Button>

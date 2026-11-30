@@ -130,7 +130,6 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
             <div className="flex gap-2 mt-2">
               <Button variant="outline" size="lg"
                 onClick={() => downloadTagesabschlussPdf({ zeitraum: 'tag', wert: datum })}
-                className="flex"
               >
                 📄 PDF öffnen
               </Button>

@@ -51,6 +51,7 @@ import { LandCombobox } from '../../components/LandCombobox'
 import { rechnungenFilter, lieferscheinFilter, abschlagFilter } from '../../store/filterStore'
 import MarkdownTextfeld from '../../components/MarkdownTextfeld'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen
@@ -1704,7 +1705,6 @@ function RechnungDetail({
             rechnung.beleg ? (
               <Button variant="outline" size="sm"
                 onClick={_openBeleg}
-                className="flex"
               >
                 📄 Original öffnen
               </Button>
@@ -1716,7 +1716,6 @@ function RechnungDetail({
                   else window.open(url, '_blank')
                 }}
                 title="Internes Blatt mit den erfassten Daten – das Original des Lieferanten ist noch nicht als Beleg angehängt"
-                className="flex"
               >
                 📄 Erfassungsblatt
               </Button>
@@ -1728,7 +1727,6 @@ function RechnungDetail({
           ) : rechnung.ist_entwurf || (rechnung.dokument_typ === 'Gutschrift' && rechnung.zahlungsstatus !== 'bezahlt') ? (
             <Button variant="outline" size="sm"
               onClick={handlePdfOeffnen}
-              className="flex"
             >
               📄 Vorschau
             </Button>
@@ -1736,21 +1734,18 @@ function RechnungDetail({
             <>
               <Button variant="outline" size="sm"
                 onClick={() => handleAnsehen()}
-                className="flex"
               >
                 👁 {rechnung.storniert && rechnung.dokument_typ === 'Rechnung' ? 'Original ansehen' : 'Ansehen'}
               </Button>
               {rechnung.storniert && rechnung.dokument_typ === 'Rechnung' && (
                 <Button variant="outline" size="sm"
                   onClick={() => handleAnsehen(true)}
-                  className="flex"
                 >
                   👁 Stornorechnung ansehen
                 </Button>
               )}
               <Button variant="outline" size="sm"
                 onClick={handleDrucken}
-                className="flex"
               >
                 🖨️ {rechnung.storniert ? 'Stornorechnung drucken' : rechnung.ausgegeben ? 'Kopie drucken' : 'Drucken'}
               </Button>
@@ -1760,7 +1755,6 @@ function RechnungDetail({
               <Button variant="outline" size="sm"
                 onClick={handleMail}
                 disabled={pdfLaeuft || thunderbirdLaeuft}
-                className="flex"
               >
                 {pdfLaeuft ? '⏳ PDF…' : thunderbirdLaeuft ? '⏳ Thunderbird…' : rechnung.storniert ? `✉️ Stornorechnung senden${!partnerEmail ? ' …' : ''}` : rechnung.ausgegeben ? `✉️ Kopie senden${!partnerEmail ? ' …' : ''}` : `✉️ Mail senden${!partnerEmail ? ' …' : ''}`}
               </Button>
@@ -1769,7 +1763,6 @@ function RechnungDetail({
           {rechnung.dokument_typ === 'Lieferschein' && !rechnung.lieferschein_zu_rechnung_id && onRechnungAusLs && (
             <Button variant="outline" size="sm"
               onClick={() => onRechnungAusLs(rechnung.id)}
-              className="flex"
             >
               → Rechnung erstellen
             </Button>
@@ -1791,7 +1784,6 @@ function RechnungDetail({
             rechnung.hat_lieferschein ? (
               <Button variant="outline" size="sm"
                 onClick={() => onSelectId?.(rechnung.id, true, rechnung.id)}
-                className="flex"
               >
                 → {rechnung.lieferschein_anzahl === 1 && rechnung.linked_lieferschein_nr
                   ? rechnung.linked_lieferschein_nr
@@ -1800,7 +1792,6 @@ function RechnungDetail({
             ) : (
               <Button variant="outline" size="sm"
                 onClick={() => onLieferscheinAusRechnung(rechnung.id)}
-                className="flex"
               >
                 → Lieferschein erstellen
               </Button>
@@ -1810,7 +1801,6 @@ function RechnungDetail({
             <Button variant="outline" size="sm"
               onClick={() => gutschriftMutation.mutate()}
               disabled={gutschriftMutation.isPending}
-              className="flex"
             >
               {gutschriftMutation.isPending ? '…' : '↩ Gutschrift'}
             </Button>
@@ -1819,7 +1809,6 @@ function RechnungDetail({
             && rechnung.dokument_typ !== 'Lieferschein' && (
             <Button variant="outline" size="sm"
               onClick={() => setZeigStornoEingabe(true)}
-              className="flex"
             >
               ✕ Stornieren
             </Button>
@@ -1829,7 +1818,6 @@ function RechnungDetail({
             && (rechnung.zahlungsstatus === 'offen' || rechnung.zahlungsstatus === 'teilweise') && (
             <Button variant="outline" size="sm"
               onClick={() => setZeigForderungsausfall(true)}
-              className="flex"
             >
               ⚠ Uneinbringlich
             </Button>
@@ -1842,7 +1830,6 @@ function RechnungDetail({
               onClick={() => ersatzrechnungMutation.mutate()}
               disabled={ersatzrechnungMutation.isPending}
               title={rechnung.typ === 'eingang' ? 'Entwurf mit Lieferant, Positionen und Kategorie aus dieser Rechnung – Rechnungsnummer des Lieferanten, Datum und Beleg trägst du ein' : undefined}
-              className="flex"
             >
               {ersatzrechnungMutation.isPending ? '…' : rechnung.typ === 'eingang' ? '→ Korrigierte Rechnung erfassen' : '→ Ersatzrechnung erstellen'}
             </Button>
@@ -1873,7 +1860,6 @@ function RechnungDetail({
             ) : (
               <Button variant="outline" size="sm"
                 onClick={() => setZeigDuplizieren(true)}
-                className="flex"
                 title="Neue Rechnung nach dem Muster dieser anlegen (Datum heute)"
               >
                 ⧉ Duplizieren
@@ -1883,7 +1869,7 @@ function RechnungDetail({
           {rechnung.ersatzrechnung_id && (
             <Button variant="outline" size="sm"
               onClick={() => onSelectId?.(rechnung.ersatzrechnung_id!)}
-              className="flex font-mono"
+              className="font-mono"
             >
               → {rechnung.ersatzrechnung_nr ?? `RE #${rechnung.ersatzrechnung_id}`}
             </Button>
@@ -1891,7 +1877,7 @@ function RechnungDetail({
           {rechnung.ersatz_fuer_rechnung_id && (
             <Button variant="outline" size="sm"
               onClick={() => onSelectId?.(rechnung.ersatz_fuer_rechnung_id!)}
-              className="flex font-mono"
+              className="font-mono"
             >
               Ersatz für {rechnung.ersatz_fuer_rechnung_nr ?? `RE #${rechnung.ersatz_fuer_rechnung_id}`}
             </Button>
@@ -1903,7 +1889,6 @@ function RechnungDetail({
             <Button variant="outline" size="sm"
               onClick={() => oeffnePaketVorschau(rechnung.dokumentenpaket_id!)}
               title="Alle Dokumente des Pakets als ein PDF ansehen und drucken"
-              className="flex"
             >
               📎 Paket ansehen
             </Button>
@@ -5957,23 +5942,22 @@ export function RechnungenPage({ modus = 'rechnungen' }: { modus?: 'rechnungen' 
             <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{lieferscheinModus ? 'Lieferscheine' : istAbschlagSeite ? 'Abschlagsrechnungen' : 'Rechnungen'}</h2>
             <div className="flex gap-2">
               {!lieferscheinModus && (
-                <div className="flex rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600">
-                  <Button variant="ghost" size="lg"
+                <ButtonGroup>
+                  <Button variant="outline" size="lg"
                     onClick={() => handleRechnungenExport('pdf')}
                     disabled={exportLaedt}
                     title="Rechnungsliste als PDF exportieren"
                   >
                     {exportLaedt ? '⏳' : '📄'} PDF
                   </Button>
-                  <div className="w-px bg-slate-300 dark:bg-slate-600" />
-                  <Button variant="ghost" size="lg"
+                  <Button variant="outline" size="lg"
                     onClick={() => handleRechnungenExport('csv')}
                     disabled={exportLaedt}
                     title="Rechnungsliste als CSV exportieren"
                   >
                     CSV
                   </Button>
-                </div>
+                </ButtonGroup>
               )}
               {typ === 'eingang' && postfachAktiv && (
                 <Button variant="outline" size="lg"

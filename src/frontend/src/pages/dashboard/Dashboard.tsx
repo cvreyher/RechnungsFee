@@ -922,7 +922,6 @@ function QuicklinksWidget({ links }: { links: DashboardQuicklink[] }) {
           key={link.id}
           onClick={() => openExternUrl(link.url)}
           title={link.anzeigemodus === 'icon' ? link.label : undefined}
-          className="flex"
         >
           {(link.anzeigemodus === 'icon' || link.anzeigemodus === 'beides') && link.icon && (
             <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>{link.icon}</span>
@@ -1093,7 +1092,7 @@ function DashboardKonfigModal({
 
               {!neuLinkAktiv ? (
                 <Button variant="link" type="button" onClick={() => setNeuLinkAktiv(true)}
-                  className="h-auto p-0 flex mt-1">
+                  className="h-auto p-0 mt-1">
                   <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>add_circle</span>
                   Link hinzufügen
                 </Button>

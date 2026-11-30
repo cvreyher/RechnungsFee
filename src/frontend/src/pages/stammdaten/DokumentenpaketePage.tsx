@@ -157,7 +157,7 @@ function DokumentHinzufuegen({ paket }: { paket: DokumentenPaket }) {
     return (
       <Button variant="link"
         onClick={() => setOffen(true)}
-        className="h-auto p-0 mt-2 flex"
+        className="h-auto p-0 mt-2"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
         Dokument hinzufügen
@@ -393,7 +393,6 @@ export function DokumentenpaketePage() {
       ) : (
         <Button size="lg"
           onClick={() => setZeigeNeuForm(true)}
-          className="flex"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
           Neue Gruppe anlegen
