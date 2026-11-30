@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getTagesabschlussVorschau, createTagesabschluss, downloadTagesabschlussPdf } from '../../api/client'
+import { Button } from '@/components/ui/button'
 
 const schema = z.object({
   ist_endbestand: z.string().refine((v) => !isNaN(parseFloat(v)) && parseFloat(v) >= 0, 'Betrag muss >= 0 sein'),
@@ -127,12 +128,12 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
             <p className="text-base font-semibold text-slate-800 dark:text-slate-100">Tagesabschluss gebucht!</p>
             <p className="text-sm text-slate-500 dark:text-slate-400">{datum.split('-').reverse().join('.')}</p>
             <div className="flex gap-2 mt-2">
-              <button
+              <Button variant="outline" size="lg"
                 onClick={() => downloadTagesabschlussPdf({ zeitraum: 'tag', wert: datum })}
-                className="flex items-center gap-1.5 px-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
+                className="flex"
               >
                 📄 PDF öffnen
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -310,30 +311,30 @@ export function TagesabschlussDialog({ onClose, onSuccess, datum: datumProp }: P
         {/* Footer */}
         <div className="px-6 py-4 shrink-0 border-t border-slate-100 dark:border-slate-700 flex gap-3">
           {gespeichert ? (
-            <button
+            <Button size="lg"
               type="button"
               onClick={onSuccess}
-              className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700"
+              className="flex-1"
             >
               Fertig
-            </button>
+            </Button>
           ) : vorschau ? (
             <>
-              <button
+              <Button variant="outline" size="lg"
                 type="button"
                 onClick={onClose}
-                className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+                className="flex-1"
               >
                 Abbrechen
-              </button>
-              <button
+              </Button>
+              <Button size="lg"
                 type="submit"
                 form="tagesabschluss-form"
                 disabled={mutation.isPending}
-                className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+                className="flex-1"
               >
                 {mutation.isPending ? 'Speichert…' : 'Abschluss buchen'}
-              </button>
+              </Button>
             </>
           ) : null}
         </div>

@@ -7,6 +7,7 @@ import {
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { Button } from '@/components/ui/button'
 
 const KZ_META: [string, string, string, boolean][] = [
   ['A. Steuerpflichtige Ausgangsumsätze', '81', 'Umsätze 19 % – Bemessungsgrundlage', false],
@@ -127,8 +128,8 @@ export function JahresUStPage() {
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
         Anzeigehilfe für die USt 2A – berechnet aus allen Journalbuchungen des Wirtschaftsjahres (Ist-Versteuerung).
         Übertrage die Kennziffern in{' '}
-        <button type="button" onClick={() => openUrl('https://www.elster.de')}
-          className="text-blue-600 dark:text-blue-400 hover:underline">ELSTER</button>{' '}
+        <Button variant="link" type="button" onClick={() => openUrl('https://www.elster.de')}
+          className="h-auto p-0">ELSTER</Button>{' '}
         oder gib sie an deinen Steuerberater.
       </p>
 

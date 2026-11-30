@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { InfoTooltip } from '../../components/InfoTooltip'
 import { validiereIban, ladeOpenIbanDaten, OPEN_IBAN_BANK_FALLBACK, OPEN_IBAN_BIC_FALLBACK, openIbanBankdatenFehlgeschlagen, OPEN_IBAN_LAND_TOOLTIP } from '../../utils/iban'
+import { Button } from '@/components/ui/button'
 
 const schema = z.object({
   name:     z.string().min(1, 'Name ist erforderlich'),
@@ -127,11 +128,11 @@ export function StepKonto({ onNext, onBack, isLoading }: Props) {
         {errors.iban && <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">{errors.iban.message}</p>}
       </div>
 
-      <button type="button" onClick={handleBankLookup}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900">
+      <Button variant="outline" size="lg" type="button" onClick={handleBankLookup}
+        className="w-full inline-flex">
         <span>↗</span>
         <span>Bankname und BIC aus IBAN per Web</span>
-      </button>
+      </Button>
       <p className="text-xs text-slate-400 dark:text-slate-500 text-center">Sendet deine IBAN an openiban.com (Fremdanbieter) zur Abfrage</p>
 
       <div>
@@ -161,14 +162,12 @@ export function StepKonto({ onNext, onBack, isLoading }: Props) {
       </div>
 
       <div className="pt-2 flex justify-between">
-        <button type="button" onClick={onBack}
-          className="text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100 font-medium px-4 py-2 rounded-lg transition-colors">
+        <Button variant="ghost" size="lg" type="button" onClick={onBack}>
           ← Zurück
-        </button>
-        <button type="submit" disabled={isLoading}
-          className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium px-6 py-2 rounded-lg transition-colors">
+        </Button>
+        <Button size="lg" type="submit" disabled={isLoading}>
           {isLoading ? 'Speichern...' : 'Einrichtung abschließen ✓'}
-        </button>
+        </Button>
       </div>
     </form>
   )

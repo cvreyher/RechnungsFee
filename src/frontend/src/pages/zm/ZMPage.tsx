@@ -4,6 +4,7 @@ import { berechneZM, downloadZmCsv, getUnternehmen, type ZMErgebnis } from '../.
 import { ExportButtons } from '../../components/ExportButtons'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { Button } from '@/components/ui/button'
 
 const MONATE = ['', 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
   'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
@@ -108,10 +109,9 @@ export function ZMPage() {
               </select>
             </div>
           )}
-          <button onClick={() => refetch()} disabled={isLoading}
-            className="px-4 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors">
+          <Button size="sm" onClick={() => refetch()} disabled={isLoading}>
             {isLoading ? 'Berechne…' : 'Berechnen'}
-          </button>
+          </Button>
         </div>
       </div>
 

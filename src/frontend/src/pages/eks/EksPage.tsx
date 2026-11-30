@@ -3,6 +3,7 @@ import { eksHalbjahr, eksHalbjahresPdf, type EksHalbjahr, type EksFeld } from '.
 import { EksEinstellungenModal } from './EksEinstellungenModal'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
+import { Button } from '@/components/ui/button'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -404,14 +405,14 @@ export function EksPage() {
             </select>
           </div>
 
-          <button
+          <Button size="lg"
             onClick={handleBerechnen}
             disabled={laedt}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors"
+            className="flex"
           >
             {laedt ? <span className="animate-spin inline-block">⏳</span> : <span>🔄</span>}
             Berechnen
-          </button>
+          </Button>
         </div>
 
         {fehler && (
@@ -521,12 +522,12 @@ export function EksPage() {
 
           {/* Aktionen */}
           <div className="flex flex-wrap gap-3 items-center">
-            <button
+            <Button variant="outline" size="lg"
               onClick={() => setShowEinstellungen(true)}
-              className="flex items-center gap-2 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              className="flex"
             >
               ⚙️ Einstellungen
-            </button>
+            </Button>
             <ExportButtons formats={['pdf']} onExport={handlePdf} />
             {exportiert && (
               <span className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">

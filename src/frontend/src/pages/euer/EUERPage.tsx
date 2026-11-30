@@ -7,6 +7,7 @@ import { ExportButtons } from '../../components/ExportButtons'
 import { OffeneAnschaffungenHinweis } from '../../components/OffeneAnschaffungenHinweis'
 import { formatWirtschaftsjahrLabel } from '../../utils/wirtschaftsjahr'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { Button } from '@/components/ui/button'
 
 const ABSCHNITT_LABEL: Record<string, string> = {
   A: 'A – Betriebseinnahmen',
@@ -93,14 +94,14 @@ function KatBuchungen({ buchungen, stornierteAusblenden }: { buchungen: EUERKatB
             🧾 {b.rechnungsnummer} ↗
           </button>
         )}
-        <button
+        <Button variant="ghost" size="xs"
           type="button"
           title="Zahlungsbeleg öffnen"
           onClick={() => oeffneZahlungsbeleg(b.id)}
-          className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded px-1.5 py-0.5 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors font-mono"
+          className="font-mono"
         >
           💳 {b.belegnr} ↗
-        </button>
+        </Button>
       </span>
       <span className={`shrink-0 tabular-nums ${parseFloat(b.betrag) < 0 ? 'text-red-500 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}`}>
         {euroFmt(b.betrag)}

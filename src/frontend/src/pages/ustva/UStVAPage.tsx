@@ -9,6 +9,7 @@ import {
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { Button } from '@/components/ui/button'
 
 // ---------------------------------------------------------------------------
 // KZ-Metadaten – Reihenfolge wie im amtlichen Formular USt 1 A 2026
@@ -152,14 +153,14 @@ function KZZeile({ kz, label, wert, istSteuer = false, bold = false, zeitraum, g
           </button>
         )}
         {p.quelle === 'journal' && (
-          <button
+          <Button variant="ghost" size="xs"
             type="button"
             title="Zahlungsbeleg öffnen"
             onClick={(e) => { e.stopPropagation(); oeffneZahlungsbeleg(p.quelle_id) }}
-            className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded px-1.5 py-0.5 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors font-mono"
+            className="font-mono"
           >
             💳 {p.referenz} ↗
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -357,8 +358,8 @@ export function UStVAPage() {
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
         Berechnet Kennziffern aus deinen Journalbuchungen (Ist-Versteuerung).
         Trage die Beträge in{' '}
-        <button type="button" onClick={() => openUrl('https://www.elster.de')}
-          className="text-blue-600 dark:text-blue-400 hover:underline">ELSTER</button>{' '}
+        <Button variant="link" type="button" onClick={() => openUrl('https://www.elster.de')}
+          className="h-auto p-0">ELSTER</Button>{' '}
         ein oder gib sie an deinen Steuerberater.
       </p>
 
@@ -418,11 +419,10 @@ export function UStVAPage() {
               {hatManuelleUeberschreibung && <span className="text-xs text-amber-600 dark:text-amber-400">ELSTER-XML nur ohne manuelle Felder – trag sie direkt in Mein ELSTER ein.</span>}
               {pdfGeoeffnet && <span className="text-xs text-emerald-600 dark:text-emerald-400">✓ geöffnet</span>}
               {exportFehler && <span className="text-xs text-red-600 dark:text-red-400">{exportFehler}</span>}
-              <button type="button" onClick={() => speichernMut.mutate(speicherDaten())}
-                disabled={speichernMut.isPending || ergebnis.befreit}
-                className="px-3 py-1.5 text-xs font-medium bg-slate-800 dark:bg-slate-600 text-white rounded-lg hover:bg-slate-700 disabled:opacity-40 transition-colors">
+              <Button size="sm" type="button" onClick={() => speichernMut.mutate(speicherDaten())}
+                disabled={speichernMut.isPending || ergebnis.befreit}>
                 {gespeichertMeldung ? '✓ Gespeichert' : 'Speichern'}
-              </button>
+              </Button>
             </div>
           )}
         </div>

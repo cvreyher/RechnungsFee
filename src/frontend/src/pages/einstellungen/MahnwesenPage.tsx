@@ -6,6 +6,7 @@ import {
   type Mahnstufe, type MahnwesenEinstellungenUpdate,
 } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { Button } from '@/components/ui/button'
 
 const inputCls = 'w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100'
 const labelCls = 'block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1'
@@ -68,18 +69,17 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
         <span className="text-xs font-bold text-slate-400 dark:text-slate-500 w-6">#{stufe.stufe}</span>
         <span className="flex-1 font-medium text-sm text-slate-800 dark:text-slate-100">{stufe.bezeichnung}</span>
         <Toggle checked={stufe.aktiv} onChange={(v) => updateMahnstufe(stufe.id, { aktiv: v }).then(() => qc.invalidateQueries({ queryKey: ['mahnwesen-einstellungen'] }))} />
-        <button type="button" onClick={() => setOffen((o) => !o)} className="text-xs text-blue-600 hover:underline">
+        <Button variant="link" type="button" onClick={() => setOffen((o) => !o)} className="h-auto p-0">
           {offen ? 'Schließen' : 'Bearbeiten'}
-        </button>
+        </Button>
         {stufe.loeschbar && (
-          <button
+          <Button variant="ghost" size="icon-sm"
             type="button"
             onClick={() => { if (window.confirm(`Mahnstufe "${stufe.bezeichnung}" wirklich löschen?`)) deleteMut.mutate() }}
-            className="text-slate-300 hover:text-red-500 text-lg leading-none"
             title="Löschen (noch nie verwendet)"
           >
             ×
-          </button>
+          </Button>
         )}
       </div>
       {offen && (
@@ -170,14 +170,13 @@ function MahnstufeCard({ stufe, istErsteStufe, istErsteAktiveStufe, onSaved }: {
             {gespeichert && !saveMut.isPending && (
               <span className="text-xs text-green-600 dark:text-green-400">Gespeichert ✓</span>
             )}
-            <button
+            <Button size="sm"
               type="button"
               onClick={speichern}
               disabled={saveMut.isPending}
-              className="px-4 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50"
             >
               {saveMut.isPending ? 'Speichert…' : 'Speichern'}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -382,9 +381,9 @@ export function MahnwesenEinstellungenPage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Mahnstufen</p>
-              <button type="button" onClick={() => neueStufeMut.mutate()} className="text-xs text-blue-600 hover:underline">
+              <Button variant="link" type="button" onClick={() => neueStufeMut.mutate()} className="h-auto p-0">
                 + Neue Stufe
-              </button>
+              </Button>
             </div>
             <div className="space-y-2">
               {stufenSortiert.map((s) => (

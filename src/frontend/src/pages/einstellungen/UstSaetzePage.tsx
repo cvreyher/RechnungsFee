@@ -5,6 +5,7 @@ import {
   type UstSatz,
 } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
+import { Button } from '@/components/ui/button'
 
 function formatSatz(satz: string): string {
   return parseFloat(satz).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' %'
@@ -126,7 +127,7 @@ export function UstSaetzePage() {
             </button>
 
             {/* Löschen (nur nicht-Standard) */}
-            <button
+            <Button variant="ghost" size="icon-sm"
               type="button"
               onClick={() => {
                 if (!window.confirm(`Steuersatz ${formatSatz(s.satz)} wirklich löschen?`)) return
@@ -134,10 +135,9 @@ export function UstSaetzePage() {
               }}
               disabled={s.ist_standard}
               title={s.ist_standard ? 'Standard-Sätze können nicht gelöscht werden' : 'Löschen'}
-              className="text-slate-300 hover:text-red-500 disabled:opacity-30 disabled:cursor-not-allowed text-lg leading-none"
             >
               ×
-            </button>
+            </Button>
           </div>
         ))}
       </div>
@@ -164,14 +164,13 @@ export function UstSaetzePage() {
             onChange={(e) => setNeueBez(e.target.value)}
             className="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 dark:placeholder-slate-400"
           />
-          <button
+          <Button size="lg"
             type="button"
             onClick={handleAdd}
             disabled={!neuerSatz || createMut.isPending}
-            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50"
           >
             {createMut.isPending ? '…' : '+ Hinzufügen'}
-          </button>
+          </Button>
         </div>
         {fehler && <p className="text-xs text-red-600">{fehler}</p>}
       </div>

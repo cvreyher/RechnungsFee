@@ -10,6 +10,7 @@ import { TagesabschlussDialog } from './TagesabschlussDialog'
 import { InfoTooltip } from '../../components/InfoTooltip'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
+import { Button } from '@/components/ui/button'
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen
@@ -141,13 +142,13 @@ function SignaturBlock({ abschluss }: { abschluss: Tagesabschluss }) {
           Integritätsprüfung (SHA-256)
           <InfoTooltip text="Jeder Eintrag wird mit einem SHA-256-Hash digital signiert. Damit kann bei einer Betriebsprüfung bewiesen werden, dass keine nachträglichen Änderungen vorgenommen wurden (GoBD-Konformität nach §146 AO)." />
         </span>
-        <button
+        <Button variant="outline" size="sm"
           onClick={pruefen}
           disabled={laden}
-          className="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 disabled:opacity-50 transition-colors shrink-0 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 dark:border-slate-600"
+          className="shrink-0"
         >
           {laden ? 'Prüfe…' : ergebnis ? 'Erneut prüfen' : 'Prüfen'}
-        </button>
+        </Button>
       </div>
 
       {hash ? (
@@ -420,12 +421,11 @@ export function TagesabschlussPage() {
               : 'Noch keine Abschlüsse vorhanden'}
           </p>
         </div>
-        <button
+        <Button size="lg"
           onClick={() => setDialogOffen(true)}
-          className="bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
         >
           + Heute abschließen
-        </button>
+        </Button>
       </div>
 
       {/* Export-Leiste */}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useId } from 'react'
 import { LAENDER, type Land } from '../utils/laender'
+import { Button } from '@/components/ui/button'
 
 /**
  * Such-Combobox für die Länderauswahl (Issue #401) - Interaktionsmuster von
@@ -116,14 +117,14 @@ export function LandCombobox({
           placeholder={placeholder}
           className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
         />
-        <button
+        <Button variant="ghost" size="sm"
           type="button"
           tabIndex={-1}
           onClick={() => { setOffen((o) => !o); inputRef.current?.focus() }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+          className="absolute right-2 inset-y-0 my-auto"
         >
           {offen ? '▲' : '▼'}
-        </button>
+        </Button>
       </div>
 
       <div

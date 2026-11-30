@@ -13,6 +13,7 @@ import {
   type Anlagegut, type AnlagegutCreate, type AnlagegutTyp,
 } from '../../api/client'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
+import { Button } from '@/components/ui/button'
 
 const AKTUELLES_JAHR = new Date().getFullYear()
 
@@ -217,10 +218,10 @@ function AnlagegutFormular({
       </div>
 
       <div className="flex gap-3 pt-2">
-        <button onClick={onAbbrechen} className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700">
+        <Button variant="outline" size="lg" onClick={onAbbrechen} className="flex-1">
           Abbrechen
-        </button>
-        <button
+        </Button>
+        <Button size="lg"
           onClick={() => {
             const nd = form.nutzungsdauer_jahre
             if (form.bezeichnung && form.kaufdatum && parseFloat(String(form.kaufpreis_netto)) > 0 && nd !== '' && nd >= 1) {
@@ -228,10 +229,10 @@ function AnlagegutFormular({
             }
           }}
           disabled={!form.bezeichnung || !form.kaufdatum || parseFloat(String(form.kaufpreis_netto)) <= 0 || form.nutzungsdauer_jahre === '' || form.nutzungsdauer_jahre < 1}
-          className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-40"
+          className="flex-1"
         >
           {initial ? 'Speichern' : 'Anlegen'}
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -261,7 +262,7 @@ function AfaPlanModal({ gut, onClose }: { gut: Anlagegut; onClose: () => void })
               {privat > 0 && ` · ${privat.toFixed(0)} % Privatanteil`}
             </p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-xl">✕</button>
+          <Button aria-label="Schließen" variant="ghost" size="icon-sm" onClick={onClose}>✕</Button>
         </div>
 
         <div className="overflow-y-auto flex-1">
@@ -403,10 +404,9 @@ export function AnlageverzeichnisPage() {
                 ))}
               </select>
               <ExportButtons formats={['pdf']} onExport={handlePdf} />
-              <button onClick={() => { setFormModus('neu'); setSelId(null) }}
-                className="bg-blue-600 text-white rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-blue-700">
+              <Button size="sm" onClick={() => { setFormModus('neu'); setSelId(null) }}>
                 + Neu
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -508,7 +508,7 @@ export function AnlageverzeichnisPage() {
               <h2 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">{selGut.bezeichnung}</h2>
               <p className="text-xs text-slate-500 mt-0.5">{TYP_LABEL[selGut.typ]}</p>
             </div>
-            <button onClick={() => setSelId(null)} className="text-slate-400 hover:text-slate-600">✕</button>
+            <Button aria-label="Schließen" variant="ghost" size="icon-sm" onClick={() => setSelId(null)}>✕</Button>
           </div>
 
           <div className="space-y-2 text-sm mb-5">
@@ -534,19 +534,19 @@ export function AnlageverzeichnisPage() {
             </div>
           )}
 
-          <button
+          <Button variant="outline" size="lg"
             onClick={() => setPlanGut(selGut)}
-            className="w-full mb-2 border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 rounded-lg py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-950/30">
+            className="w-full mb-2">
             📅 Abschreibungsplan anzeigen
-          </button>
-          <button onClick={() => setFormModus('bearbeiten')}
-            className="w-full mb-2 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700">
+          </Button>
+          <Button variant="outline" size="lg" onClick={() => setFormModus('bearbeiten')}
+            className="w-full mb-2">
             Bearbeiten
-          </button>
-          <button onClick={() => { if (confirm(`„${selGut.bezeichnung}" wirklich löschen?`)) deleteMut.mutate(selGut.id) }}
-            className="w-full border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 rounded-lg py-2 text-sm hover:bg-red-50 dark:hover:bg-red-950/30">
+          </Button>
+          <Button variant="outline" size="lg" onClick={() => { if (confirm(`„${selGut.bezeichnung}" wirklich löschen?`)) deleteMut.mutate(selGut.id) }}
+            className="w-full">
             Löschen
-          </button>
+          </Button>
         </div>
       )}
 

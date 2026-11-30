@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { Button } from '@/components/ui/button'
 
 export function StammdatenCombobox({
   items,
@@ -115,14 +116,14 @@ export function StammdatenCombobox({
           </span>
         )}
         {query.trim() && (
-          <button
+          <Button variant="ghost" size="sm"
             type="button"
             tabIndex={-1}
             onClick={() => { setOffen((o) => !o); inputRef.current?.focus() }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+            className="absolute right-2 inset-y-0 my-auto"
           >
             {offen ? '▲' : '▼'}
-          </button>
+          </Button>
         )}
       </div>
 

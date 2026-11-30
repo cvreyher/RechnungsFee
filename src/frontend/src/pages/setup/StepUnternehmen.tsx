@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Unternehmen } from '../../api/client'
+import { Button } from '@/components/ui/button'
 
 // ---------------------------------------------------------------------------
 // Berufsgruppen-Konfiguration
@@ -254,10 +255,9 @@ export function StepUnternehmen({ onNext, defaultValues }: Props) {
       </div>
 
       <div className="pt-2 flex justify-end">
-        <button type="submit"
-          className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-lg transition-colors">
+        <Button size="lg" type="submit">
           Weiter →
-        </button>
+        </Button>
       </div>
     </form>
   )

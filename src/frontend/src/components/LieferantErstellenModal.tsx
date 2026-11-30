@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { createLieferant, type Lieferant } from '../api/client'
 import { LandCombobox } from './LandCombobox'
 import { Modal } from './Modal'
+import { Button } from '@/components/ui/button'
 
 const schema = z.object({
   firmenname: z.string().min(1, 'Firmenname erforderlich'),
@@ -144,21 +145,21 @@ export function LieferantErstellenModal({ onSave, onClose, initial }: Props) {
         )}
 
         <div className="flex gap-3 pt-2">
-          <button
+          <Button variant="outline" size="lg"
             type="button"
             onClick={onClose}
-            className="flex-1 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 rounded-lg py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+            className="flex-1"
           >
             Abbrechen
-          </button>
-          <button
+          </Button>
+          <Button size="lg"
             type="button"
             disabled={mut.isPending}
             onClick={() => handleSubmit(v => mut.mutate(v))()}
-            className="flex-1 bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+            className="flex-1"
           >
             {mut.isPending ? 'Wird angelegt…' : 'Anlegen'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

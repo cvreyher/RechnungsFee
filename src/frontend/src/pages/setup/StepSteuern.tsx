@@ -1,5 +1,6 @@
 import { useForm } from 'react-hook-form'
 import { STEUERBEFREIUNGEN_4, type SteuerbefreiungSchluessel, type Unternehmen } from '../../api/client'
+import { Button } from '@/components/ui/button'
 
 type FormData = {
   rechtsform: string
@@ -169,14 +170,12 @@ export function StepSteuern({ onNext, onBack, defaultValues }: Props) {
       </label>
 
       <div className="pt-2 flex justify-between">
-        <button type="button" onClick={onBack}
-          className="text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100 font-medium px-4 py-2 rounded-lg transition-colors">
+        <Button variant="ghost" size="lg" type="button" onClick={onBack}>
           ← Zurück
-        </button>
-        <button type="submit"
-          className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-lg transition-colors">
+        </Button>
+        <Button size="lg" type="submit">
           Weiter →
-        </button>
+        </Button>
       </div>
     </form>
   )

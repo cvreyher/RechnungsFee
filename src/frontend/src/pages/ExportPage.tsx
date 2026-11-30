@@ -10,6 +10,7 @@ import {
   updateUnternehmen,
 } from '../api/client'
 import { useBuchungsjahre } from '../hooks/useBuchungsjahre'
+import { Button } from '@/components/ui/button'
 
 const AKTUELLES_JAHR = new Date().getFullYear()
 
@@ -413,10 +414,10 @@ export function ExportPage() {
                       <input type="text" value={kontoPaypal} onChange={(e) => setKontoPaypal(e.target.value)} placeholder={skr === 'SKR03' ? '1361' : '1460'} className={inputCls} /></div>
                   </div>
                   <div className="flex items-center gap-3 pt-1">
-                    <button onClick={() => speicherMut.mutate()} disabled={speicherMut.isPending}
-                      className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-medium text-sm px-4 py-2 rounded-lg transition-colors">
+                    <Button size="lg" onClick={() => speicherMut.mutate()} disabled={speicherMut.isPending}
+                      className="flex">
                       {speicherMut.isPending ? 'Speichert…' : 'Speichern'}
-                    </button>
+                    </Button>
                     {konfigGespeichert && <span className="text-sm text-emerald-600 dark:text-emerald-400">✓ Gespeichert</span>}
                   </div>
                 </div>

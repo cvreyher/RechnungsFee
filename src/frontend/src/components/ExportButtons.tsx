@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { Button } from '@/components/ui/button'
 
 type ExportFormat = 'pdf' | 'csv' | 'xml' | 'elster-csv'
 
@@ -28,15 +29,14 @@ export function ExportButtons<F extends ExportFormat = ExportFormat>({ onExport,
       {formats.map((format, i) => (
         <Fragment key={format}>
           {i > 0 && <div className="w-px bg-slate-300 dark:bg-slate-600" />}
-          <button
+          <Button variant="ghost" size="lg"
             type="button"
             onClick={() => handle(format)}
             disabled={laedt}
             title={`Als ${LABEL[format]} exportieren`}
-            className="px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             {format === 'pdf' ? `${laedt ? '⏳' : '📄'} ` : ''}{LABEL[format]}
-          </button>
+          </Button>
         </Fragment>
       ))}
     </div>
