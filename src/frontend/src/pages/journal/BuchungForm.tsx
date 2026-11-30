@@ -27,7 +27,7 @@ import {
   openUrl,
   type JournalEintrag,
 } from '../../api/client'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Schemas

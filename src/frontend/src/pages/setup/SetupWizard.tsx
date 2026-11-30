@@ -7,7 +7,7 @@ import { StepSteuern } from './StepSteuern'
 import { StepKonto } from './StepKonto'
 import { StepKassenbestand } from './StepKassenbestand'
 import { BackupZipWiederherstellen } from '../../components/BackupZipWiederherstellen'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const STEPS = [
   { label: 'Meine Daten', desc: 'Name & Adresse' },

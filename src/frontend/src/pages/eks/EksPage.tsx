@@ -3,7 +3,7 @@ import { eksHalbjahr, eksHalbjahresPdf, type EksHalbjahr, type EksFeld } from '.
 import { EksEinstellungenModal } from './EksEinstellungenModal'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Helpers

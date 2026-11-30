@@ -28,7 +28,7 @@ import { KundeErstellenModal } from '../../components/KundeErstellenModal'
 import { useRechnungVorschau } from '../../hooks/useRechnungVorschau'
 import type { RechnungVorschauRequest } from '../../api/client'
 import MarkdownTextfeld from '../../components/MarkdownTextfeld'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen

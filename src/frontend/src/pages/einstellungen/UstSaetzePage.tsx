@@ -5,7 +5,7 @@ import {
   type UstSatz,
 } from '../../api/client'
 import { useMxAuto } from '../../hooks/useAnsicht'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 function formatSatz(satz: string): string {
   return parseFloat(satz).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' %'

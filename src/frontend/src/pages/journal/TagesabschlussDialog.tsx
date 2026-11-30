@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getTagesabschlussVorschau, createTagesabschluss, downloadTagesabschlussPdf } from '../../api/client'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const schema = z.object({
   ist_endbestand: z.string().refine((v) => !isNaN(parseFloat(v)) && parseFloat(v) >= 0, 'Betrag muss >= 0 sein'),

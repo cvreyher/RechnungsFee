@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Unternehmen } from '../../api/client'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Berufsgruppen-Konfiguration

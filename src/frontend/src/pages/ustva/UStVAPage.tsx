@@ -9,7 +9,7 @@ import {
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { ExportButtons } from '../../components/ExportButtons'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // KZ-Metadaten – Reihenfolge wie im amtlichen Formular USt 1 A 2026

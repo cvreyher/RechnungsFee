@@ -18,7 +18,7 @@ import {
 } from '../../api/client'
 import { LieferantErstellenModal } from '../../components/LieferantErstellenModal'
 import { BuchungsHinweisDialog } from '../../components/BuchungsHinweisDialog'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Konstanten

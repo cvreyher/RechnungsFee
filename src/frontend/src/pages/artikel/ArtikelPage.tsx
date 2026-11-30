@@ -15,7 +15,7 @@ import {
   archiviereArtikel, deleteArtikel,
 } from '../../api/client'
 import { artikelNrAnzeige } from '../../utils/artikelnummer'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Typen-Config

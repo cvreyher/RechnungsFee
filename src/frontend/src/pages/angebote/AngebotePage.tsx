@@ -26,7 +26,7 @@ import { ThunderbirdInstallHinweis } from '../../components/ThunderbirdInstallHi
 import { PaketMailtoWarnung } from '../../components/PaketMailtoWarnung'
 import { AbschlagErstellenKnopf, AbschlagListe } from '../../components/AbschlagAusDokument'
 import MarkdownTextfeld from '../../components/MarkdownTextfeld'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen

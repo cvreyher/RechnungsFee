@@ -4,7 +4,7 @@ import { berechneZM, downloadZmCsv, getUnternehmen, type ZMErgebnis } from '../.
 import { ExportButtons } from '../../components/ExportButtons'
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const MONATE = ['', 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
   'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']

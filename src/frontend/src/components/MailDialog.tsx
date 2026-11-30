@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { sendeMailMitAnhang, type Rechnung, type Unternehmen, type MailSendenRequest } from '../api/client'
 import { Modal } from './Modal'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 type DokumentTyp = 'Rechnung' | 'Angebot' | 'Proforma' | 'Auftrag' | 'Lieferschein'
 

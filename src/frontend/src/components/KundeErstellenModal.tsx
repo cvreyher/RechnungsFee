@@ -7,7 +7,7 @@ import { createKunde, type Kunde } from '../api/client'
 import { istEuLand } from '../utils/laender'
 import { LandCombobox } from './LandCombobox'
 import { Modal } from './Modal'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const schema = z.object({
   firmenname: z.string().optional(),

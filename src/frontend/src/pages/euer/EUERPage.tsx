@@ -7,7 +7,7 @@ import { ExportButtons } from '../../components/ExportButtons'
 import { OffeneAnschaffungenHinweis } from '../../components/OffeneAnschaffungenHinweis'
 import { formatWirtschaftsjahrLabel } from '../../utils/wirtschaftsjahr'
 import { useBuchungsjahre } from '../../hooks/useBuchungsjahre'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const ABSCHNITT_LABEL: Record<string, string> = {
   A: 'A – Betriebseinnahmen',

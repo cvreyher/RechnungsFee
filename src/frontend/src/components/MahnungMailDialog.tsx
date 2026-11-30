@@ -3,7 +3,7 @@ import {
   sendeMailMitAnhang, type MahnungHistorieItem, type Mahnstufe, type Unternehmen, type MailSendenRequest,
 } from '../api/client'
 import { Modal } from './Modal'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 interface Props {
   mahnung: MahnungHistorieItem

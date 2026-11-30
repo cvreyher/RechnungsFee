@@ -52,7 +52,7 @@ import { BankImportPage } from './pages/bank-import/BankImportPage'
 import { DatensmigrationsPage } from './pages/datenmigration/DatensmigrationsPage'
 import { AnsichtPage } from './pages/einstellungen/AnsichtPage'
 import { AnsichtContext, useAnsichtState } from './hooks/useAnsicht'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 function AppRoutes() {
   const qc = useQueryClient()

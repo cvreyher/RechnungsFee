@@ -7,7 +7,7 @@ import { InfoTooltip } from '../../components/InfoTooltip'
 import { UeberleitungDialog } from '../../components/UeberleitungDialog'
 import { dashboardFilter, journalFilter } from '../../store/filterStore'
 import { useMxAuto } from '../../hooks/useAnsicht'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 function formatEuro(val: string | number): string {
   const n = typeof val === 'string' ? parseFloat(val) : val

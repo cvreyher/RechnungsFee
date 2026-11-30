@@ -33,7 +33,7 @@ import { BuchungForm } from '../journal/BuchungForm'
 import { betragPasst, jahresAuswahl } from '../../utils/betragssuche'
 import { BuchungsHinweisDialog } from '../../components/BuchungsHinweisDialog'
 import { useMxAuto } from '../../hooks/useAnsicht'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // Bei sehr großen Import-Dateien werden nur die ersten N Zeilen gerendert – ungebremstes
 // Rendern mehrerer Tausend Tabellenzeilen macht die App auf schwacher Hardware unbenutzbar.

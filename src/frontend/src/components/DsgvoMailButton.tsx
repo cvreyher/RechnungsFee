@@ -12,7 +12,7 @@ import {
   type MailSendenRequest, type Unternehmen,
 } from '../api/client'
 import { sendeUeberThunderbird, ThunderbirdNichtGefundenError } from '../utils/thunderbirdVersand'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 type Art = 'kunde' | 'lieferant'
 

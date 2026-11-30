@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 type HAlign = 'left' | 'center' | 'right'
 

@@ -9,7 +9,7 @@ import {
 import { InfoTooltip } from '../../components/InfoTooltip'
 import { EuerZeileSelect } from '../../components/EuerZeileSelect'
 import { useMxAuto } from '../../hooks/useAnsicht'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const KONTENART_META: Record<string, { label: string; cls: string; beschreibung: string }> = {
   Erlös:   { label: 'Erlöse',   cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300', beschreibung: 'Betriebseinnahmen' },

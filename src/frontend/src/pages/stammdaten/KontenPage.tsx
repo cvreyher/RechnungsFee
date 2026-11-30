@@ -8,7 +8,7 @@ import { getKontenAlle, createKonto, updateKonto, deleteKonto, getUnternehmen, g
 import { useMxAuto } from '../../hooks/useAnsicht'
 import { InfoTooltip } from '../../components/InfoTooltip'
 import { validiereIban, ladeOpenIbanDaten, OPEN_IBAN_BANK_FALLBACK, OPEN_IBAN_BIC_FALLBACK, openIbanBankdatenFehlgeschlagen, OPEN_IBAN_LAND_TOOLTIP } from '../../utils/iban'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const KONTOARTEN: Record<Konto['kontoart'], { label: string; cls: string }> = {
   bank:                  { label: 'Bankkonto',             cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300' },

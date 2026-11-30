@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getEksEinstellungen, saveEksEinstellungen, type EksEinstellungen } from '../../api/client'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const LEER: EksEinstellungen = {
   taetigkeitsart_text: '',

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getCockpitUeberleitung, type UeberleitungZeile } from '../api/client'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // Issue #603 Stufe 3: Woher kommt der Unterschied zwischen den Dashboard-Kacheln (brutto,
 // alle Zahlungen) und dem Cockpit (netto, nur EÜR-relevant)? Gleicher Zeitraum wie die Kacheln.

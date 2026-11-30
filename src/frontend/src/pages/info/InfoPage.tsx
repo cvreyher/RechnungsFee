@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CHANGELOG, type ChangelogVersion, type EintragTyp } from '../../data/changelog'
 import { useUpdateCheck } from '../../hooks/useUpdateCheck'
 import { useMxAuto } from '../../hooks/useAnsicht'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const TYP_CFG: Record<EintragTyp, { label: string; cls: string }> = {
   neu:          { label: 'Neu',          cls: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300' },

@@ -6,7 +6,7 @@ import { useMxAuto } from '../../hooks/useAnsicht'
 import { BackupZipWiederherstellen } from '../../components/BackupZipWiederherstellen'
 import { GespeichertesPasswort } from '../../components/GespeichertesPasswort'
 import { passwortPlatzhalter } from '../../utils/passwortPlatzhalter'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 type TabId = 'backup' | 'wiederherstellung'
 

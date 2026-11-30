@@ -50,7 +50,7 @@ import { letzteZahlungsart, merkeZahlungsart } from '../../utils/zahlungsartWahl
 import { LandCombobox } from '../../components/LandCombobox'
 import { rechnungenFilter, lieferscheinFilter, abschlagFilter } from '../../store/filterStore'
 import MarkdownTextfeld from '../../components/MarkdownTextfeld'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 
 // ---------------------------------------------------------------------------

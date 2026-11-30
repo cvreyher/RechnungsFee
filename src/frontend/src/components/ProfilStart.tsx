@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { meldeProfilAn, isTauri, type ProfilStart as ProfilStartDaten } from '../api/client'
 import { neustart } from '../pages/profile/ProfilePage'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 /** Issue #593: Startbildschirm vor der App. Erscheint, wenn das aktive Profil ein Passwort hat
  *  (Backend sperrt bis zur Anmeldung) oder die Profilauswahl beim Start eingeschaltet ist.

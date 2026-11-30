@@ -5,7 +5,7 @@ import {
 } from '../../api/client'
 import { InfoTooltip } from '../../components/InfoTooltip'
 import { sendeUeberThunderbird, ThunderbirdNichtGefundenError } from '../../utils/thunderbirdVersand'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 function BelegnrKopieren({ belegnr }: { belegnr: string }) {
   const [kopiert, setKopiert] = useState(false)

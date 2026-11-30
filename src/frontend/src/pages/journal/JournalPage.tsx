@@ -10,7 +10,7 @@ import { SchnellbuchungenLeiste } from './SchnellbuchungenLeiste'
 import { DateInput } from '../../components/DateInput'
 import { journalFilter } from '../../store/filterStore'
 import { betragPasst, jahresAuswahl } from '../../utils/betragssuche'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 
 function formatEuro(val: string | number): string {

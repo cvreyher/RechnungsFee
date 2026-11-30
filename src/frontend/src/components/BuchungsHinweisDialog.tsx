@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // Hinweis nach dem Buchen (Issue #497: freie ig. Lieferung ab dem Stichtag).
 // React-Modal statt window.alert(): native Dialoge erscheinen in Tauri/WebView nicht

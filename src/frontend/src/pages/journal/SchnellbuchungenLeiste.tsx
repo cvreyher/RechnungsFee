@@ -4,7 +4,7 @@ import {
   getSchnellbuchungen, createSchnellbuchung, updateSchnellbuchung, deleteSchnellbuchung,
   getKategorien, type Schnellbuchung, type SchnellbuchungCreate,
 } from '../../api/client'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 interface Props {
   onAuswahl: (preset: Schnellbuchung) => void

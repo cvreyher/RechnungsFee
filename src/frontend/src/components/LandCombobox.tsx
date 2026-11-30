@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useId } from 'react'
 import { LAENDER, type Land } from '../utils/laender'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 /**
  * Such-Combobox für die Länderauswahl (Issue #401) - Interaktionsmuster von

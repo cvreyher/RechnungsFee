@@ -15,7 +15,7 @@ import { sendeUeberThunderbird, ThunderbirdNichtGefundenError } from '../../util
 import { DateInput } from '../../components/DateInput'
 import { useDetailBreite, type DetailBreite } from '../../hooks/useDetailBreite'
 import { DetailTrennlinie } from '../../components/DetailTrennlinie'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 function formatEuro(v: string | number): string {
   const n = typeof v === 'string' ? parseFloat(v) : v

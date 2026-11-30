@@ -1,5 +1,5 @@
 import { pruefeUstIdnrFormat } from '../utils/laender'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const BZST_URL = 'https://www.bzst.de/DE/Unternehmen/Identifikationsnummern/Umsatzsteuer-Identifikationsnummer/eVatR/eVatR_node.html'
 

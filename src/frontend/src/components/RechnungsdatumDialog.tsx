@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 // Issue #485/#531: Nachfrage beim Finalisieren eines älteren Entwurfs, ob das Rechnungsdatum
 // auf heute gesetzt werden soll. React-Modal statt window.confirm(): native Dialoge erscheinen

@@ -10,7 +10,7 @@ import {
   updateUnternehmen,
 } from '../api/client'
 import { useBuchungsjahre } from '../hooks/useBuchungsjahre'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const AKTUELLES_JAHR = new Date().getFullYear()
 

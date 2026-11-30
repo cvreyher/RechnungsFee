@@ -14,7 +14,7 @@ import {
   type ImportZeileAktion,
 } from '../api/client'
 import { Modal } from './Modal'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 type ImportTyp = 'kunden' | 'lieferanten' | 'artikel'
 type Schritt = 1 | 2 | 3 | 4

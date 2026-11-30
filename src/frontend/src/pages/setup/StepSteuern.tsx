@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form'
 import { STEUERBEFREIUNGEN_4, type SteuerbefreiungSchluessel, type Unternehmen } from '../../api/client'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 type FormData = {
   rechtsform: string

@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 /** Issue #477: Hinweis an Angebot/Auftrag mit Dokumentenpaket, wenn weder SMTP noch
  *  Thunderbird eingerichtet ist - über mailto: lassen sich keine Anhänge übergeben, das Paket

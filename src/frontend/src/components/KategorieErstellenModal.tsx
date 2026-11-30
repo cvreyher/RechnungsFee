@@ -6,7 +6,7 @@ import {
   type Kategorie, type KategorieCreate,
 } from '../api/client'
 import { Modal } from './Modal'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 const LEER: KategorieCreate = {
   name: '', kontenart: 'Aufwand', konto_skr03: '', konto_skr04: '',

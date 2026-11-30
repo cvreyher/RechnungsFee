@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import type { OffeneAnschaffung } from '../api/client'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 function euro(v: number) {
   return v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'

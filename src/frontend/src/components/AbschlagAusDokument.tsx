@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { abschlagAusDokument, type Rechnung } from '../api/client'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/button/components/button'
 
 function euro(wert: number | string) {
   const n = typeof wert === 'number' ? wert : parseFloat(wert) || 0
